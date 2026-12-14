@@ -1,0 +1,66 @@
+upstream	rust	contents
+src/allocArray.c	src/allocArray.rs	Function and data definitions
+src/allocArray.h	src/allocArray_h.rs	Declaration exports and macro provenance
+src/autoOpen.c	src/autoOpen.rs	Function and data definitions
+src/autoOpen.h	src/autoOpen_h.rs	Declaration exports and macro provenance
+src/binarySequences.c	src/binarySequences.rs	Function and data definitions
+src/binarySequences.h	src/binarySequences_h.rs	Declaration exports and macro provenance
+src/concatenatedGraph.c	src/concatenatedGraph.rs	Function and data definitions
+src/concatenatedGraph.h	src/concatenatedGraph_h.rs	Declaration exports and macro provenance
+src/concatenatedPreGraph.c	src/concatenatedPreGraph.rs	Function and data definitions
+src/concatenatedPreGraph.h	src/concatenatedPreGraph_h.rs	Declaration exports and macro provenance
+src/correctedGraph.c	src/correctedGraph.rs	Function and data definitions
+src/correctedGraph.h	src/correctedGraph_h.rs	Declaration exports and macro provenance
+src/dfib.c	src/dfib.rs	Function and data definitions
+src/dfib.h	src/dfib_h.rs	Declaration exports and macro provenance
+src/dfibHeap.c	src/dfibHeap.rs	Function and data definitions
+src/dfibHeap.h	src/dfibHeap_h.rs	Declaration exports and macro provenance
+src/dfibpriv.h	src/dfibpriv_h.rs	Declaration exports and macro provenance
+src/fib.c	src/fib.rs	Function and data definitions
+src/fib.h	src/fib_h.rs	Declaration exports and macro provenance
+src/fibHeap.c	src/fibHeap.rs	Function and data definitions
+src/fibHeap.h	src/fibHeap_h.rs	Declaration exports and macro provenance
+src/fibpriv.h	src/fibpriv_h.rs	Declaration exports and macro provenance
+src/globals.h	src/globals.rs	Scalar types and configuration constants
+src/graph.c	src/graph.rs	Function and data definitions
+src/graph.h	src/graph_h.rs	Declaration exports and macro provenance
+src/graphReConstruction.c	src/graphReConstruction.rs	Function and data definitions
+src/graphReConstruction.h	src/graphReConstruction_h.rs	Declaration exports and macro provenance
+src/graphStats.c	src/graphStats.rs	Function and data definitions
+src/graphStats.h	src/graphStats_h.rs	Declaration exports and macro provenance
+src/kmer.c	src/kmer.rs	Function and data definitions
+src/kmer.h	src/kmer_h.rs	Packed k-mer type and compile-time layout
+src/kmerOccurenceTable.c	src/kmerOccurenceTable.rs	Function and data definitions
+src/kmerOccurenceTable.h	src/kmerOccurenceTable_h.rs	Declaration exports and macro provenance
+src/kseq.h	src/kseq.rs	Macro specialization for readSet.c
+src/locallyCorrectedGraph.c	src/locallyCorrectedGraph.rs	Function and data definitions
+src/locallyCorrectedGraph.h	src/locallyCorrectedGraph_h.rs	Declaration exports and macro provenance
+src/passageMarker.c	src/passageMarker.rs	Function and data definitions
+src/passageMarker.h	src/passageMarker_h.rs	Declaration exports and macro provenance
+src/preGraph.c	src/preGraph.rs	Function and data definitions
+src/preGraph.h	src/preGraph_h.rs	Declaration exports and macro provenance
+src/preGraphConstruction.c	src/preGraphConstruction.rs	Function and data definitions
+src/preGraphConstruction.h	src/preGraphConstruction_h.rs	Declaration exports and macro provenance
+src/readCoherentGraph.c	src/readCoherentGraph.rs	Function and data definitions
+src/readCoherentGraph.h	src/readCoherentGraph_h.rs	Declaration exports and macro provenance
+src/readSet.c	src/readSet.rs	Function and data definitions
+src/readSet.h	src/readSet_h.rs	Declaration exports and macro provenance
+src/recycleBin.c	src/recycleBin.rs	Function and data definitions
+src/recycleBin.h	src/recycleBin_h.rs	Declaration exports and macro provenance
+src/roadMap.c	src/roadMap.rs	Function and data definitions
+src/roadMap.h	src/roadMap_h.rs	Declaration exports and macro provenance
+src/run.c	src/run.rs	Function and data definitions
+src/run.h	src/run_h.rs	Declaration exports and macro provenance
+src/run2.c	src/run2.rs	Function and data definitions
+src/scaffold.c	src/scaffold.rs	Function and data definitions
+src/scaffold.h	src/scaffold_h.rs	Declaration exports and macro provenance
+src/shortReadPairs.c	src/shortReadPairs.rs	Function and data definitions
+src/shortReadPairs.h	src/shortReadPairs_h.rs	Declaration exports and macro provenance
+src/splay.c	src/splay.rs	Function and data definitions
+src/splay.h	src/splay_h.rs	Declaration exports and macro provenance
+src/splayTable.c	src/splayTable.rs	Function and data definitions
+src/splayTable.h	src/splayTable_h.rs	Declaration exports and macro provenance
+src/tightString.c	src/tightString.rs	Function and data definitions
+src/tightString.h	src/tightString_h.rs	Declaration exports and macro provenance
+src/utility.c	src/utility.rs	Function and data definitions
+src/utility.h	src/utility_h.rs	Declaration exports and macro provenance

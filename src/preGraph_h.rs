@@ -1,0 +1,36 @@
+// Rust declarations for Velvet src/preGraph.h. See LICENSE.txt and CREDITS.txt.
+
+pub use super::preGraph::addPreMarker_pg;
+pub use super::preGraph::addPreNodeToPreGraph_pg;
+pub use super::preGraph::allocatePreMarkerCountSpace_pg;
+pub use super::preGraph::allocatePreMarkerSpace_pg;
+pub use super::preGraph::allocatePreNodeSpace_pg;
+pub use super::preGraph::appendDescriptors_pg;
+pub use super::preGraph::concatenateReferenceMarkers_pg;
+pub use super::preGraph::createAnalogousPreArc_pg;
+pub use super::preGraph::createPreArc_pg;
+pub use super::preGraph::destroyPreArc_pg;
+pub use super::preGraph::destroyPreGraph_pg;
+pub use super::preGraph::destroyPreNode_pg;
+pub use super::preGraph::emptyPreGraph_pg;
+pub use super::preGraph::exportPreGraph_pg;
+pub use super::preGraph::getDestination_pg;
+pub use super::preGraph::getMultiplicity_pg;
+pub use super::preGraph::getNextPreArc_pg;
+pub use super::preGraph::getOtherEnd_pg;
+pub use super::preGraph::getPreArcBetweenPreNodes_pg;
+pub use super::preGraph::getPreArc_pg;
+pub use super::preGraph::getPreNodeInPreGraph_pg;
+pub use super::preGraph::getPreNodeLength_pg;
+pub use super::preGraph::getWordLength_pg;
+pub use super::preGraph::hasPreMarkers;
+pub use super::preGraph::hasSinglePreArc_pg;
+pub use super::preGraph::incrementNodeReferenceMarkerCount_pg;
+pub use super::preGraph::isLoop_pg;
+pub use super::preGraph::preNodeCount_pg;
+pub use super::preGraph::referenceMarkersAreActivated_pg;
+pub use super::preGraph::renumberPreNodes_pg;
+pub use super::preGraph::sequenceCount_pg;
+pub use super::preGraph::setMultiplicity_pg;
+pub use super::preGraph::setPreNodeDescriptor_pg;
+pub use super::preGraph::simplePreArcCount_pg;

@@ -1,0 +1,42 @@
+[package]
+name = "velvet-rs"
+version = "1.2.10"
+edition = "2021"
+license = "GPL-2.0-or-later"
+description = "Rust translation of the Velvet de novo assembler"
+autobins = false
+
+[lib]
+name = "velvet"
+path = "lib.rs"
+
+[[bin]]
+name = "velveth"
+path = "src/bin/velveth.rs"
+
+[[bin]]
+name = "velvetg"
+path = "src/bin/velvetg.rs"
+
+[[bin]]
+name = "velveth_de"
+path = "src/bin/velveth_de.rs"
+required-features = ["color"]
+
+[[bin]]
+name = "velvetg_de"
+path = "src/bin/velvetg_de.rs"
+required-features = ["color"]
+
+[features]
+openmp = []
+color = []
+long-sequences = []
+single-coverage = []
+debug-assembly = []
+big-assembly = []
+very-big-assembly = ["big-assembly"]
+
+[profile.release]
+lto = "thin"
+overflow-checks = false
