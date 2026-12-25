@@ -13,22 +13,25 @@ path = "lib.rs"
 [[bin]]
 name = "velveth"
 path = "src/bin/velveth.rs"
+required-features = ["cli"]
 
 [[bin]]
 name = "velvetg"
 path = "src/bin/velvetg.rs"
+required-features = ["cli"]
 
 [[bin]]
 name = "velveth_de"
 path = "src/bin/velveth_de.rs"
-required-features = ["color"]
+required-features = ["cli", "color"]
 
 [[bin]]
 name = "velvetg_de"
 path = "src/bin/velvetg_de.rs"
-required-features = ["color"]
+required-features = ["cli", "color"]
 
 [features]
+cli = []
 openmp = []
 color = []
 long-sequences = []

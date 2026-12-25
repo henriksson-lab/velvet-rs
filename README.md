@@ -46,7 +46,7 @@ package. The pinned Rust nightly supports the C variadic functions used for
 Velvet's logging. An OpenMP build additionally requires GNU libgomp.
 
 ```sh
-cargo build --release --locked
+cargo build --features cli --release --locked
 target/release/velveth assembly 71 -create_binary -shortPaired -fmtAuto -separate R1.fq.gz R2.fq.gz
 target/release/velvetg assembly -exp_cov auto -cov_cutoff auto -scaffolding yes
 ```
