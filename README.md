@@ -21,28 +21,10 @@ library that assembles reads in memory, and a program with the original commands
   * Behavior is not guaranteed to be the same as the original version. Be sure to specify the git commit hash of the Rust translation
   * If you like our translations, feel free to also cite [our preprint](https://doi.org/10.48550/arXiv.2608.13029)
 
-## About this translation
-
-This experimental, LLM-assisted port starts from a mechanical translation
-with C2Rust 0.22.1. It follows Velvet's packed k-mer and read layouts, splay tables,
-pooled allocation, graph traversal, and scaffolding. The OpenMP build uses
-the same static loop partitioning, per-thread pools, and double-buffered
-annotation writer as upstream, on top of `rayon`. A small Rust layer in
-`src/platform` replaces the C library, so the crate links no C code and also
-compiles for WebAssembly.
-
-Bugs found in the original are fixed rather than reproduced, and results differ
-where those bugs affect them. [BUGS.md](BUGS.md) lists them, and
-[DEVIATIONS.md](DEVIATIONS.md) lists the other differences.
-
-[FILES.tsv](FILES.tsv) maps all 65 C and header files under upstream `src/`.
-[FUNCTIONS.tsv](FUNCTIONS.tsv) maps 862 function definitions by upstream file,
-line, and spelling, and records the build settings where each is present.
-The contributed scripts and standalone tools under upstream `contrib/` are
-outside this package.
-[Henriksson Lab’s Rust translation notes](https://github.com/henriksson-lab/rustification)
-
 ## Compatibility
+
+Results differ from the original where it has [bugs](BUGS.md), which are fixed here.
+There are a few [other differences](DEVIATIONS.md).
 
 `velvetg` gives the same result for any number of threads. With more than one
 thread, `velveth` depends on the order in which reads claim k-mers, as upstream
