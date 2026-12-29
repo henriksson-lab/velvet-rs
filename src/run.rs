@@ -67,7 +67,7 @@ pub const UPDATE_NUMBER: c_int = 10;
 unsafe fn printUsage() {
     puts!(c"Usage:".as_ptr());
     puts!(
-        c"./velveth directory hash_length {[-file_format][-read_type][-separate|-interleaved] filename1 [filename2 ...]} {...} [options]".as_ptr(),
+        c"velvet velveth directory hash_length {[-file_format][-read_type][-separate|-interleaved] filename1 [filename2 ...]} {...} [options]".as_ptr(),
     );
     puts!(c"".as_ptr());
     puts!(c"\tdirectory\t: directory name for output files".as_ptr(),);
@@ -131,23 +131,23 @@ unsafe fn printUsage() {
     puts!(c"Synopsis:".as_ptr());
     puts!(c"".as_ptr());
     puts!(c"- Short single end reads:".as_ptr());
-    puts!(c"\tvelveth Assem 29 -short -fastq s_1_sequence.txt".as_ptr(),);
+    puts!(c"\tvelvet velveth Assem 29 -short -fastq s_1_sequence.txt".as_ptr(),);
     puts!(c"".as_ptr());
     puts!(c"- Paired-end short reads (remember to interleave paired reads):".as_ptr(),);
-    puts!(c"\tvelveth Assem 31 -shortPaired -fasta interleaved.fna".as_ptr(),);
+    puts!(c"\tvelvet velveth Assem 31 -shortPaired -fasta interleaved.fna".as_ptr(),);
     puts!(c"".as_ptr());
     puts!(c"- Paired-end short reads (using separate files for the paired reads)".as_ptr(),);
-    puts!(c"\tvelveth Assem 31 -shortPaired -fasta -separate left.fa right.fa".as_ptr(),);
+    puts!(c"\tvelvet velveth Assem 31 -shortPaired -fasta -separate left.fa right.fa".as_ptr(),);
     puts!(c"".as_ptr());
     puts!(c"- Two channels and some long reads:".as_ptr());
     puts!(
-        c"\tvelveth Assem 43 -short -fastq unmapped.fna -longPaired -fasta SangerReads.fasta"
+        c"\tvelvet velveth Assem 43 -short -fastq unmapped.fna -longPaired -fasta SangerReads.fasta"
             .as_ptr(),
     );
     puts!(c"".as_ptr());
     puts!(c"- Three channels:".as_ptr());
     puts!(
-        c"\tvelveth Assem 35 -shortPaired -fasta pe_lib1.fasta -shortPaired2 pe_lib2.fasta -short3 se_lib1.fa".as_ptr(),
+        c"\tvelvet velveth Assem 35 -shortPaired -fasta pe_lib1.fasta -shortPaired2 pe_lib2.fasta -short3 se_lib1.fa".as_ptr(),
     );
     puts!(c"".as_ptr());
     puts!(c"Output:".as_ptr());

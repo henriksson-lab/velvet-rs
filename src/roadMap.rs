@@ -25,7 +25,7 @@ use crate::platform::*;
 #[allow(unused_imports)]
 use crate::src::kmer::resetWordFilter;
 #[allow(unused_imports)]
-use crate::src::utility::{callocOrExit3, mallocOrExit3};
+use crate::src::utility::{callocOrExit3, mallocOrExit3, reallocOrExit4};
 
 pub use crate::src::globals::boolean;
 pub use crate::src::globals::Coordinate;
@@ -515,6 +515,132 @@ pub unsafe fn getAnnotationInArray(
 ) -> *mut Annotation {
     return annot.offset(index as isize);
 }
+/// Gathers roadmaps in memory. Each thread hashes one contiguous run of sequences,
+/// in order, so the lists of the threads follow each other in the result.
+pub(crate) struct RoadMapCollector {
+    array: *mut RoadMap,
+    length: IDnum,
+    threads: Vec<AnnotationList>,
+}
+
+/// Aligned so that threads do not write to the same cache line.
+#[repr(align(128))]
+struct AnnotationList {
+    annotations: *mut Annotation,
+    count: usize,
+    capacity: usize,
+}
+
+impl RoadMapCollector {
+    pub(crate) unsafe fn new(threads: c_int, length: IDnum) -> Self {
+        let empty = || AnnotationList {
+            annotations: ::core::ptr::null_mut(),
+            count: 0,
+            capacity: 0,
+        };
+        RoadMapCollector {
+            array: callocOrExit3(length as size_t, size_of::<RoadMap>(), c"RoadMap".as_ptr())
+                as *mut RoadMap,
+            length,
+            threads: (0..threads).map(|_| empty()).collect(),
+        }
+    }
+
+    /// Different threads may call this at once, for different sequences.
+    pub(crate) unsafe fn add(
+        this: *mut Self,
+        thread: c_int,
+        sequence: IDnum,
+        match_: IDnum,
+        position: Coordinate,
+        start: Coordinate,
+        finish: Coordinate,
+    ) {
+        let list = (*(&raw mut (*this).threads))
+            .as_mut_ptr()
+            .add(thread as usize);
+        if (*list).count == (*list).capacity {
+            (*list).capacity = ((*list).capacity * 2).max(1024);
+            (*list).annotations = reallocOrExit4(
+                (*list).annotations as *mut c_void,
+                (*list).capacity,
+                size_of::<Annotation>(),
+                c"Annotation".as_ptr(),
+            ) as *mut Annotation;
+        }
+        (*list).annotations.add((*list).count).write(annotation_st {
+            position: position as ShortLength,
+            start: positionPtr {
+                coord: start as ShortLength,
+            },
+            finish: positionPtr {
+                coord: finish as ShortLength,
+            },
+            length: (finish - start).abs() as ShortLength,
+            sequenceID: match_,
+        });
+        (*list).count += 1;
+        // A read has at most one per base, and its length fits this type.
+        (*(*this).array.offset(sequence as isize - 1)).annotationCount += 1;
+    }
+
+    pub(crate) unsafe fn finish(
+        mut self,
+        referenceCount: IDnum,
+        WORDLENGTH: c_int,
+        double_strand: boolean,
+    ) -> *mut RoadMapArray {
+        let total: usize = self.threads.iter().map(|list| list.count).sum();
+        // The first list grows to hold the others.
+        let annotations = reallocOrExit4(
+            self.threads[0].annotations as *mut c_void,
+            total,
+            size_of::<Annotation>(),
+            c"Annotation".as_ptr(),
+        ) as *mut Annotation;
+        let mut count = self.threads[0].count;
+        for list in &self.threads[1..] {
+            if list.count > 0 {
+                ::core::ptr::copy_nonoverlapping(
+                    list.annotations,
+                    annotations.add(count),
+                    list.count,
+                );
+                count += list.count;
+            }
+            free(list.annotations as *mut c_void);
+        }
+        let result = mallocOrExit3(1, size_of::<RoadMapArray>(), c"RoadMapArray".as_ptr())
+            as *mut RoadMapArray;
+        result.write(roadMapArray_st {
+            array: self.array,
+            annotations,
+            length: self.length,
+            WORDLENGTH,
+            double_strand,
+            referenceCount,
+        });
+        result
+    }
+}
+
+/// `newPreGraph_pg` uses up its roadmaps, and references need them again later.
+pub(crate) unsafe fn copyRoadMapArray(rdmaps: *mut RoadMapArray) -> *mut RoadMapArray {
+    unsafe fn copy<T>(from: *const T, count: usize) -> *mut T {
+        let to = mallocOrExit3(count, size_of::<T>(), c"roadmap entrie".as_ptr()) as *mut T;
+        ::core::ptr::copy_nonoverlapping(from, to, count);
+        to
+    }
+    let length = (*rdmaps).length as usize;
+    let count = (0..length)
+        .map(|index| (*(*rdmaps).array.add(index)).annotationCount as usize)
+        .sum();
+    let result = copy(rdmaps, 1);
+    (*result).array = copy((*rdmaps).array, length);
+    (*result).annotations = copy((*rdmaps).annotations, count);
+    result
+}
+
 pub unsafe fn destroyRoadMapArray(mut rdmaps: *mut RoadMapArray) {
     free((*rdmaps).array as *mut c_void);
     free((*rdmaps).annotations as *mut c_void);

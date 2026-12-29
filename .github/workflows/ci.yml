@@ -39,5 +39,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: rustup target add wasm32-wasip1 aarch64-unknown-linux-gnu
+      - run: cargo check --locked --target wasm32-wasip1
       - run: cargo check --locked --features cli --target wasm32-wasip1
       - run: cargo check --locked --features cli,openmp --target aarch64-unknown-linux-gnu

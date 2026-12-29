@@ -130,7 +130,10 @@ def run(binaries, work, hashing, assembly):
     environment = dict(os.environ, OMP_NUM_THREADS="1")
 
     def call(program, *args):
-        return subprocess.run([binaries / program, *args], cwd=work, env=environment,
+        # The original has two programs, the port one with two subcommands.
+        one = binaries / ("velvet.exe" if os.name == "nt" else "velvet")
+        command = [one, program] if one.exists() else [binaries / program]
+        return subprocess.run([*command, *args], cwd=work, env=environment,
                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode
 
     codes = [call("velveth", "assembly", *hashing)]

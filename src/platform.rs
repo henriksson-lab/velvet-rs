@@ -170,6 +170,11 @@ pub(crate) fn leave(exit: Exit) -> ! {
                 &mut std::io::stderr(),
                 format!("{message}\n").as_bytes(),
             );
+        } else if let Some(message) = end_quiet() {
+            let _ = std::io::Write::write_all(
+                &mut std::io::stderr(),
+                format!("{message}\n").as_bytes(),
+            );
         }
         // Other threads may still be using the files.
         if !cfg!(feature = "openmp") {

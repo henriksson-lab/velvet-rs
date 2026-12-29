@@ -8,7 +8,7 @@ use std::fs::{File, OpenOptions};
 use std::io::{self, BufRead, Read, Seek, SeekFrom, Write};
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 const BUFFER: usize = 1 << 16;
 pub(crate) const EOF: c_int = -1;
@@ -18,6 +18,37 @@ pub(crate) const SEEK_CUR: c_int = 1;
 enum Source {
     Reader(Box<dyn Read + Send>),
     File(File),
+    /// Text passed from one step to the next, and how much of it has been read.
+    Memory(Arc<Vec<u8>>, usize),
+}
+
+/// The file in memory: the address of its name, and the contents.
+static MEMORY: Mutex<Option<(usize, Arc<Vec<u8>>)>> = Mutex::new(None);
+
+fn memory() -> std::sync::MutexGuard<'static, Option<(usize, Arc<Vec<u8>>)>> {
+    MEMORY
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+/// Lets `name` refer to a new file in memory. Its address identifies it, so it
+/// cannot clash with the name of a real file.
+pub(crate) fn create_in_memory(name: *const c_char) {
+    *memory() = Some((name as usize, Arc::default()));
+}
+pub(crate) fn delete_from_memory() {
+    *memory() = None;
+}
+
+fn open_in_memory(name: *const c_char, mode: u8) -> Option<*mut FILE> {
+    let mut memory = memory();
+    let (_, contents) = memory.as_mut().filter(|file| file.0 == name as usize)?;
+    let source = match mode {
+        b'r' => Source::Memory(contents.clone(), 0),
+        // `write_out` adds to the list itself: a second reference makes a copy.
+        _ => Source::Memory(Arc::default(), 0),
+    };
+    Some(register("the graph".into(), source, mode != b'r', None))
 }
 
 pub(crate) struct FILE {
@@ -78,6 +109,12 @@ impl FILE {
             let result = match &mut self.source {
                 Source::Reader(reader) => reader.read(&mut self.buffer),
                 Source::File(file) => file.read(&mut self.buffer),
+                Source::Memory(contents, at) => {
+                    let count = (contents.len() - *at).min(BUFFER);
+                    self.buffer[..count].copy_from_slice(&contents[*at..*at + count]);
+                    *at += count;
+                    Ok(count)
+                }
             };
             match result {
                 Err(error) if error.kind() == io::ErrorKind::Interrupted => {}
@@ -124,6 +161,12 @@ impl FILE {
         let buffer = core::mem::take(&mut self.buffer);
         let result = match &mut self.source {
             Source::File(file) if self.writing => file.write_all(&buffer),
+            Source::Memory(..) if self.writing => {
+                if let Some((_, contents)) = &mut *memory() {
+                    Arc::make_mut(contents).extend_from_slice(&buffer);
+                }
+                Ok(())
+            }
             _ => Ok(()),
         };
         self.buffer = buffer;
@@ -185,8 +228,11 @@ pub(crate) fn close_all() -> Result<(), String> {
 }
 
 pub(crate) unsafe fn fopen(name: *const c_char, mode: *const c_char) -> *mut FILE {
-    let path = path(name);
     let mode = *mode as u8;
+    if let Some(file) = open_in_memory(name, mode) {
+        return file;
+    }
+    let path = path(name);
     let file = match mode {
         b'w' => File::create(&path),
         b'a' => OpenOptions::new().append(true).create(true).open(&path),
@@ -349,14 +395,42 @@ pub(crate) unsafe fn file_print(file: *mut FILE, format: *const c_char, args: &[
     format_into(&mut file.buffer, format, args);
 }
 
+/// While the library assembles, the last message instead of standard output.
+static LAST_MESSAGE: Mutex<Option<String>> = Mutex::new(None);
+
+fn last_message() -> std::sync::MutexGuard<'static, Option<String>> {
+    LAST_MESSAGE
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+/// Stops messages from being printed.
+pub(crate) fn start_quiet() {
+    *last_message() = Some(String::new());
+}
+/// Prints messages again. Returns the last one that was not, which tells why
+/// the run ended if the error itself does not.
+pub(crate) fn end_quiet() -> Option<String> {
+    last_message().take()
+}
+
 /// Prints to standard output. As in C, a closed output is not an error.
 pub(crate) unsafe fn print(prefix: &str, format: *const c_char, args: &[Arg]) {
+    if let Some(message) = &mut *last_message() {
+        let mut line = Vec::new();
+        format_into(&mut line, format, args);
+        *message = String::from_utf8_lossy(&line).trim().to_owned();
+        return;
+    }
     let mut line = prefix.as_bytes().to_vec();
     format_into(&mut line, format, args);
     let _ = io::stdout().lock().write_all(&line);
 }
 
 pub(crate) unsafe fn print_error(format: *const c_char, args: &[Arg]) {
+    if last_message().is_some() {
+        return;
+    }
     let mut line = Vec::new();
     format_into(&mut line, format, args);
     let _ = io::stderr().write_all(&line);

@@ -34,13 +34,22 @@ Differences that are not bug fixes. For those, see [BUGS.md](BUGS.md).
   no read covers, also where the sample has a deletion. The original leaves such stretches
   out without a sign, even where the sample has them.
 
-## Library
+## Program and library
 
-- `velveth` and `velvetg` are functions that return `Result<(), Error>`. The
-  original ends the process. Calls run one at a time, because the translated code
+- There is one program, `velvet`, with `velveth` and `velvetg` as commands. Their
+  arguments and files are those of the original programs.
+- The library does the same in memory and gives the same contigs as the two commands.
+  Roadmaps are passed on directly, and only the small preliminary graph is still
+  written out as text, to memory. Calls run one at a time, because the translated code
   keeps its state in global variables.
+- The library refuses an even or too long k-mer length, which `velveth` changes instead.
+- SAM/BAM alignments to references, the AMOS and alignment files, and the filtered
+  contigs are only available from the commands.
+- One process now holds what two did in turn. The peak of live memory stays about the
+  same, but allocators that keep freed memory, as on macOS, make it look larger.
 - Errors are returned by unwinding. With `panic = "abort"`, and by default on
-  WebAssembly, an error ends the process instead.
+  WebAssembly, an error ends the process instead. The library checks settings and reads
+  before that, and returns those errors in any case.
 
 ## Threads
 

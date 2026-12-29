@@ -1072,6 +1072,80 @@ unsafe fn findLowCoverageRegions(
     sortCoords(stops, length);
     return lowCoverageRegions(starts, stops, length as size_t, cutoff, getNodeLength(node));
 }
+/// The bases of a contig: N in gaps, and lower case where fewer than `cutoff`
+/// reads cover them.
+unsafe fn longNodeSequence(
+    mut node: *mut Node,
+    mut graph: *mut Graph,
+    mut reads: *mut ReadSet,
+    mut readLengths: *mut ShortLength,
+    mut cutoff: IDnum,
+) -> Vec<u8> {
+    let mut WORDLENGTH: c_int = getWordLength(graph);
+    let mut mask: *mut Mask = ::core::ptr::null_mut::<Mask>();
+    if readStartsAreActivated(graph) as c_int != 0 && cutoff > 0 as IDnum {
+        mask = findLowCoverageRegions(node, graph, cutoff, reads, readLengths);
+    }
+    let mut tString: *mut TightString = expandNode(node, WORDLENGTH);
+    let mut gap: *mut GapMarker = getGap(node, graph);
+    let length = getLength(tString) as Coordinate;
+    let mut bases = Vec::with_capacity(length as usize);
+    for position in 0..length {
+        let nucleotide = getNucleotideChar(position, tString) as u8;
+        // The first word lies before the coordinates of the node.
+        let coordinate = position - WORDLENGTH as Coordinate + 1 as Coordinate;
+        if coordinate < 1 {
+            bases.push(nucleotide);
+            continue;
+        }
+        while !gap.is_null() && coordinate >= getGapFinish(gap) {
+            gap = getNextGap(gap);
+        }
+        while !mask.is_null() && coordinate >= (*mask).finish {
+            let next = (*mask).next;
+            deallocateMask(mask);
+            mask = next;
+        }
+        if !gap.is_null() && coordinate >= getGapStart(gap) {
+            bases.push(b'N');
+        } else if !mask.is_null() && coordinate >= (*mask).start {
+            bases.push(nucleotide.to_ascii_lowercase());
+        } else {
+            bases.push(nucleotide);
+        }
+    }
+    destroyTightString(tString);
+    bases
+}
+
+unsafe fn nodeCoverage(mut node: *mut Node) -> c_double {
+    ((getTotalCoverage(node) + readCoverage(node)) as c_float / getNodeLength(node) as c_float)
+        as c_double
+}
+
+/// The contigs that `exportLongNodeSequences` writes: node, coverage and bases.
+pub(crate) unsafe fn longNodeSequences(
+    graph: *mut Graph,
+    minLength: Coordinate,
+    reads: *mut ReadSet,
+    readLengths: *mut ShortLength,
+    minCov: IDnum,
+) -> Vec<(IDnum, c_double, Vec<u8>)> {
+    let mut contigs = Vec::new();
+    for nodeIndex in 1..=nodeCount(graph) {
+        let node = getNodeInGraph(graph, nodeIndex);
+        if !(node.is_null() || getNodeLength(node) < minLength) {
+            let bases = longNodeSequence(node, graph, reads, readLengths, minCov);
+            contigs.push((nodeIndex, nodeCoverage(node), bases));
+        }
+    }
+    if !maskMemory.is_null() {
+        destroyRecycleBin(maskMemory);
+    }
+    maskMemory = ::core::ptr::null_mut::<RecycleBin>();
+    contigs
+}
+
 unsafe fn exportLongNodeSequence(
     mut outfile: *mut FILE,
     mut node: *mut Node,
@@ -1080,70 +1154,18 @@ unsafe fn exportLongNodeSequence(
     mut readLengths: *mut ShortLength,
     mut cutoff: IDnum,
 ) {
-    let mut tString: *mut TightString = ::core::ptr::null_mut::<TightString>();
-    let mut position: Coordinate = 0;
-    let mut nucleotide: c_char = 0;
-    let mut WORDLENGTH: c_int = getWordLength(graph);
-    let mut gap: *mut GapMarker = ::core::ptr::null_mut::<GapMarker>();
-    let mut nodeIndex: IDnum = getNodeID(node);
-    let mut mask: *mut Mask = ::core::ptr::null_mut::<Mask>();
-    let mut next: *mut Mask = ::core::ptr::null_mut::<Mask>();
-    if readStartsAreActivated(graph) as c_int != 0 && cutoff > 0 as IDnum {
-        mask = findLowCoverageRegions(node, graph, cutoff, reads, readLengths);
-    }
-    tString = expandNode(node, WORDLENGTH);
+    let bases = longNodeSequence(node, graph, reads, readLengths, cutoff);
     velvetFprintf!(
         outfile,
         c">NODE_%ld_length_%lld_cov_%f\n".as_ptr(),
-        nodeIndex as c_long,
+        getNodeID(node) as c_long,
         getNodeLength(node) as c_longlong,
-        ((getTotalCoverage(node) + readCoverage(node)) as c_float / getNodeLength(node) as c_float)
-            as c_double,
+        nodeCoverage(node),
     );
-    gap = getGap(node, graph);
-    position = 0 as Coordinate;
-    while position < WORDLENGTH as Coordinate {
-        if position % 60 as Coordinate == 0 as Coordinate && position > 0 as Coordinate {
-            velvetFprintf!(outfile, c"\n".as_ptr());
-        }
-        nucleotide = getNucleotideChar(position, tString);
-        velvetFprintf!(outfile, c"%c".as_ptr(), nucleotide as c_int,);
-        position += 1;
+    for line in bases.chunks(60) {
+        fwrite(line.as_ptr() as *const c_void, 1, line.len(), outfile);
+        velvetFprintf!(outfile, c"\n".as_ptr());
     }
-    gap = getGap(node, graph);
-    while position < getLength(tString) as Coordinate {
-        if position % 60 as Coordinate == 0 as Coordinate {
-            velvetFprintf!(outfile, c"\n".as_ptr());
-        }
-        while !gap.is_null()
-            && position - WORDLENGTH as Coordinate + 1 as Coordinate >= getGapFinish(gap)
-        {
-            gap = getNextGap(gap);
-        }
-        while !mask.is_null()
-            && position - WORDLENGTH as Coordinate + 1 as Coordinate >= (*mask).finish
-        {
-            next = (*mask).next;
-            deallocateMask(mask);
-            mask = next;
-        }
-        if !gap.is_null()
-            && position - WORDLENGTH as Coordinate + 1 as Coordinate >= getGapStart(gap)
-        {
-            velvetFprintf!(outfile, c"N".as_ptr());
-        } else if !mask.is_null()
-            && position - WORDLENGTH as Coordinate + 1 as Coordinate >= (*mask).start
-        {
-            nucleotide = getNucleotideChar(position, tString);
-            velvetFprintf!(outfile, c"%c".as_ptr(), tolower(nucleotide as c_int),);
-        } else {
-            nucleotide = getNucleotideChar(position, tString);
-            velvetFprintf!(outfile, c"%c".as_ptr(), nucleotide as c_int,);
-        }
-        position += 1;
-    }
-    velvetFprintf!(outfile, c"\n".as_ptr());
-    destroyTightString(tString);
 }
 pub unsafe fn exportLongNodeSequences(
     mut filename: *mut c_char,
@@ -1256,6 +1278,30 @@ pub unsafe extern "C" fn compareNodeCovs(mut A: *const c_void, mut B: *const c_v
     }
     return -(1);
 }
+/// Null without a directory, as in the library.
+unsafe fn openLog(directory: *mut c_char) -> *mut FILE {
+    if directory.is_null() {
+        return ::core::ptr::null_mut();
+    }
+    let logFilename = mallocOrExit3(
+        strlen(directory).wrapping_add(100 as size_t),
+        size_of::<c_char>() as size_t,
+        c"char".as_ptr(),
+    ) as *mut c_char;
+    strcpy(logFilename, directory);
+    strcat(logFilename, c"/Log".as_ptr());
+    let logFile = fopen(logFilename, c"a".as_ptr());
+    if logFile.is_null() {
+        exitErrorf!(
+            EXIT_FAILURE,
+            true_0 as boolean,
+            c"Could not write to %s".as_ptr(),
+            logFilename,
+        );
+    }
+    free(logFilename as *mut c_void);
+    logFile
+}
 pub unsafe fn estimated_cov(mut graph: *mut Graph, mut directory: *mut c_char) -> c_double {
     let mut nodeArray: *mut *mut Node = callocOrExit3(
         nodeCount(graph) as size_t,
@@ -1266,35 +1312,12 @@ pub unsafe fn estimated_cov(mut graph: *mut Graph, mut directory: *mut c_char) -
     let mut halfTotalLength: Coordinate = 0 as Coordinate;
     let mut sumLength: Coordinate = 0 as Coordinate;
     let mut node: *mut Node = ::core::ptr::null_mut::<Node>();
-    let mut logFilename: *mut c_char = mallocOrExit3(
-        strlen(directory).wrapping_add(100 as size_t),
-        size_of::<c_char>() as size_t,
-        c"char".as_ptr(),
-    ) as *mut c_char;
-    let mut statsLine: *mut c_char = mallocOrExit3(
-        5000 as size_t,
-        size_of::<c_char>() as size_t,
-        c"char".as_ptr(),
-    ) as *mut c_char;
-    let mut logFile: *mut FILE = ::core::ptr::null_mut::<FILE>();
-    strcpy(logFilename, directory);
-    strcat(logFilename, c"/Log".as_ptr());
-    logFile = fopen(logFilename, c"a".as_ptr());
-    if logFile.is_null() {
-        exitErrorf!(
-            EXIT_FAILURE,
-            true_0 as boolean,
-            c"Could not write to %s".as_ptr(),
-            logFilename,
-        );
-    }
+    let mut logFile: *mut FILE = openLog(directory);
     velvetLog!(c"Measuring median coverage depth...\n".as_ptr());
     if nodeCount(graph) == 0 as IDnum {
         velvetLog!(c"EMPTY GRAPH\n".as_ptr());
         free(nodeArray as *mut c_void);
         fclose(logFile);
-        free(logFilename as *mut c_void);
-        free(statsLine as *mut c_void);
         return 0 as c_double;
     }
     index = 1 as IDnum;
@@ -1323,23 +1346,21 @@ pub unsafe fn estimated_cov(mut graph: *mut Graph, mut directory: *mut c_char) -
                 c"Median coverage depth = %f\n".as_ptr(),
                 getTotalCoverage(node) as c_double / getNodeLength(node) as c_double,
             );
-            velvetFprintf!(
-                logFile,
-                c"Median coverage depth = %f\n".as_ptr(),
-                getTotalCoverage(node) as c_double / getNodeLength(node) as c_double,
-            );
+            if !logFile.is_null() {
+                velvetFprintf!(
+                    logFile,
+                    c"Median coverage depth = %f\n".as_ptr(),
+                    getTotalCoverage(node) as c_double / getNodeLength(node) as c_double,
+                );
+            }
             free(nodeArray as *mut c_void);
             fclose(logFile);
-            free(logFilename as *mut c_void);
-            free(statsLine as *mut c_void);
             return getTotalCoverage(node) as c_double / getNodeLength(node) as c_double;
         }
         index += 1;
     }
     free(nodeArray as *mut c_void);
     fclose(logFile);
-    free(logFilename as *mut c_void);
-    free(statsLine as *mut c_void);
     return -(1) as c_double;
 }
 unsafe fn terminalReferenceMarker(mut node: *mut Node, mut reads: *mut ReadSet) -> boolean {
@@ -2341,18 +2362,11 @@ pub unsafe fn logFinalStats(
     free(logFilename as *mut c_void);
     free(statsLine as *mut c_void);
 }
-pub unsafe fn exportUnusedReads(
+/// For each read ID, whether a contig of at least this length holds the read.
+pub(crate) unsafe fn findUsedReads(
     mut graph: *mut Graph,
-    mut reads: *mut ReadSet,
     mut minContigKmerLength: Coordinate,
-    mut directory: *mut c_char,
-) {
-    let mut outFilename: *mut c_char = mallocOrExit3(
-        strlen(directory).wrapping_add(100 as size_t),
-        size_of::<c_char>() as size_t,
-        c"char".as_ptr(),
-    ) as *mut c_char;
-    let mut outfile: *mut FILE = ::core::ptr::null_mut::<FILE>();
+) -> *mut boolean {
     let mut used: *mut boolean = callocOrExit3(
         (sequenceCount(graph) + 1 as IDnum) as size_t,
         size_of::<boolean>() as size_t,
@@ -2366,18 +2380,6 @@ pub unsafe fn exportUnusedReads(
     let mut shortReadMarker: *mut ShortReadMarker = ::core::ptr::null_mut::<ShortReadMarker>();
     let mut shortReadCount: IDnum = 0;
     let mut shortReadIndex: IDnum = 0;
-    strcpy(outFilename, directory);
-    strcat(outFilename, c"/UnusedReads.fa".as_ptr());
-    outfile = fopen(outFilename, c"w".as_ptr());
-    if outfile.is_null() {
-        exitErrorf!(
-            EXIT_FAILURE,
-            true_0 as boolean,
-            c"Could not write to %s".as_ptr(),
-            outFilename,
-        );
-    }
-    velvetLog!(c"Printing unused reads into %s\n".as_ptr(), outFilename,);
     nodeID = 1 as IDnum;
     while nodeID <= nodeCount(graph) {
         node = getNodeInGraph(graph, nodeID);
@@ -2414,6 +2416,34 @@ pub unsafe fn exportUnusedReads(
         }
         nodeID += 1;
     }
+    used
+}
+pub unsafe fn exportUnusedReads(
+    mut graph: *mut Graph,
+    mut reads: *mut ReadSet,
+    mut minContigKmerLength: Coordinate,
+    mut directory: *mut c_char,
+) {
+    let mut outFilename: *mut c_char = mallocOrExit3(
+        strlen(directory).wrapping_add(100 as size_t),
+        size_of::<c_char>() as size_t,
+        c"char".as_ptr(),
+    ) as *mut c_char;
+    let mut outfile: *mut FILE = ::core::ptr::null_mut::<FILE>();
+    let mut used: *mut boolean = findUsedReads(graph, minContigKmerLength);
+    let mut readID: IDnum = 0;
+    strcpy(outFilename, directory);
+    strcat(outFilename, c"/UnusedReads.fa".as_ptr());
+    outfile = fopen(outFilename, c"w".as_ptr());
+    if outfile.is_null() {
+        exitErrorf!(
+            EXIT_FAILURE,
+            true_0 as boolean,
+            c"Could not write to %s".as_ptr(),
+            outFilename,
+        );
+    }
+    velvetLog!(c"Printing unused reads into %s\n".as_ptr(), outFilename,);
     readID = 1 as IDnum;
     while readID <= sequenceCount(graph) {
         if *used.offset(readID as isize) == 0 {

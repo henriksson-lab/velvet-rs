@@ -1,7 +1,38 @@
 //! Rust translation of the Velvet short-read assembler.
 //!
-//! [`velveth`] and [`velvetg`] run the two programs with the arguments their
-//! command lines take, and return errors instead of ending the process.
+//! Add reads to [`Reads`], then let an [`Assembler`] turn them into contigs. All
+//! of it happens in memory: nothing is written to disk or printed.
+//!
+//! ```
+//! use velvet::{Assembler, Coverage, Library, Reads};
+//!
+//! # fn main() -> Result<(), velvet::Error> {
+//! # let mut state = 1u64;
+//! # let genome: Vec<u8> = std::iter::repeat_with(|| {
+//! #     state = state.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+//! #     b"ACGT"[(state >> 60) as usize % 4]
+//! # }).take(2000).collect();
+//! # let pairs = (0..1700).step_by(3).map(|start| {
+//! #     let mate = genome[start + 200..start + 300].iter().rev().map(|base| match base {
+//! #         b'A' => b'T', b'C' => b'G', b'G' => b'C', _ => b'A' });
+//! #     (genome[start..start + 100].to_vec(), mate.collect::<Vec<u8>>())
+//! # });
+//! let mut reads = Reads::new();
+//! for (first, second) in pairs {
+//!     reads.push_pair(Library::Short(0), &first, &second)?;
+//! }
+//! let assembly = Assembler::new(31)
+//!     .coverage_cutoff(Coverage::Auto)
+//!     .expected_coverage(Coverage::Auto)
+//!     .insert_length(Library::Short(0), 300, None)
+//!     .assemble(&reads)?;
+//! for contig in &assembly.contigs {
+//!     println!("{} bases at {}x", contig.sequence.len(), contig.coverage);
+//! }
+//! # assert_eq!(assembly.contigs.len(), 1);
+//! # Ok(())
+//! # }
+//! ```
 #![allow(dead_code)]
 #![allow(non_camel_case_types)]
 #![allow(non_snake_case)]
@@ -89,7 +120,13 @@ mod omp;
 
 #[path = "src/api.rs"]
 mod api;
+#[path = "src/assembler.rs"]
+mod assembler;
+#[path = "src/reads.rs"]
+mod reads;
 #[cfg(feature = "cli")]
 #[doc(hidden)]
 pub use api::command;
-pub use api::{velvetg, velveth, Error};
+pub use api::Error;
+pub use assembler::{Assembler, Assembly, Contig, Coverage, Graph, MAX_KMER_LENGTH};
+pub use reads::{Library, Reads, SHORT_LIBRARIES};

@@ -2,14 +2,16 @@
 
 ## Tests
 
-`cargo test --release` assembles small synthetic data sets in-process and compares
-the result with digests taken from the C program. It also checks repeated runs,
-errors, and strand-specific pairs. CI runs it on Linux, Windows and macOS.
+`cargo test --release --features cli` assembles small synthetic data sets with the
+program and compares the files with digests taken from the C program. It then checks that
+the library gives the same contigs from memory, for every type of read and option. Other
+tests cover repeated and concurrent runs, errors, and strand-specific pairs. CI runs all of
+them on Linux, Windows and macOS.
 
 ## Compare with upstream
 
 [tests/upstream_conformance.py](tests/upstream_conformance.py) compares every output
-file of both programs byte for byte, except for `Log` and the timestamp in binary
+file of both commands byte for byte, except for `Log` and the timestamp in binary
 reads. It covers fifteen combinations of formats and options on generated data.
 
 [tests/upstream_fixes.patch](tests/upstream_fixes.patch) repairs, in the C code, the

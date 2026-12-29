@@ -118,7 +118,7 @@ pub const REFERENCE: c_int = 2 * CATEGORIES + 2;
 
 unsafe fn printUsage() {
     puts!(c"Usage:".as_ptr());
-    puts!(c"./velvetg directory [options]".as_ptr());
+    puts!(c"velvet velvetg directory [options]".as_ptr());
     puts!(c"".as_ptr());
     puts!(c"\tdirectory\t\t\t: working directory name".as_ptr());
     puts!(c"".as_ptr());
@@ -306,6 +306,170 @@ unsafe fn shadowRounds(sequences: *mut ReadSet, shadows: &[boolean; CATEGORIES a
     rounds
 }
 
+/// The options that apply after the errors in the graph are corrected. Negative
+/// numbers stand for what is not given.
+pub(crate) struct Settings {
+    pub coverageCutoff: c_double,
+    pub longCoverageCutoff: c_double,
+    pub maxCoverageCutoff: c_double,
+    pub expectedCoverage: c_double,
+    pub estimateCoverage: boolean,
+    pub estimateCutoff: boolean,
+    pub minContigLength: Coordinate,
+    pub insertLength: [Coordinate; CATEGORIES as usize],
+    pub std_dev: [Coordinate; CATEGORIES as usize],
+    pub insertLengthLong: Coordinate,
+    pub std_dev_long: Coordinate,
+    pub shadows: [boolean; CATEGORIES as usize],
+    pub scaffolding: boolean,
+    pub conserveLong: boolean,
+}
+
+/// Sets the insert lengths, and replaces what is to be estimated from the graph.
+pub(crate) unsafe fn completeSettings(
+    graph: *mut Graph,
+    settings: &mut Settings,
+    directory: *mut c_char,
+) {
+    let mut cat: Category = 0;
+    cat = 0 as Category;
+    while (cat as c_int) < CATEGORIES {
+        if settings.insertLength[cat as usize] > -(1) as Coordinate
+            && settings.std_dev[cat as usize] < 0 as Coordinate
+        {
+            settings.std_dev[cat as usize] = settings.insertLength[cat as usize] / 10 as Coordinate;
+        }
+        setInsertLengths(
+            graph,
+            cat,
+            settings.insertLength[cat as usize],
+            settings.std_dev[cat as usize],
+        );
+        cat += 1;
+    }
+    if settings.insertLengthLong > -(1) as Coordinate && settings.std_dev_long < 0 as Coordinate {
+        settings.std_dev_long = settings.insertLengthLong / 10 as Coordinate;
+    }
+    setInsertLengths(
+        graph,
+        CATEGORIES as Category,
+        settings.insertLengthLong,
+        settings.std_dev_long,
+    );
+    if settings.expectedCoverage < 0 as c_double && settings.estimateCoverage as c_int == true_0 {
+        settings.expectedCoverage = estimated_cov(graph, directory);
+        if settings.coverageCutoff < 0 as c_double {
+            settings.coverageCutoff = settings.expectedCoverage / 2 as c_double;
+            settings.estimateCutoff = true_0 as boolean;
+        }
+    } else {
+        settings.estimateCoverage = false_0 as boolean;
+        if settings.coverageCutoff < 0 as c_double && settings.estimateCutoff as c_int != 0 {
+            settings.coverageCutoff = estimated_cov(graph, directory) / 2 as c_double;
+        } else {
+            settings.estimateCutoff = false_0 as boolean;
+        }
+    }
+    if settings.coverageCutoff < 0 as c_double {
+        velvetLog!(c"WARNING: NO COVERAGE CUTOFF PROVIDED\n".as_ptr(),);
+        velvetLog!(c"Velvet will probably leave behind many detectable errors\n".as_ptr(),);
+        velvetLog!(
+            c"See manual for instructions on how to set the coverage cutoff parameter\n".as_ptr(),
+        );
+    }
+}
+
+/// Applies the coverage cutoffs and resolves repeats. Returns the length from
+/// which nodes are contigs, in k-mers.
+pub(crate) unsafe fn resolveGraph(
+    graph: *mut Graph,
+    sequences: *mut ReadSet,
+    settings: &Settings,
+    exportFilteredNodes: boolean,
+    lowCovContigsFilename: *mut c_char,
+    highCovContigsFilename: *mut c_char,
+) -> Coordinate {
+    let mut minContigKmerLength: Coordinate = 0;
+    let mut dubious: *mut boolean = ::core::ptr::null_mut::<boolean>();
+    let mut pebbleRounds: c_int = 1;
+    if settings.minContigLength < (2 * getWordLength(graph)) as Coordinate {
+        minContigKmerLength = getWordLength(graph) as Coordinate;
+    } else {
+        minContigKmerLength =
+            settings.minContigLength - getWordLength(graph) as Coordinate + 1 as Coordinate;
+    }
+    dubious = removeLowCoverageNodesAndDenounceDubiousReads(
+        graph,
+        settings.coverageCutoff,
+        sequences,
+        exportFilteredNodes,
+        minContigKmerLength,
+        lowCovContigsFilename,
+    );
+    removeLowLongCoverageNodesAndDenounceDubiousReads(
+        graph,
+        settings.longCoverageCutoff,
+        sequences,
+        dubious,
+        exportFilteredNodes,
+        minContigKmerLength,
+        lowCovContigsFilename,
+    );
+    removeHighCoverageNodes(
+        graph,
+        settings.maxCoverageCutoff,
+        exportFilteredNodes,
+        minContigKmerLength,
+        highCovContigsFilename,
+    );
+    clipTipsHard(graph, settings.conserveLong);
+    if (*sequences).readCount > 0 as IDnum
+        && *(*sequences).categories.offset(0 as isize) as c_int == REFERENCE
+    {
+        removeLowArcs(graph, settings.coverageCutoff);
+    }
+    if settings.expectedCoverage > 0 as c_double {
+        readCoherentGraph(
+            graph,
+            Some(isUniqueSolexa as unsafe extern "C" fn(*mut Node) -> boolean),
+            settings.expectedCoverage,
+            sequences,
+        );
+        createReadPairingArray(sequences);
+        pebbleRounds += pairedCategories(sequences);
+        pebbleRounds = pebbleRounds.max(shadowRounds(sequences, &settings.shadows));
+        detachDubiousReads(sequences, dubious);
+        activateGapMarkers(graph);
+        while pebbleRounds > 0 {
+            exploitShortReadPairs(
+                graph,
+                sequences,
+                dubious,
+                &raw const settings.shadows as *mut boolean,
+                settings.scaffolding,
+            );
+            pebbleRounds -= 1;
+        }
+    } else {
+        velvetLog!(c"WARNING: NO EXPECTED COVERAGE PROVIDED\n".as_ptr(),);
+        velvetLog!(c"Velvet will be unable to resolve any repeats\n".as_ptr(),);
+        velvetLog!(
+            c"See manual for instructions on how to set the expected coverage parameter\n".as_ptr(),
+        );
+    }
+    if !dubious.is_null() {
+        free(dubious as *mut c_void);
+    }
+    concatenateGraph(graph);
+    removeLowCoverageReferenceNodes(
+        graph,
+        settings.coverageCutoff,
+        settings.longCoverageCutoff,
+        sequences,
+    );
+    minContigKmerLength
+}
+
 pub(crate) unsafe fn main_0(mut argc: c_int, mut argv: *mut *mut c_char) -> c_int {
     let mut sequences: *mut ReadSet = ::core::ptr::null_mut::<ReadSet>();
     let mut rdmaps: *mut RoadMapArray = ::core::ptr::null_mut::<RoadMapArray>();
@@ -325,7 +489,6 @@ pub(crate) unsafe fn main_0(mut argc: c_int, mut argv: *mut *mut c_char) -> c_in
     let mut expectedCoverage: c_double = -(1) as c_double;
     let mut minContigLength: Coordinate = -(1) as Coordinate;
     let mut minContigKmerLength: Coordinate = 0;
-    let mut dubious: *mut boolean = ::core::ptr::null_mut::<boolean>();
     let mut insertLength: [Coordinate; CATEGORIES as usize] = [0; CATEGORIES as usize];
     let mut insertLengthLong: Coordinate = -(1) as Coordinate;
     let mut std_dev: [Coordinate; CATEGORIES as usize] = [0; CATEGORIES as usize];
@@ -345,7 +508,6 @@ pub(crate) unsafe fn main_0(mut argc: c_int, mut argv: *mut *mut c_char) -> c_in
     let mut sequenceLengths: *mut ShortLength = ::core::ptr::null_mut::<ShortLength>();
     let mut cat: Category = 0;
     let mut scaffolding: boolean = true_0 as boolean;
-    let mut pebbleRounds: c_int = 1;
     let mut longlong_var: c_longlong = 0;
     let mut exportFilteredNodes: boolean = false_0 as boolean;
     let mut clean: c_int = 0;
@@ -810,6 +972,7 @@ pub(crate) unsafe fn main_0(mut argc: c_int, mut argv: *mut *mut c_char) -> c_in
                     preGraphFilename,
                     sequences,
                     roadmapFilename,
+                    ::core::ptr::null_mut(),
                     readTracking,
                     accelerationBits,
                 );
@@ -850,6 +1013,7 @@ pub(crate) unsafe fn main_0(mut argc: c_int, mut argv: *mut *mut c_char) -> c_in
                         preGraphFilename,
                         sequences,
                         roadmapFilename,
+                        ::core::ptr::null_mut(),
                         readTracking,
                         accelerationBits,
                     );
@@ -872,51 +1036,23 @@ pub(crate) unsafe fn main_0(mut argc: c_int, mut argv: *mut *mut c_char) -> c_in
             }
         }
     }
-    cat = 0 as Category;
-    while (cat as c_int) < CATEGORIES {
-        if insertLength[cat as usize] > -(1) as Coordinate
-            && std_dev[cat as usize] < 0 as Coordinate
-        {
-            std_dev[cat as usize] = insertLength[cat as usize] / 10 as Coordinate;
-        }
-        setInsertLengths(
-            graph,
-            cat,
-            insertLength[cat as usize],
-            std_dev[cat as usize],
-        );
-        cat += 1;
-    }
-    if insertLengthLong > -(1) as Coordinate && std_dev_long < 0 as Coordinate {
-        std_dev_long = insertLengthLong / 10 as Coordinate;
-    }
-    setInsertLengths(
-        graph,
-        CATEGORIES as Category,
+    let mut settings = Settings {
+        coverageCutoff,
+        longCoverageCutoff,
+        maxCoverageCutoff,
+        expectedCoverage,
+        estimateCoverage,
+        estimateCutoff,
+        minContigLength,
+        insertLength,
+        std_dev,
         insertLengthLong,
         std_dev_long,
-    );
-    if expectedCoverage < 0 as c_double && estimateCoverage as c_int == true_0 {
-        expectedCoverage = estimated_cov(graph, directory);
-        if coverageCutoff < 0 as c_double {
-            coverageCutoff = expectedCoverage / 2 as c_double;
-            estimateCutoff = true_0 as boolean;
-        }
-    } else {
-        estimateCoverage = false_0 as boolean;
-        if coverageCutoff < 0 as c_double && estimateCutoff as c_int != 0 {
-            coverageCutoff = estimated_cov(graph, directory) / 2 as c_double;
-        } else {
-            estimateCutoff = false_0 as boolean;
-        }
-    }
-    if coverageCutoff < 0 as c_double {
-        velvetLog!(c"WARNING: NO COVERAGE CUTOFF PROVIDED\n".as_ptr(),);
-        velvetLog!(c"Velvet will probably leave behind many detectable errors\n".as_ptr(),);
-        velvetLog!(
-            c"See manual for instructions on how to set the coverage cutoff parameter\n".as_ptr(),
-        );
-    }
+        shadows,
+        scaffolding,
+        conserveLong,
+    };
+    completeSettings(graph, &mut settings, directory);
     if sequences.is_null() {
         if (*seqReadInfo).m_bIsBinary != 0 {
             sequences = importCnyReadSet(seqFilename);
@@ -927,76 +1063,14 @@ pub(crate) unsafe fn main_0(mut argc: c_int, mut argv: *mut *mut c_char) -> c_in
         checkReadCount(sequences, sequenceCount(graph));
         (*seqReadInfo).m_sequences = sequences;
     }
-    if minContigLength < (2 * getWordLength(graph)) as Coordinate {
-        minContigKmerLength = getWordLength(graph) as Coordinate;
-    } else {
-        minContigKmerLength =
-            minContigLength - getWordLength(graph) as Coordinate + 1 as Coordinate;
-    }
-    dubious = removeLowCoverageNodesAndDenounceDubiousReads(
+    minContigKmerLength = resolveGraph(
         graph,
-        coverageCutoff,
         sequences,
+        &settings,
         exportFilteredNodes,
-        minContigKmerLength,
         lowCovContigsFilename,
-    );
-    removeLowLongCoverageNodesAndDenounceDubiousReads(
-        graph,
-        longCoverageCutoff,
-        sequences,
-        dubious,
-        exportFilteredNodes,
-        minContigKmerLength,
-        lowCovContigsFilename,
-    );
-    removeHighCoverageNodes(
-        graph,
-        maxCoverageCutoff,
-        exportFilteredNodes,
-        minContigKmerLength,
         highCovContigsFilename,
     );
-    clipTipsHard(graph, conserveLong);
-    if (*sequences).readCount > 0 as IDnum
-        && *(*sequences).categories.offset(0 as isize) as c_int == REFERENCE
-    {
-        removeLowArcs(graph, coverageCutoff);
-    }
-    if expectedCoverage > 0 as c_double {
-        readCoherentGraph(
-            graph,
-            Some(isUniqueSolexa as unsafe extern "C" fn(*mut Node) -> boolean),
-            expectedCoverage,
-            sequences,
-        );
-        createReadPairingArray(sequences);
-        pebbleRounds += pairedCategories(sequences);
-        pebbleRounds = pebbleRounds.max(shadowRounds(sequences, &shadows));
-        detachDubiousReads(sequences, dubious);
-        activateGapMarkers(graph);
-        while pebbleRounds > 0 {
-            exploitShortReadPairs(
-                graph,
-                sequences,
-                dubious,
-                &raw mut shadows as *mut boolean,
-                scaffolding,
-            );
-            pebbleRounds -= 1;
-        }
-    } else {
-        velvetLog!(c"WARNING: NO EXPECTED COVERAGE PROVIDED\n".as_ptr(),);
-        velvetLog!(c"Velvet will be unable to resolve any repeats\n".as_ptr(),);
-        velvetLog!(
-            c"See manual for instructions on how to set the expected coverage parameter\n".as_ptr(),
-        );
-    }
-    if !dubious.is_null() {
-        free(dubious as *mut c_void);
-    }
-    concatenateGraph(graph);
-    removeLowCoverageReferenceNodes(graph, coverageCutoff, longCoverageCutoff, sequences);
     strcpy(graphFilename, directory);
     strcat(graphFilename, c"/contigs.fa".as_ptr());
     sequenceLengths = getSequenceLengths(sequences, getWordLength(graph));
@@ -1040,11 +1114,17 @@ pub(crate) unsafe fn main_0(mut argc: c_int, mut argv: *mut *mut c_char) -> c_in
     if unusedReads != 0 {
         exportUnusedReads(graph, sequences, minContigKmerLength, directory);
     }
-    if estimateCoverage != 0 {
-        velvetLog!(c"Estimated Coverage = %f\n".as_ptr(), expectedCoverage,);
+    if settings.estimateCoverage != 0 {
+        velvetLog!(
+            c"Estimated Coverage = %f\n".as_ptr(),
+            settings.expectedCoverage,
+        );
     }
-    if estimateCutoff != 0 {
-        velvetLog!(c"Estimated Coverage cutoff = %f\n".as_ptr(), coverageCutoff,);
+    if settings.estimateCutoff != 0 {
+        velvetLog!(
+            c"Estimated Coverage cutoff = %f\n".as_ptr(),
+            settings.coverageCutoff,
+        );
     }
     logFinalStats(graph, minContigKmerLength, directory);
     if clean > 0 {

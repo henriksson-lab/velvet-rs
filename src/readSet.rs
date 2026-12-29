@@ -1977,7 +1977,7 @@ unsafe fn readBAMFile(
 unsafe fn printUsage() {
     puts!(c"Usage:".as_ptr());
     puts!(
-        c"./velveth directory hash_length {[-file_format][-read_type][-separate|-interleaved] filename} [options]".as_ptr(),
+        c"velvet velveth directory hash_length {[-file_format][-read_type][-separate|-interleaved] filename} [options]".as_ptr(),
     );
     puts!(c"".as_ptr());
     puts!(c"\tdirectory\t\t: directory name for output files".as_ptr(),);

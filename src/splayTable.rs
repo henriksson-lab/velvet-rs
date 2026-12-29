@@ -105,6 +105,8 @@ pub struct splayTable_st {
     pub double_strand: boolean,
 }
 
+use crate::src::roadMap::{RoadMapArray, RoadMapCollector};
+
 pub type SplayTree = splayNode_st;
 
 pub type SplayTable = splayTable_st;
@@ -278,6 +280,152 @@ unsafe fn bufferWritter(mut outFile: *mut FILE) {
         crate::omp::pause(&mut spins);
     }
     writeBuffers(outFile, n);
+}
+
+/// Starts the roadmap of a sequence, as text or for the library.
+unsafe fn archiveHeader(seqID: IDnum, thread: c_int) {
+    if !collector.is_null() {
+        return;
+    }
+    let mut lineBuffer: [c_char; 100] = [0; 100];
+    sprintf!(
+        &raw mut lineBuffer as *mut c_char,
+        c"ROADMAP %li\n".as_ptr(),
+        seqID as c_long,
+    );
+    appendLine(&raw mut lineBuffer as *mut c_char, thread);
+}
+
+/// Adds an annotation to the roadmap of `seqID`, the last one started by `thread`.
+unsafe fn archiveAnnotation(
+    seqID: IDnum,
+    referenceSequenceID: IDnum,
+    position: Coordinate,
+    start: Coordinate,
+    finish: Coordinate,
+    thread: c_int,
+) {
+    if !collector.is_null() {
+        RoadMapCollector::add(
+            collector,
+            thread,
+            seqID,
+            referenceSequenceID,
+            position,
+            start,
+            finish,
+        );
+        return;
+    }
+    let mut lineBuffer: [c_char; 100] = [0; 100];
+    sprintf!(
+        &raw mut lineBuffer as *mut c_char,
+        c"%ld\t%lld\t%lld\t%lld\n".as_ptr(),
+        referenceSequenceID as c_long,
+        position as c_longlong,
+        start as c_longlong,
+        finish as c_longlong,
+    );
+    appendLine(&raw mut lineBuffer as *mut c_char, thread);
+}
+
+/// Hands the finished roadmap to the file, or to the thread that writes it.
+unsafe fn flushAnnotations(file: *mut FILE, thread: c_int) {
+    if !collector.is_null() {
+        return;
+    }
+    #[cfg(not(feature = "openmp"))]
+    {
+        velvetFprintf!(file, c"%s".as_ptr(), (*annotationBuffer).str_0,);
+        resetStringBuffer(annotationBuffer);
+    }
+    #[cfg(feature = "openmp")]
+    pushBuffer(thread);
+}
+
+/// Receives the roadmaps instead of a file, if not null.
+static mut collector: *mut RoadMapCollector = ::core::ptr::null_mut();
+
+/// Hashes the reads like `inputSequenceArrayIntoSplayTableAndArchive`, but returns
+/// the roadmaps instead of writing them. `masks` lists the unknown letters of the
+/// references as (sequence, first, last), in order.
+pub(crate) unsafe fn collectRoadMaps(
+    reads: *mut ReadSet,
+    table: *mut SplayTable,
+    masks: &[(usize, Coordinate, Coordinate)],
+) -> *mut RoadMapArray {
+    let array = (*reads).tSequences;
+    let sequenceCount = (*reads).readCount;
+    let mut referenceCount: IDnum = 0;
+    while referenceCount < sequenceCount
+        && *(*reads).categories.offset(referenceCount as isize) as c_int == REFERENCE
+    {
+        referenceCount += 1;
+    }
+    #[cfg(feature = "openmp")]
+    let threads = omp_get_max_threads();
+    #[cfg(not(feature = "openmp"))]
+    let threads = 1;
+    let mut roadmaps = RoadMapCollector::new(threads, sequenceCount);
+    collector = &raw mut roadmaps;
+
+    let kmerCount = countReferenceKmers(reads, (*table).WORDLENGTH);
+    if kmerCount >= IDnum::MAX as Coordinate {
+        fail("the references are too long for this build: enable the feature big-assembly".into());
+    }
+    if kmerCount > 0 {
+        (*table).kmerOccurenceTable = newKmerOccurenceTable(24, (*table).WORDLENGTH);
+        allocateKmerOccurences(kmerCount as IDnum, (*table).kmerOccurenceTable);
+        let referenceMasks = callocOrExit3(
+            referenceCount as size_t,
+            size_of::<*mut Mask>(),
+            c"Mask*".as_ptr(),
+        ) as *mut *mut Mask;
+        for &(sequence, first, last) in masks.iter().rev() {
+            let mask = newMask(first);
+            (*mask).finish = last;
+            (*mask).next = *referenceMasks.add(sequence);
+            *referenceMasks.add(sequence) = mask;
+        }
+        for_each_sequence(0, referenceCount, |index| {
+            inputReferenceIntoSplayTable(
+                getTightStringInArray(array, index),
+                table,
+                ::core::ptr::null_mut(),
+                index + 1,
+                *referenceMasks.offset(index as isize),
+            );
+        });
+        free(referenceMasks as *mut c_void);
+        if !maskMemory.is_null() {
+            destroyRecycleBin(maskMemory);
+            maskMemory = ::core::ptr::null_mut();
+        }
+        sortKmerOccurenceTable((*table).kmerOccurenceTable);
+    }
+    for_each_sequence(referenceCount, sequenceCount, |index| {
+        let second_in_pair = *(*reads).categories.offset(index as isize) as c_int % 2 != 0
+            && isSecondInPair(reads, index) != 0;
+        inputSequenceIntoSplayTable(
+            array,
+            table,
+            ::core::ptr::null_mut(),
+            second_in_pair as boolean,
+            ::core::ptr::null_mut(),
+            ::core::ptr::null_mut(),
+            0,
+            index + 1,
+        );
+    });
+    collector = ::core::ptr::null_mut();
+    roadmaps.finish(referenceCount, (*table).WORDLENGTH, (*table).double_strand)
+}
+
+unsafe fn for_each_sequence(first: IDnum, end: IDnum, work: impl Fn(IDnum)) {
+    #[cfg(feature = "openmp")]
+    crate::omp::for_each(first, i64::from(end) - i64::from(first), 1, 0, work);
+    #[cfg(not(feature = "openmp"))]
+    (first..end).for_each(work);
 }
 
 #[cfg(not(feature = "openmp"))]
@@ -614,7 +762,6 @@ unsafe fn printAnnotations(
     let mut finish: Coordinate = 0 as Coordinate;
     let mut referenceSequenceID: IDnum = 0 as IDnum;
     let mut nucleotide: Nucleotide = 0;
-    let mut lineBuffer: [c_char; 5000] = [0; 5000];
     let mut tString: *mut TightString = getTightStringInArray(array, seqID - 1 as IDnum);
     let mut thread: c_int = 0;
     clearKmer(&raw mut word);
@@ -622,15 +769,9 @@ unsafe fn printAnnotations(
     if debug != 0 {
         abort();
     }
-    sprintf!(
-        &raw mut lineBuffer as *mut c_char,
-        c"ROADMAP %li\n".as_ptr(),
-        seqID as c_long,
-    );
-    appendLine(&raw mut lineBuffer as *mut c_char, thread);
+    archiveHeader(seqID, thread);
     if getLength(tString) < (*table).WORDLENGTH as IDnum {
-        velvetFprintf!(file, c"%s".as_ptr(), (*annotationBuffer).str_0,);
-        resetStringBuffer(annotationBuffer);
+        flushAnnotations(file, thread);
         return;
     }
     readNucleotideIndex = 0 as Coordinate;
@@ -710,15 +851,7 @@ unsafe fn printAnnotations(
         if found == 0 {
             writeNucleotideIndex += 1;
             if annotationClosed == 0 {
-                sprintf!(
-                    &raw mut lineBuffer as *mut c_char,
-                    c"%ld\t%lld\t%lld\t%lld\n".as_ptr(),
-                    referenceSequenceID as c_long,
-                    position as c_longlong,
-                    start as c_longlong,
-                    finish as c_longlong,
-                );
-                appendLine(&raw mut lineBuffer as *mut c_char, thread);
+                archiveAnnotation(seqID, referenceSequenceID, position, start, finish, thread);
             }
             annotationClosed = true_0 as boolean;
         } else {
@@ -743,15 +876,7 @@ unsafe fn printAnnotations(
                     finish -= 1;
                 }
             } else {
-                sprintf!(
-                    &raw mut lineBuffer as *mut c_char,
-                    c"%ld\t%lld\t%lld\t%lld\n".as_ptr(),
-                    referenceSequenceID as c_long,
-                    position as c_longlong,
-                    start as c_longlong,
-                    finish as c_longlong,
-                );
-                appendLine(&raw mut lineBuffer as *mut c_char, thread);
+                archiveAnnotation(seqID, referenceSequenceID, position, start, finish, thread);
                 referenceSequenceID = sequenceID;
                 position = writeNucleotideIndex;
                 finish = coord;
@@ -766,18 +891,9 @@ unsafe fn printAnnotations(
         readNucleotideIndex += 1;
     }
     if annotationClosed == 0 {
-        sprintf!(
-            &raw mut lineBuffer as *mut c_char,
-            c"%ld\t%lld\t%lld\t%lld\n".as_ptr(),
-            referenceSequenceID as c_long,
-            position as c_longlong,
-            start as c_longlong,
-            finish as c_longlong,
-        );
-        appendLine(&raw mut lineBuffer as *mut c_char, thread);
+        archiveAnnotation(seqID, referenceSequenceID, position, start, finish, thread);
     }
-    velvetFprintf!(file, c"%s".as_ptr(), (*annotationBuffer).str_0,);
-    resetStringBuffer(annotationBuffer);
+    flushAnnotations(file, thread);
 }
 
 #[cfg(feature = "openmp")]
@@ -803,7 +919,6 @@ unsafe fn printAnnotations(
     let mut finish: Coordinate = 0 as Coordinate;
     let mut referenceSequenceID: IDnum = 0 as IDnum;
     let mut nucleotide: Nucleotide = 0;
-    let mut lineBuffer: [c_char; 5000] = [0; 5000];
     let mut tString: *mut TightString = getTightStringInArray(array, seqID - 1 as IDnum);
     let mut thread: c_int = 0;
     clearKmer(&raw mut word);
@@ -812,14 +927,9 @@ unsafe fn printAnnotations(
     if debug != 0 {
         abort();
     }
-    sprintf!(
-        &raw mut lineBuffer as *mut c_char,
-        c"ROADMAP %li\n".as_ptr(),
-        seqID as c_long,
-    );
-    appendLine(&raw mut lineBuffer as *mut c_char, thread);
+    archiveHeader(seqID, thread);
     if getLength(tString) < (*table).WORDLENGTH as IDnum {
-        pushBuffer(thread);
+        flushAnnotations(file, thread);
         return;
     }
     readNucleotideIndex = 0 as Coordinate;
@@ -899,15 +1009,7 @@ unsafe fn printAnnotations(
         if found == 0 {
             writeNucleotideIndex += 1;
             if annotationClosed == 0 {
-                sprintf!(
-                    &raw mut lineBuffer as *mut c_char,
-                    c"%ld\t%lld\t%lld\t%lld\n".as_ptr(),
-                    referenceSequenceID as c_long,
-                    position as c_longlong,
-                    start as c_longlong,
-                    finish as c_longlong,
-                );
-                appendLine(&raw mut lineBuffer as *mut c_char, thread);
+                archiveAnnotation(seqID, referenceSequenceID, position, start, finish, thread);
             }
             annotationClosed = true_0 as boolean;
         } else {
@@ -932,15 +1034,7 @@ unsafe fn printAnnotations(
                     finish -= 1;
                 }
             } else {
-                sprintf!(
-                    &raw mut lineBuffer as *mut c_char,
-                    c"%ld\t%lld\t%lld\t%lld\n".as_ptr(),
-                    referenceSequenceID as c_long,
-                    position as c_longlong,
-                    start as c_longlong,
-                    finish as c_longlong,
-                );
-                appendLine(&raw mut lineBuffer as *mut c_char, thread);
+                archiveAnnotation(seqID, referenceSequenceID, position, start, finish, thread);
                 referenceSequenceID = sequenceID;
                 position = writeNucleotideIndex;
                 finish = coord;
@@ -955,17 +1049,9 @@ unsafe fn printAnnotations(
         readNucleotideIndex += 1;
     }
     if annotationClosed == 0 {
-        sprintf!(
-            &raw mut lineBuffer as *mut c_char,
-            c"%ld\t%lld\t%lld\t%lld\n".as_ptr(),
-            referenceSequenceID as c_long,
-            position as c_longlong,
-            start as c_longlong,
-            finish as c_longlong,
-        );
-        appendLine(&raw mut lineBuffer as *mut c_char, thread);
+        archiveAnnotation(seqID, referenceSequenceID, position, start, finish, thread);
     }
-    pushBuffer(thread);
+    flushAnnotations(file, thread);
 }
 
 #[cfg(not(feature = "openmp"))]
@@ -1404,7 +1490,8 @@ pub unsafe fn inputReferenceIntoSplayTable(
     clearKmer(&raw mut word);
     clearKmer(&raw mut antiWord);
     currentIndex = seqID;
-    velvetFprintf!(file, c"ROADMAP %li\n".as_ptr(), currentIndex as c_long,);
+    archiveHeader(currentIndex, 0);
+    flushAnnotations(file, 0);
     if getLength(tString) < (*table).WORDLENGTH as IDnum {
         return;
     }
@@ -1492,16 +1579,10 @@ pub unsafe fn inputReferenceIntoSplayTable(
     let mut antiWord: Kmer = Kmer::ZERO;
     let mut nucleotide: Nucleotide = 0;
     let mut currentMask: *mut Mask = mask;
-    let mut lineBuffer: [c_char; 5000] = [0; 5000];
     clearKmer(&raw mut word);
     clearKmer(&raw mut antiWord);
     currentIndex = seqID;
-    sprintf!(
-        &raw mut lineBuffer as *mut c_char,
-        c"ROADMAP %li\n".as_ptr(),
-        currentIndex as c_long,
-    );
-    appendLine(&raw mut lineBuffer as *mut c_char, omp_get_thread_num());
+    archiveHeader(currentIndex, omp_get_thread_num());
     if getLength(tString) < (*table).WORDLENGTH as IDnum {
         return;
     }
@@ -3041,6 +3122,7 @@ pub use crate::src::splay::splayNode_st;
 
 /// Undoes what an earlier run in this process left behind.
 pub(crate) unsafe fn reset_globals() {
+    collector = ::core::ptr::null_mut();
     maskMemory = ::core::ptr::null::<RecycleBin>() as *mut RecycleBin;
     #[cfg(not(feature = "openmp"))]
     {

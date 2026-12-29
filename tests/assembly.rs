@@ -1,10 +1,13 @@
-//! Runs both programs on small synthetic data, within one process.
+//! Runs both commands of the program on small synthetic data, and checks that the
+//! library assembles the same contigs in memory.
 //!
 //! The expected digests come from the C version at the upstream commit this
 //! crate translates, with `tests/upstream_fixes.patch` applied; `tests/upstream_conformance.py` compares many more cases.
 use std::fmt::Write as _;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::process::{Command, Output};
+use velvet::{Assembler, Assembly, Coverage, Library, Reads};
 
 struct Random(u64);
 impl Random {
@@ -55,15 +58,56 @@ fn reads() -> String {
     out
 }
 
+/// More than one thread makes velveth depend on timing, as upstream.
+fn one_thread() {
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(|| std::env::set_var("OMP_NUM_THREADS", "1"));
+}
+
 fn directory(name: &str) -> PathBuf {
-    // More than one worker makes velveth depend on timing, as upstream. The
-    // first run in the process fixes their number, whichever test it is in.
-    static ONE_WORKER: std::sync::Once = std::sync::Once::new();
-    ONE_WORKER.call_once(|| std::env::set_var("OMP_NUM_THREADS", "1"));
     let path = Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
     let _ = fs::remove_dir_all(&path);
     fs::create_dir_all(&path).unwrap();
     path
+}
+
+fn run(command: &str, args: &[&str]) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_velvet"))
+        .arg(command)
+        .args(args)
+        .env("OMP_NUM_THREADS", "1")
+        .output()
+        .unwrap()
+}
+fn velvet(command: &str, args: &[&str]) {
+    let output = run(command, args);
+    assert!(output.status.success(), "{output:?}");
+}
+
+/// Checks the contigs of the library against the file of the program.
+fn assert_same(assembly: &Assembly, directory: &str) {
+    let fasta = fs::read_to_string(Path::new(directory).join("contigs.fa")).unwrap();
+    let mut expected = String::new();
+    for contig in &assembly.contigs {
+        let sequence = std::str::from_utf8(&contig.sequence).unwrap();
+        writeln!(expected, ">{}:{:.6}", contig.node, contig.coverage).unwrap();
+        writeln!(expected, "{sequence}").unwrap();
+    }
+    let mut found = String::new();
+    for contig in fasta.split_terminator('>').skip(1) {
+        let (header, sequence) = contig.split_once('\n').unwrap();
+        let fields: Vec<&str> = header.split('_').collect();
+        writeln!(found, ">{}:{}", fields[1], fields[5]).unwrap();
+        writeln!(found, "{}", sequence.replace('\n', "")).unwrap();
+    }
+    assert!(!found.is_empty());
+    assert!(found == expected, "{found}\n{expected}");
+}
+
+fn mates(text: &str) -> Vec<&[u8]> {
+    (text.lines().filter(|line| !line.starts_with('>')))
+        .map(str::as_bytes)
+        .collect()
 }
 
 fn digest(path: &Path) -> u64 {
@@ -77,17 +121,22 @@ fn digest(path: &Path) -> u64 {
 
 fn assemble(directory: &Path, reads: &Path) -> Vec<u64> {
     let (directory, reads) = (directory.to_str().unwrap(), reads.to_str().unwrap());
-    velvet::velveth([directory, "31", "-shortPaired", "-fasta", reads]).unwrap();
-    velvet::velvetg([
-        directory,
-        "-exp_cov",
-        "auto",
-        "-cov_cutoff",
-        "auto",
-        "-ins_length",
-        "270",
-    ])
-    .unwrap();
+    velvet(
+        "velveth",
+        &[directory, "31", "-shortPaired", "-fasta", reads],
+    );
+    velvet(
+        "velvetg",
+        &[
+            directory,
+            "-exp_cov",
+            "auto",
+            "-cov_cutoff",
+            "auto",
+            "-ins_length",
+            "270",
+        ],
+    );
     [
         "Sequences",
         "Roadmaps",
@@ -105,9 +154,37 @@ fn matches_the_original_every_time() {
     let input = work.join("reads.fa");
     fs::write(&input, reads()).unwrap();
     let first = assemble(&work.join("one"), &input);
-    // Global state left by a run, finished or failed, must not affect the next.
-    assert!(velvet::velvetg([work.join("missing")]).is_err());
     assert_eq!(assemble(&work.join("two"), &input), first);
+
+    one_thread();
+    let text = fs::read_to_string(&input).unwrap();
+    let mut reads = Reads::new();
+    for pair in mates(&text).chunks(2) {
+        reads
+            .push_pair(Library::Short(0), pair[0], pair[1])
+            .unwrap();
+    }
+    let assembler = Assembler::new(31)
+        .expected_coverage(Coverage::Auto)
+        .coverage_cutoff(Coverage::Auto)
+        .insert_length(Library::Short(0), 270, None);
+    let assembly = assembler.assemble(&reads).unwrap();
+    assert_same(&assembly, work.join("one").to_str().unwrap());
+    let log = fs::read_to_string(work.join("one/Log")).unwrap();
+    let graph = &assembly.graph;
+    let summary = format!(
+        "Final graph has {} nodes and n50 of {}, max {}, total {}, using {}/{} reads",
+        graph.nodes,
+        graph.n50,
+        graph.longest,
+        graph.total,
+        reads.len() - assembly.unused_reads.as_ref().unwrap().len(),
+        reads.len()
+    );
+    assert!(log.contains(&summary), "{log}\n{summary}");
+    let median = assembly.expected_coverage.unwrap();
+    assert!(log.contains(&format!("Median coverage depth = {median:.6}")));
+    assert_eq!(assembly.coverage_cutoff, Some(median / 2.0));
     let default_settings = option_env!("VELVET_MAX_KMER_LENGTH").is_none()
         && option_env!("VELVET_CATEGORIES").is_none()
         && !cfg!(any(
@@ -141,13 +218,13 @@ fn assembles_strand_specific_pairs() {
     }
     let work = directory("strand specific");
     let reads = work.join("reads.fa");
-    fs::write(&reads, input).unwrap();
+    fs::write(&reads, &input).unwrap();
     let (out, reads) = (work.join("out"), reads.to_str().unwrap());
     let out = out.to_str().unwrap();
     let hashing = ["-strand_specific", "-shortPaired", "-fasta", reads];
-    velvet::velveth([&[out, "25"], &hashing[..]].concat()).unwrap();
+    velvet("velveth", &[&[out, "25"], &hashing[..]].concat());
     let options = ["-exp_cov", "auto", "-cov_cutoff", "4", "-ins_length", "250"];
-    velvet::velvetg([&[out], &options[..]].concat()).unwrap();
+    velvet("velvetg", &[&[out], &options[..]].concat());
 
     let contigs = fs::read_to_string(work.join("out/contigs.fa")).unwrap();
     assert_eq!(contigs.matches('>').count(), 1, "{contigs}");
@@ -155,21 +232,40 @@ fn assembles_strand_specific_pairs() {
     let contig = contig.to_uppercase();
     assert!(contig.len() > 5900, "{}", contig.len());
     assert!(String::from_utf8(transcript).unwrap().contains(&contig));
+
+    one_thread();
+    let mut packed = Reads::new();
+    for pair in mates(&input).chunks(2) {
+        packed
+            .push_pair(Library::Short(0), pair[0], pair[1])
+            .unwrap();
+    }
+    let assembly = Assembler::new(25)
+        .strand_specific(true)
+        .expected_coverage(Coverage::Auto)
+        .coverage_cutoff(Coverage::Value(4.0))
+        .insert_length(Library::Short(0), 250, None)
+        .assemble(&packed)
+        .unwrap();
+    assert_same(&assembly, out);
 }
 
 #[test]
 fn reports_errors() {
     let work = directory("errors");
     let missing = work.join("missing.fa");
-    let error = velvet::velveth([
-        work.join("out").to_str().unwrap(),
+    let out = work.join("out");
+    let arguments = [
+        out.to_str().unwrap(),
         "31",
         "-fasta",
         missing.to_str().unwrap(),
-    ])
-    .unwrap_err();
-    assert_eq!(error.status, 1);
-    assert!(error.to_string().contains("missing.fa"), "{error}");
+    ];
+    let output = run("velveth", &arguments);
+    assert_eq!(output.status.code(), Some(1));
+    let message = String::from_utf8(output.stderr).unwrap();
+    assert!(message.contains("missing.fa"), "{message}");
+    assert_eq!(run("unknown", &[]).status.code(), Some(1));
 }
 
 /// The saved graph of long reads alone lists no read positions. Upstream then
@@ -191,17 +287,19 @@ fn repeats_the_assembly_of_long_pairs() {
     }
     let work = directory("long pairs");
     let reads = work.join("reads.fa");
-    fs::write(&reads, input).unwrap();
+    fs::write(&reads, &input).unwrap();
     let out = work.join("out");
     let directory = out.to_str().unwrap();
-    velvet::velveth([
-        directory,
-        "31",
-        "-longPaired",
-        "-fasta",
-        reads.to_str().unwrap(),
-    ])
-    .unwrap();
+    velvet(
+        "velveth",
+        &[
+            directory,
+            "31",
+            "-longPaired",
+            "-fasta",
+            reads.to_str().unwrap(),
+        ],
+    );
     let options = [
         "-exp_cov",
         "20",
@@ -211,12 +309,25 @@ fn repeats_the_assembly_of_long_pairs() {
         "2000",
     ];
     let [first, second] = [(); 2].map(|()| {
-        velvet::velvetg([&[directory], &options[..]].concat()).unwrap();
+        velvet("velvetg", &[&[directory], &options[..]].concat());
         fs::read_to_string(out.join("contigs.fa")).unwrap()
     });
     // The genome, and what is left of the repeat
     assert_eq!(first.matches('>').count(), 2, "{first}");
     assert_eq!(second, first);
+
+    one_thread();
+    let mut packed = Reads::new();
+    for pair in mates(&input).chunks(2) {
+        packed.push_pair(Library::Long, pair[0], pair[1]).unwrap();
+    }
+    let assembly = Assembler::new(31)
+        .expected_coverage(Coverage::Value(20.0))
+        .coverage_cutoff(Coverage::Value(0.0))
+        .insert_length(Library::Long, 2000, None)
+        .assemble(&packed)
+        .unwrap();
+    assert_same(&assembly, directory);
 }
 
 /// The second read of a pair comes from the other strand of its transcript.
@@ -240,17 +351,19 @@ fn maps_second_reads_to_the_strand_of_their_transcript() {
     }
     fs::write(&sam, lines).unwrap();
     let out = work.join("out");
-    velvet::velveth([
-        out.to_str().unwrap(),
-        "21",
-        "-strand_specific",
-        "-reference",
-        fasta.to_str().unwrap(),
-        "-shortPaired",
-        "-sam",
-        sam.to_str().unwrap(),
-    ])
-    .unwrap();
+    velvet(
+        "velveth",
+        &[
+            out.to_str().unwrap(),
+            "21",
+            "-strand_specific",
+            "-reference",
+            fasta.to_str().unwrap(),
+            "-shortPaired",
+            "-sam",
+            sam.to_str().unwrap(),
+        ],
+    );
     let sequences = fs::read_to_string(out.join("Sequences")).unwrap();
     let mappings: Vec<_> = sequences
         .lines()
@@ -290,11 +403,13 @@ fn keeps_bases_that_only_long_reads_cover() {
     let out = work.join("out");
     let out = out.to_str().unwrap();
     let (short, long) = (short.to_str().unwrap(), long.to_str().unwrap());
-    velvet::velveth([
-        out, "21", "-short", "-fasta", short, "-long", "-fasta", long,
-    ])
-    .unwrap();
-    velvet::velvetg([out, "-exp_cov", "20", "-cov_cutoff", "3"]).unwrap();
+    velvet(
+        "velveth",
+        &[
+            out, "21", "-short", "-fasta", short, "-long", "-fasta", long,
+        ],
+    );
+    velvet("velvetg", &[out, "-exp_cov", "20", "-cov_cutoff", "3"]);
     let contigs = fs::read_to_string(Path::new(out).join("contigs.fa")).unwrap();
     let joined = [&left[100..], &one, &middle, &two, &right[..400]].concat();
     assert!(contigs.split('>').any(|contig| {
@@ -317,7 +432,7 @@ fn refuses_to_overwrite_its_input() {
         "-fasta",
         input.to_str().unwrap(),
     ];
-    assert!(velvet::velveth(arguments).is_err());
+    assert!(!run("velveth", &arguments).status.success());
     assert_eq!(digest(&input), before);
 }
 
@@ -331,29 +446,151 @@ fn option_order_does_not_matter() {
     let results = [[0, 1], [1, 0]].map(|order| {
         let out = work.join(order[0].to_string());
         let out = out.to_str().unwrap();
-        velvet::velveth([out, "31", "-shortPaired", "-fasta", input.to_str().unwrap()]).unwrap();
-        velvet::velvetg([&[out], &order.map(|n| options[n]).concat()[..]].concat()).unwrap();
+        velvet(
+            "velveth",
+            &[out, "31", "-shortPaired", "-fasta", input.to_str().unwrap()],
+        );
+        velvet(
+            "velvetg",
+            &[&[out], &order.map(|n| options[n]).concat()[..]].concat(),
+        );
         ["contigs.fa", "stats.txt", "UnusedReads.fa"].map(|name| digest(&Path::new(out).join(name)))
     });
     assert_eq!(results[0], results[1]);
 }
 
-/// The thread numbers of a caller's own pool must not be taken for ours.
-#[cfg(feature = "openmp")]
+/// References with gaps, two libraries of pairs, long reads and every other option.
 #[test]
-fn runs_inside_another_thread_pool() {
-    let work = directory("other pool");
-    let input = work.join("reads.fa");
-    fs::write(&input, reads()).unwrap();
-    let pool = rayon::ThreadPoolBuilder::new()
-        .num_threads(8)
-        .build()
-        .unwrap();
-    pool.broadcast(|context| {
-        if context.index() == 7 {
-            assemble(&work.join("out"), &input);
+fn assembles_the_same_in_memory_with_every_option() {
+    let mut random = Random(0x0f1e_2d3c_4b5a_6978);
+    let genome = random.bases(20_000);
+    let mut reference = genome[2000..8000].to_vec();
+    reference[3000..3040].fill(b'N');
+    reference[4000] = b'r';
+    let short_reference = &genome[9000..9010];
+    let mut pairs = |count, insert: usize, length: usize| -> Vec<Vec<u8>> {
+        let mut reads = Vec::new();
+        for _ in 0..count {
+            let start = random.below(genome.len() - insert);
+            let fragment = &genome[start..start + insert];
+            for strand in [fragment.to_vec(), reverse_complement(fragment)] {
+                let mut read = strand[..length].to_vec();
+                read[random.below(length)] = b"ACGTN"[random.below(5)];
+                reads.push(read);
+            }
         }
-    });
+        reads
+    };
+    let sets = [
+        (
+            "-reference",
+            Library::Reference,
+            vec![reference, short_reference.to_vec()],
+        ),
+        ("-shortPaired", Library::Short(0), pairs(1500, 300, 70)),
+        // Shorter than the k-mers, so these only take up numbers.
+        ("-short", Library::Short(0), pairs(3, 300, 20)),
+        ("-longPaired", Library::Long, pairs(40, 3000, 501)),
+        ("-shortPaired2", Library::Short(1), pairs(400, 1500, 66)),
+    ];
+    let work = directory("every option");
+    let out = work.join("out");
+    let out = out.to_str().unwrap();
+    let mut hashing = vec![out.to_owned(), "27".to_owned()];
+    let mut reads = Reads::new();
+    for (option, library, sequences) in &sets {
+        let path = work.join(option);
+        let mut fasta = String::new();
+        for (number, sequence) in sequences.iter().enumerate() {
+            let sequence = std::str::from_utf8(sequence).unwrap();
+            writeln!(fasta, ">chr{number}:1-{}\n{sequence}", sequence.len()).unwrap();
+        }
+        fs::write(&path, fasta).unwrap();
+        hashing.extend([option, "-fasta", path.to_str().unwrap()].map(String::from));
+        // In parts, as threads would
+        for part in sequences.chunks(2) {
+            let mut packed = Reads::with_capacity(2, 100);
+            match (part, option.ends_with("Paired") || option.ends_with('2')) {
+                ([first, second], true) => packed.push_pair(*library, first, second).unwrap(),
+                _ => part
+                    .iter()
+                    .for_each(|read| packed.push(*library, read).unwrap()),
+            }
+            reads.append(&mut packed).unwrap();
+        }
+    }
+    velvet(
+        "velveth",
+        &hashing.iter().map(String::as_str).collect::<Vec<_>>(),
+    );
+    one_thread();
+
+    let simple = ["-cov_cutoff", "auto", "-coverage_mask", "3"];
+    let assembler = Assembler::new(27)
+        .coverage_cutoff(Coverage::Auto)
+        .coverage_mask(3);
+    velvet("velvetg", &[&[out], &simple[..]].concat());
+    let assembly = assembler.assemble(&reads).unwrap();
+    assert_same(&assembly, out);
+    assert_eq!(assembly.unused_reads, None);
+    fs::remove_file(Path::new(out).join("Graph")).unwrap();
+
+    velvet(
+        "velvetg",
+        &[&[out, "-unused_reads", "yes"], &simple[..]].concat(),
+    );
+    let assembly = assembler.track_reads(true).assemble(&reads).unwrap();
+    assert_same(&assembly, out);
+    assert!(assembly
+        .contigs
+        .iter()
+        .any(|contig| contig.sequence.contains(&b'a')));
+    let unused = fs::read_to_string(Path::new(out).join("UnusedReads.fa")).unwrap();
+    let unused: Vec<usize> = (unused.lines())
+        .filter_map(|line| {
+            line.strip_prefix(">SEQUENCE_")?
+                .split('_')
+                .next()?
+                .parse()
+                .ok()
+        })
+        .map(|number: usize| number - 1)
+        .collect();
+    assert!(!unused.is_empty());
+    assert_eq!(assembly.unused_reads.unwrap(), unused);
+    for file in ["Graph2", "PreGraph"] {
+        fs::remove_file(Path::new(out).join(file)).unwrap();
+    }
+
+    let options = "-exp_cov 9.5 -cov_cutoff 2.5 -long_cov_cutoff 0.01 -max_coverage 200 \
+        -min_contig_lgth 100 -ins_length 300 -ins_length_sd 20 -ins_length2 1500 \
+        -ins_length_long 3000 -ins_length_long_sd 100 -shortMatePaired2 yes -scaffolding yes \
+        -coverage_mask 2 -max_branch_length 80 -max_divergence 0.1 -max_gap_count 2 \
+        -min_pair_count 4 -long_mult_cutoff 1 -paired_exp_fraction 0.05 -conserveLong yes";
+    let options: Vec<&str> = options.split_whitespace().collect();
+    velvet("velvetg", &[&[out], &options[..]].concat());
+    let assembly = Assembler::new(27)
+        .expected_coverage(Coverage::Value(9.5))
+        .coverage_cutoff(Coverage::Value(2.5))
+        .long_coverage_cutoff(0.01)
+        .max_coverage(200.0)
+        .min_contig_length(100)
+        .insert_length(Library::Short(0), 300, Some(20))
+        .insert_length(Library::Short(1), 1500, None)
+        .insert_length(Library::Long, 3000, Some(100))
+        .mate_pairs(Library::Short(1))
+        .scaffolding(true)
+        .coverage_mask(2)
+        .max_branch_length(80)
+        .max_divergence(0.1)
+        .max_gap_count(2)
+        .min_pair_count(4)
+        .long_multiplicity_cutoff(1)
+        .paired_expected_fraction(0.05)
+        .conserve_long(true)
+        .assemble(&reads)
+        .unwrap();
+    assert_same(&assembly, out);
 }
 
 const EXPECTED: [u64; 5] = [

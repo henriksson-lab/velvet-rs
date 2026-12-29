@@ -1,10 +1,12 @@
 # velvet-rs
 
 A Rust translation of [Velvet 1.2.10](https://github.com/dzerbino/velvet/tree/89292832a4b4aa21cfc6fc35045bc1639cadbcfa)
-(`8929283`), a short-read de novo assembler. It provides the `velveth`
-hashing command and the `velvetg` graph and scaffolding command.
+(`8929283`), a short-read de novo assembler. It provides a
+library that assembles reads in memory, and a program with the original commands:
+`velveth` for hashing, and `velvetg` for the graph and scaffolding.
 
-* 2026-12-29 — Fixed bugs of the original, removed all C dependencies, and added a library interface.
+* 2026-12-29 — Added a library interface without files, and joined the commands into one program.
+* 2026-12-29 — Fixed bugs of the original, and removed all C dependencies.
 * 2026-12-14 — Added the initial Rust port of both Velvet commands.
 
 ## This is an LLM-mediated faithful translation, not the original code
@@ -52,8 +54,8 @@ Stable Rust is all that is needed. CI runs the tests on Linux, macOS and Windows
 
 ```sh
 cargo build --features cli --release --locked
-target/release/velveth assembly 71 -create_binary -shortPaired -fmtAuto -separate R1.fq.gz R2.fq.gz
-target/release/velvetg assembly -exp_cov auto -cov_cutoff auto -scaffolding yes
+target/release/velvet velveth assembly 71 -create_binary -shortPaired -fmtAuto -separate R1.fq.gz R2.fq.gz
+target/release/velvet velvetg assembly -exp_cov auto -cov_cutoff auto -scaffolding yes
 ```
 
 Here 71 is the k-mer length. It must be odd and shorter than the reads; 71 suits
@@ -66,8 +68,9 @@ stock makefile configuration.
 
 | Cargo feature | Upstream setting |
 | --- | --- |
+| `cli` | None. Builds the program `velvet`; without it there is only the library. |
 | `openmp` | `OPENMP=1`. Set `OMP_NUM_THREADS` at runtime. |
-| `color` | `make color`. Adds the `velveth_de` and `velvetg_de` command names. |
+| `color` | `make color`. The commands are also called `velveth_de` and `velvetg_de`. |
 | `long-sequences` | `LONGSEQUENCES=1` |
 | `big-assembly` | `BIGASSEMBLY=1` |
 | `very-big-assembly` | `VBIGASSEMBLY=1` |
@@ -76,17 +79,34 @@ stock makefile configuration.
 
 ## Use as a library
 
-`velveth` and `velvetg` take the arguments of the programs and return an error
-instead of ending the process. Calls run one at a time.
+The library assembles reads in memory. It writes no files and prints nothing.
 
 ```sh
 cargo add velvet-rs --git https://github.com/henriksson-lab/velvet-rs
 ```
 
 ```rust
-velvet::velveth(["assembly", "31", "-shortPaired", "-fastq", "-separate", "R1.fq", "R2.fq"])?;
-velvet::velvetg(["assembly", "-exp_cov", "auto", "-cov_cutoff", "auto"])?;
+use velvet::{Assembler, Coverage, Library, Reads};
+
+let mut reads = Reads::new();
+for (first, second) in pairs {
+    reads.push_pair(Library::Short(0), &first, &second)?;
+}
+let assembly = Assembler::new(31)
+    .expected_coverage(Coverage::Auto)
+    .coverage_cutoff(Coverage::Auto)
+    .insert_length(Library::Short(0), 300, None)
+    .assemble(&reads)?;
+for contig in &assembly.contigs {
+    println!("{} bases at {}x", contig.sequence.len(), contig.coverage);
+}
 ```
+
+* Reads are byte slices from any parser. `Reads` packs them into two bits per
+  base at once, so the originals can be dropped or their buffer used again.
+* Threads can each fill their own `Reads`, which `append` then joins.
+* `assemble` borrows the reads, so the same ones can be assembled with several k-mer lengths.
+* Assemblies within one process take turns. The feature `openmp` speeds up a single one.
 
 ## Verification
 

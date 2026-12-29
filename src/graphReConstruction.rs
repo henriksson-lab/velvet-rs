@@ -1747,9 +1747,9 @@ unsafe fn fillUpGraph(
     mut referenceMappingCount: Coordinate,
     mut refCount: IDnum,
     mut roadmapFilename: *mut c_char,
+    mut roadmap: *mut RoadMapArray,
 ) {
     let mut readIndex: IDnum = 0;
-    let mut roadmap: *mut RoadMapArray = ::core::ptr::null_mut::<RoadMapArray>();
     let mut annotationOffset: *mut Coordinate = ::core::ptr::null_mut::<Coordinate>();
     let mut start: timeval = timeval {
         tv_sec: 0,
@@ -1764,7 +1764,9 @@ unsafe fn fillUpGraph(
         tv_usec: 0,
     };
     if !referenceMappings.is_null() {
-        roadmap = importRoadMapArray(roadmapFilename);
+        if roadmap.is_null() {
+            roadmap = importRoadMapArray(roadmapFilename);
+        }
         if (*roadmap).length != (*reads).readCount {
             exitErrorf!(
                 EXIT_FAILURE,
@@ -1920,9 +1922,9 @@ unsafe fn fillUpGraph(
     mut referenceMappingCount: Coordinate,
     mut refCount: IDnum,
     mut roadmapFilename: *mut c_char,
+    mut roadmap: *mut RoadMapArray,
 ) {
     let mut readIndex: IDnum = 0;
-    let mut roadmap: *mut RoadMapArray = ::core::ptr::null_mut::<RoadMapArray>();
     let mut annotationOffset: *mut Coordinate = ::core::ptr::null_mut::<Coordinate>();
     let mut start: timeval = timeval {
         tv_sec: 0,
@@ -1937,7 +1939,9 @@ unsafe fn fillUpGraph(
         tv_usec: 0,
     };
     if !referenceMappings.is_null() {
-        roadmap = importRoadMapArray(roadmapFilename);
+        if roadmap.is_null() {
+            roadmap = importRoadMapArray(roadmapFilename);
+        }
         if (*roadmap).length != (*reads).readCount {
             exitErrorf!(
                 EXIT_FAILURE,
@@ -2099,10 +2103,12 @@ unsafe fn fillUpGraph(
     destroyKmerOccurenceTable(kmerTable);
 }
 
+/// Takes over `roadmap`, which stands for the file if it is not null.
 pub unsafe fn importPreGraph(
     mut preGraphFilename: *mut c_char,
     mut reads: *mut ReadSet,
     mut roadmapFilename: *mut c_char,
+    mut roadmap: *mut RoadMapArray,
     mut readTracking: boolean,
     mut accelerationBits: c_short,
 ) -> *mut Graph {
@@ -2112,6 +2118,9 @@ pub unsafe fn importPreGraph(
     let mut referenceCount: IDnum = 0 as IDnum;
     checkReadCount(graph, reads);
     if nodeCount(graph) == 0 as IDnum {
+        if !roadmap.is_null() {
+            destroyRoadMapArray(roadmap);
+        }
         return graph;
     }
     let mut referenceMappings: *mut ReferenceMapping = computeReferenceMappings(
@@ -2121,6 +2130,10 @@ pub unsafe fn importPreGraph(
         &raw mut referenceCount,
         graph,
     );
+    if referenceMappings.is_null() && !roadmap.is_null() {
+        destroyRoadMapArray(roadmap);
+        roadmap = ::core::ptr::null_mut();
+    }
     let mut nodeMasks: *mut NodeMask =
         computeNodeMasks(referenceMappings, referenceMappingCount, graph);
     let mut kmerTable: *mut KmerOccurenceTable = referenceGraphKmers(
@@ -2142,6 +2155,7 @@ pub unsafe fn importPreGraph(
         referenceMappingCount,
         referenceCount,
         roadmapFilename,
+        roadmap,
     );
     free(referenceMappings as *mut c_void);
     return graph;

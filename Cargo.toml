@@ -1,6 +1,6 @@
 [package]
 name = "velvet-rs"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
 license = "GPL-2.0-or-later"
 description = "Rust translation of the Velvet de novo assembler"
@@ -11,26 +11,18 @@ name = "velvet"
 path = "lib.rs"
 
 [[bin]]
-name = "velveth"
-path = "src/bin/velveth.rs"
+name = "velvet"
+path = "src/bin/velvet.rs"
 required-features = ["cli"]
+# The library has the same name.
+doc = false
 
-[[bin]]
-name = "velvetg"
-path = "src/bin/velvetg.rs"
+[[test]]
+name = "assembly"
 required-features = ["cli"]
-
-[[bin]]
-name = "velveth_de"
-path = "src/bin/velveth_de.rs"
-required-features = ["cli", "color"]
-
-[[bin]]
-name = "velvetg_de"
-path = "src/bin/velvetg_de.rs"
-required-features = ["cli", "color"]
 
 [features]
+# The command line program.
 cli = []
 openmp = ["dep:rayon"]
 color = []
