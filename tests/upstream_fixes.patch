@@ -1,0 +1,891 @@
+--- a/src/autoOpen.c
++++ b/src/autoOpen.c
+@@ -17,6 +17,8 @@
+ 	if (rc<0)
+ 		goto error_out;
+ 
++	// Or a child that cannot exec writes our buffers a second time
++	fflush(NULL);
+ 	pid = fork();
+ 	if (pid > 0) { // parent
+ 		close(out[1]);
+--- a/src/correctedGraph.c
++++ b/src/correctedGraph.c
+@@ -1111,7 +1111,7 @@
+ 						    getShortReadMarkerPosition
+ 						    (shortRead);
+ 						position =
+-						    realSourceLength -
++						    halfwayPoint -
+ 						    position;
+ 						position *=
+ 						    alignedSourceLength;
+@@ -1968,6 +1968,18 @@
+ 
+ // Replaces two consecutive nodes into a single equivalent node
+ // The extra memory is freed
++// Whether two successive markers become one when their nodes are joined. This
++// needs checking for references: they have no arcs, so that a marker of one can
++// follow another anywhere else in the graph.
++static boolean leadsInto(PassageMarkerI marker, Node * nodeA,
++			 PassageMarkerI next, Node * nodeB)
++{
++	return marker != NULL_IDX && next != NULL_IDX
++	    && getNode(marker) == nodeA && getNode(next) == nodeB
++	    && getFinishOffset(marker) == 0 && getStartOffset(next) == 0
++	    && getPassageMarkerFinish(marker) == getPassageMarkerStart(next);
++}
++
+ static void concatenateNodesAndVaccinate(Node * nodeA, Node * nodeB,
+ 					 Graph * graph)
+ {
+@@ -1993,7 +2005,7 @@
+ 	// Passage marker management in node A:
+ 	for (marker = getMarker(nodeA); marker != NULL_IDX;
+ 	     marker = getNextInNode(marker))
+-		if (isTerminal(marker))
++		if (!leadsInto(marker, nodeA, getNextInSequence(marker), nodeB))
+ 			incrementFinishOffset(marker,
+ 					      getNodeLength(nodeB));
+ 
+@@ -2001,7 +2013,7 @@
+ 	for (marker = getMarker(nodeB); marker != NULL_IDX; marker = tmpMarker) {
+ 		tmpMarker = getNextInNode(marker);
+ 
+-		if (isInitial(marker)) {
++		if (!leadsInto(getPreviousInSequence(marker), nodeA, marker, nodeB)) {
+ 			extractPassageMarker(marker);
+ 			transposePassageMarker(marker, nodeA);
+ 			incrementStartOffset(marker, getNodeLength(nodeA));
+@@ -2184,13 +2196,25 @@
+ 	//fflush(stdout);
+ }
+ 
++static boolean isPathMarker(PassageMarkerI marker) {
++	IDnum id = getAbsolutePassMarkerSeqID(marker);
++	PassageMarkerI current;
++
++	if (id > 2)
++		return false;
++	for (current = (id == 1 ? fastPath : slowPath); current != NULL_IDX; current = getNextInSequence(current))
++		if (current == marker || getTwinMarker(current) == marker)
++			return true;
++	return false;
++}
++
+ static boolean pathContainsReference(PassageMarkerI path) {
+ 	PassageMarkerI marker, marker2;
+ 
+ 	for (marker = getNextInSequence(path); !isTerminal(marker);
+ 	     marker = getNextInSequence(marker))
+ 		for (marker2 = getMarker(getNode(marker)); marker2 != NULL_IDX; marker2 = getNextInNode(marker2))
+-			if (marker2 != marker && sequenceCategories[getAbsolutePassMarkerSeqID(marker2) - 1] == REFERENCE)
++			if (marker2 != marker && !isPathMarker(marker2) && sequenceCategories[getAbsolutePassMarkerSeqID(marker2) - 1] == REFERENCE)
+ 				return true;
+ 
+ 	return false;
+--- a/src/graph.c
++++ b/src/graph.c
+@@ -1607,6 +1607,9 @@
+ 	Arc **table;
+ 
+ 	velvetLog("Activating arc lookup table\n");
++	// The table is indexed with an IDnum
++	if (sizeof(IDnum) == 4 && nodes > (INT32_MAX - 1) / 6)
++		exitErrorf(EXIT_FAILURE, false, "Too many nodes (%li); please compile with BIGASSEMBLY=1", (long) nodes);
+ 
+ 	graph->arcLookupTable = callocOrExit(6 * nodes + 1, Arc *);
+ 
+@@ -2183,6 +2186,14 @@
+ 	}
+ 
+ 	// Read sequences
++	// The order that exportGraph left in the graph it wrote: what follows depends on
++	// it, and a run from the file must give the same contigs as the one that wrote it
++	for (nodeID = -nodeCounter; nodeID <= nodeCounter; nodeID++) {
++		node = getNodeInGraph(graph, nodeID);
++		if (node)
++			sortNodeArcs(node);
++	}
++
+ 	while (!finished && line[0] != 'N') {
+ 		sscanf(line, "SEQ\t%ld\n", &long_var);
+ 		seqID = (IDnum) long_var;
+@@ -3127,6 +3138,7 @@
+ 								 sourcePtr->
+ 								 position);
+ 					mergePtr++;
++					mergeLength++;
+ 				}
+ 			} else if (finish > revBreakpoint) {
+ 				mergePtr->readID = sourcePtr->readID;
+@@ -3507,15 +3519,13 @@
+ 							   sourcePosition);
+ 				setShortReadMarkerOffset(mergePtr,
+ 							 sourceOffset);
++			// Position and offset belong together
++			} else if (sourceOffset < targetOffset || (sourceOffset == targetOffset && sourcePosition < targetPosition)) {
++				setShortReadMarkerPosition(mergePtr, sourcePosition);
++				setShortReadMarkerOffset(mergePtr, sourceOffset);
+ 			} else {
+-				setShortReadMarkerPosition(mergePtr,
+-							   min
+-							   (sourcePosition,
+-							    targetPosition));
+-				setShortReadMarkerOffset(mergePtr,
+-							 min_short
+-							 (sourceOffset,
+-							  targetOffset));
++				setShortReadMarkerPosition(mergePtr, targetPosition);
++				setShortReadMarkerOffset(mergePtr, targetOffset);
+ 			}
+ 			sourceIndex++;
+ 			if (sourceIndex < sourceLength) {
+--- a/src/graphStats.c
++++ b/src/graphStats.c
+@@ -426,8 +426,9 @@
+ 	IDnum shortReadIndex;
+ 	IDnum readID;
+ 	IDnum shortReadCount;
+-	ShortReadMarker *array;
+-	ShortReadMarker *marker;
++	IDnum twinIndex, twinCount;
++	ShortReadMarker *array, *twinArray;
++	ShortReadMarker *marker, *twinMarker;
+ 
+ 	if (!readStartsAreActivated(graph)) {
+ 		for (cat = 0; cat < CATEGORIES; cat++)
+@@ -441,9 +442,21 @@
+ 	for (cat = 0; cat < CATEGORIES; cat++)
+ 		counts[cat] = 0;
+ 
+-	for (shortReadIndex = 0; shortReadIndex < shortReadCount; shortReadIndex++) {
+-		marker = getShortReadMarkerAtIndex(array, shortReadIndex);
+-		readID = getShortReadMarkerID(marker);
++	// Reads of either strand, in order of ID; one that lies on both counts once
++	twinCount = getNodeReadCount(getTwinNode(node), graph);
++	twinArray = getNodeReads(getTwinNode(node), graph);
++	shortReadIndex = twinIndex = 0;
++	while (shortReadIndex < shortReadCount || twinIndex < twinCount) {
++		marker = shortReadIndex < shortReadCount ? getShortReadMarkerAtIndex(array, shortReadIndex) : NULL;
++		twinMarker = twinIndex < twinCount ? getShortReadMarkerAtIndex(twinArray, twinIndex) : NULL;
++		if (!twinMarker || (marker && getShortReadMarkerID(marker) < getShortReadMarkerID(twinMarker)))
++			readID = getShortReadMarkerID(marker);
++		else
++			readID = getShortReadMarkerID(twinMarker);
++		if (marker && getShortReadMarkerID(marker) == readID)
++			shortReadIndex++;
++		if (twinMarker && getShortReadMarkerID(twinMarker) == readID)
++			twinIndex++;
+ 		cat = reads->categories[readID - 1] / 2;
+ 		counts[cat]++;
+ 	}
+@@ -756,62 +769,27 @@
+ 	size_t indexStart = 0;
+ 	size_t indexStop = 0;
+ 	int currentValue = 0;
+-	Mask * regions = NULL;
+-	Mask * lastRegion = NULL;
+-	boolean openMask = false;
+-
+-	while (indexStart < length && indexStop < length) {
+-		if (starts[indexStart] == stops[indexStop]) {
+-			indexStart++;
+-			indexStop++;
+-		} else if (starts[indexStart] < stops[indexStop]) {
+-			if (currentValue == cutoff - 1 && lastRegion) {
+-				lastRegion->finish = starts[indexStart] - 1;
++	Mask * regions = newMask(0);
++	Mask * lastRegion = regions;
++	boolean openMask = true;
++
++	while (indexStop < length) {
++		if (indexStart < length && starts[indexStart] <= stops[indexStop]) {
++			if (currentValue == cutoff - 1 && openMask) {
++				lastRegion->finish = starts[indexStart];
+ 				openMask = false;
+ 			}
+ 			currentValue++;
+ 			indexStart++;
+ 		} else {
+-			if (currentValue == cutoff && stops[indexStop] != nodeLength) {
+-				if (regions) {
+-					lastRegion->next = newMask(stops[indexStop]);
+-					lastRegion = lastRegion->next;
+-				} else { 
+-					regions = newMask(stops[indexStop]);
+-					lastRegion = regions;
+-				}
++			if (currentValue == cutoff && stops[indexStop] + 1 < nodeLength) {
++				lastRegion->next = newMask(stops[indexStop] + 1);
++				lastRegion = lastRegion->next;
+ 				openMask = true;
+ 			}
+ 			currentValue--;
+ 			indexStop++;
+ 		}
+-	}
+-
+-	while (indexStart < length) {
+-		if (currentValue == cutoff - 1 && lastRegion) {
+-			lastRegion->finish = starts[indexStart] - 1;
+-			openMask = false;
+-		} else if (currentValue >= cutoff) {
+-			break;
+-		}
+-		currentValue++;
+-		indexStart++;
+-	}
+-
+-	while (indexStop < length) {
+-		if (currentValue == cutoff + 1) {
+-			if (regions) {
+-				lastRegion->next = newMask(stops[indexStop]);
+-				lastRegion = lastRegion->next;
+-			} else { 
+-				regions = newMask(stops[indexStop]);
+-				lastRegion = regions;
+-			}
+-			openMask = true;
+-		} else if (currentValue < cutoff)
+-			break;
+-		currentValue--;
+-		indexStop++;
+ 	}
+ 
+ 	if (openMask)
+@@ -1255,7 +1233,7 @@
+ 		if (getNodeLength(node) == 0)
+ 			continue;
+ 
+-		if (getTotalCoverage(node) / getNodeLength(node) < minCov 
++		if (getTotalCoverage(node) / (double) getNodeLength(node) < minCov 
+ 		    && !hasReferenceMarker(node, reads))
+ 			removeNodeAndDenounceDubiousReads(graph,
+ 							  node,
+@@ -1273,7 +1251,7 @@
+ 		if (getNodeLength(node) == 0)
+ 			continue;
+ 
+-		if (getTotalCoverage(node) / getNodeLength(node) < minCov 
++		if (getTotalCoverage(node) / (double) getNodeLength(node) < minCov 
+ 		    && !terminalReferenceMarker(node, reads))
+ 			removeNodeAndDenounceDubiousReads(graph,
+ 							  node,
+@@ -1313,8 +1291,8 @@
+ 		if (getNodeLength(node) == 0)
+ 			continue;
+ 
+-		if ((getTotalCoverage(node) / getNodeLength(node) < minCov 
+-		    || getLongCoverage(node) / getNodeLength(node) < minLongCov)
++		if ((getTotalCoverage(node) / (double) getNodeLength(node) < minCov 
++		    || getLongCoverage(node) / (double) getNodeLength(node) < minLongCov)
+ 		    && hasReferenceMarker(node, reads)) {
+ 			destroyNodePassageMarkers(graph, node);
+ 
+@@ -1360,7 +1338,7 @@
+ 		if (getNodeLength(node) == 0)
+ 			continue;
+ 
+-		if (getLongCoverage(node) / getNodeLength(node) < minCov 
++		if (getLongCoverage(node) / (double) getNodeLength(node) < minCov 
+ 		    && !hasReferenceMarker(node, reads))
+ 			removeNodeAndDenounceDubiousReads(graph,
+ 							  node,
+@@ -1378,7 +1356,7 @@
+ 		if (getNodeLength(node) == 0)
+ 			continue;
+ 
+-		if (getLongCoverage(node) / getNodeLength(node) < minCov 
++		if (getLongCoverage(node) / (double) getNodeLength(node) < minCov 
+ 		    && !terminalReferenceMarker(node, reads))
+ 			removeNodeAndDenounceDubiousReads(graph,
+ 							  node,
+@@ -1420,7 +1398,7 @@
+ 		node = getNodeInGraph(graph, index);
+ 
+ 		if (getNodeLength(node) > 0
+-		    && getTotalCoverage(node) / getNodeLength(node) > maxCov) {
++		    && getTotalCoverage(node) / (double) getNodeLength(node) > maxCov) {
+ 			destroyNodePassageMarkers(graph, node);
+ 
+ 			if (export && getNodeLength(node) > minLength) 
+@@ -1953,7 +1931,14 @@
+ static ReferenceCoord * collectReferenceCoords(SequencesReader *seqReadInfo, IDnum referenceCount) {
+ 	ReferenceCoord * refCoords = callocOrExit(referenceCount, ReferenceCoord);
+ 	IDnum refIndex = 0;
+-	if (seqReadInfo->m_bIsBinary) {
++	FILE * file;
++	char * filename = mallocOrExit(strlen(seqReadInfo->m_seqFilename) + 10, char);
++	strcpy(filename, seqReadInfo->m_seqFilename);
++	if (seqReadInfo->m_bIsBinary)
++	    strcat(filename, ".names");
++	file = fopen(filename, "r");
++	free(filename);
++	if (seqReadInfo->m_bIsBinary && !file) {
+ 	    velvetLog("Creating placeholder reference headers\n");
+ 	    // binary seqs does not have reference header so a placeholder is created
+ 	    do {
+@@ -1964,12 +1949,10 @@
+ 		refCoords[refIndex].positive_strand = true;
+ 	    } while (++refIndex < referenceCount);
+ 	} else {
+-	    FILE * file = fopen(seqReadInfo->m_seqFilename, "r");
+ 	char line[MAXLINE];
+ 	char name[5000];
+ 	Coordinate start, finish;
+ 	long long longlongvar;
+-	int i;
+ 
+ 	while (fgets(line, MAXLINE, file)) {
+ 		if (line[0] == '>') {
+@@ -1992,11 +1975,7 @@
+ 					refCoords[refIndex].positive_strand = false;
+ 				}
+ 			} else {
+-				for (i = strlen(line) - 1;
+-				     i >= 0 && (line[i] == '\n' || line[i] == '\r'); i--) {
+-					line[i] = '\0';
+-				}
+-
++				line[strcspn(line, "\t\r\n")] = '\0';
+ 				strcpy(name, line + 1);
+ 				refCoords[refIndex].name = callocOrExit(strlen(name) + 1, char);  
+ 				strcpy(refCoords[refIndex].name, name);
+@@ -2051,24 +2030,22 @@
+ 	else
+ 		refCoord = &refCoords[-mapping->refID - 1];
+ 
++	// First and last base of the contig's interval, counted along the reference
+ 	if (mapping->refID > 0) {
+-		if (refCoord->positive_strand) {
+-			start = refCoord->start + mapping->refStart;
+-			finish = refCoord->start + mapping->refFinish + wordLength - 2;
+-		} else {
+-			start = refCoord->finish - mapping->refStart + wordLength - 1;
+-			finish = refCoord->finish - mapping->refFinish + 1;
+-		}
++		start = mapping->refStart;
++		finish = mapping->refFinish + wordLength - 2;
+ 	} else {
+-		if (refCoord->positive_strand) {
+-			start = refCoord->start + mapping->refStart + wordLength - 1;
+-			finish = refCoord->start + mapping->refFinish + 1;
+-		} else {
+-			start = refCoord->finish - mapping->refStart; 
+-			finish = refCoord->finish - mapping->refFinish + wordLength;  
+-		}
+-	}
+-		
++		start = mapping->refStart + wordLength - 2;
++		finish = mapping->refFinish;
++	}
++	if (refCoord->positive_strand) {
++		start = refCoord->start + start;
++		finish = refCoord->start + finish;
++	} else {
++		start = refCoord->finish - start;
++		finish = refCoord->finish - finish;
++	}
++
+ 	velvetFprintf(file, "%lli\t%lli\t%s\t%lli\t%lli\n",
+ 		(long long) mapping->start + 1, (long long) mapping->finish + wordLength - 1, 
+ 		refCoord->name, (long long) start, (long long) finish);
+--- a/src/kmerOccurenceTable.c
++++ b/src/kmerOccurenceTable.c
+@@ -161,6 +161,7 @@
+ 	IDnum kmerOccurenceIndex;
+ 	KmerOccurence * kmerOccurence, * previous;
+ 
++	table->kmerTableSize = table->kmerOccurenceIndex;
+ 	velvetLog("Sorting kmer occurence table ... \n");
+ 
+ 	qsort(table->kmerTable, table->kmerTableSize, sizeof(KmerOccurence),
+@@ -200,7 +201,7 @@
+ 	// Compute offsets
+ 	kmerOccurence = table->kmerTable;
+ 	previous = NULL;
+-	for (kmerOccurenceIndex = 1;
++	for (kmerOccurenceIndex = 0;
+ 	     kmerOccurenceIndex < table->kmerTableSize;
+ 	     kmerOccurenceIndex++) {
+ 		if (previous && compareKmerOccurences(kmerOccurence, previous) == 0)
+--- a/src/readCoherentGraph.c
++++ b/src/readCoherentGraph.c
+@@ -53,6 +53,7 @@
+ 	Node *node;
+ 	PassageMarkerI marker;
+ 	RBConnection *next;
++	Coordinate offset;
+ 	IDnum multiplicity;
+ }  ATTRIBUTE_PACKED;
+ 
+@@ -156,6 +157,11 @@
+ 					if (newList->node ==
+ 					    getNode(currentMarker)) {
+ 						newList->multiplicity++;
++						// Prefer the read that leaves out the least of the two nodes
++						if (getFinishOffset(startMarker) + getStartOffset(currentMarker) < newList->offset) {
++							newList->offset = getFinishOffset(startMarker) + getStartOffset(currentMarker);
++							newList->marker = startMarker;
++						}
+ 						break;
+ 					}
+ 				}
+@@ -172,6 +178,7 @@
+ 				newList->node = getNode(currentMarker);
+ 				newList->multiplicity = 1;
+ 				newList->marker = startMarker;
++				newList->offset = getFinishOffset(startMarker) + getStartOffset(currentMarker);
+ 				newList->next = list;
+ 				list = newList;
+ 				break;
+@@ -293,10 +300,10 @@
+ 	return false;
+ }
+ 
+-static void updateMembers(Node * bypass, Node * nextNode)
++static void updateMembers(Node * bypass, Node * nextNode,
++			  Coordinate nextLength, Coordinate nextOffset)
+ {
+ 	PassageMarkerI marker, next, tmp;
+-	Coordinate nextLength = getNodeLength(nextNode);
+ 
+ 	// Update  marker + arc info
+ 	for (marker = getMarker(bypass); marker != NULL_IDX; marker = tmp) {
+@@ -305,8 +312,18 @@
+ 		if (!isTerminal(marker)
+ 		    && getNode(getNextInSequence(marker)) == nextNode) {
+ 			// Marker steps right into target
++			Coordinate finishOffset;
+ 			next = getNextInSequence(marker);
++			// A read can come back along the other strand of the bypass
++			if (tmp == getTwinMarker(next))
++				tmp = getNextInNode(tmp);
+ 			disconnectNextPassageMarker(marker, graph);
++			finishOffset = getFinishOffset(marker) - nextOffset;
++			if (finishOffset < 0)
++				finishOffset = 0;
++			if (finishOffset > nextLength)
++				finishOffset = nextLength;
++			setFinishOffset(marker, finishOffset);
+ 			destroyPassageMarker(next);
+ 		} else if (getUniqueness(nextNode)
+ 			   && goesToNode(marker, nextNode)) {
+@@ -336,14 +353,14 @@
+ static void admitGroupies(Node * source, Node * bypass)
+ {
+ 	PassageMarkerI marker, tmpMarker;
++	Coordinate offset = getNodeLength(bypass) - getNodeLength(source);
+ 
+ 	for (marker = getMarker(source); marker != NULL_IDX;
+ 	     marker = tmpMarker) {
+ 		tmpMarker = getNextInNode(marker);
+ 		extractPassageMarker(marker);
+ 		transposePassageMarker(marker, bypass);
+-		incrementFinishOffset(getTwinMarker(marker),
+-				      getNodeLength(bypass));
++		incrementFinishOffset(getTwinMarker(marker), offset);
+ 	}
+ 
+ }
+@@ -365,9 +382,34 @@
+ 	for (index = 0; index < targetLength; index++) {
+ 		marker = getShortReadMarkerAtIndex(targetArray, index);
+ 		position = getShortReadMarkerPosition(marker);
++		if (position == -1)
++			continue;
+ 		position += nodeLength;
+ 		setShortReadMarkerPosition(marker, position);
+ 	}
++}
++
++// The coverage cutoffs remove nodes from the middle of a read, whose markers on
++// either side are then linked. The nodes there need not be adjacent: the bases in
++// between, if any, are only known from the read.
++static void appendSkippedSequence(Node * bypass, PassageMarkerI nextMarker)
++{
++	IDnum sequenceID = getPassageMarkerSequenceID(path);
++	Coordinate direction = sequenceID > 0 ? 1 : -1;
++	// Offsets from a damaged graph file can have overflowed
++	Coordinate start = getPassageMarkerFinish(path) + direction * (getFinishOffset(path) > 0 ? getFinishOffset(path) : 0);
++	Coordinate finish = getPassageMarkerStart(nextMarker);
++	PassageMarkerI guide;
++
++	if (getUniqueness(getNode(nextMarker)) && getStartOffset(nextMarker) > 0)
++		finish -= direction * getStartOffset(nextMarker);
++	if ((finish - start) * direction <= 0)
++		return;
++
++	guide = newPassageMarker(sequenceID, start, finish, 0, 0);
++	adjustShortReads(bypass, guide);
++	appendSequence(bypass, sequences, guide, graph);
++	destroyPassageMarker(guide);
+ }
+ 
+ static Node *bypass()
+@@ -376,6 +418,7 @@
+ 	Node *next = NULL;
+ 	Arc *arc;
+ 	PassageMarkerI nextMarker;
++	Coordinate oldLength, nextOffset;
+ 
+ 	// Remove unwanted arcs
+ 	while (getArc(bypass) != NULL)
+@@ -396,6 +439,9 @@
+ 			return bypass;
+ 
+ 		// Overall node update 
++		oldLength = getNodeLength(bypass);
++		nextOffset = getUniqueness(next) ? 0 : getFinishOffset(nextMarker);
++		appendSkippedSequence(bypass, nextMarker);
+ 		if (!getUniqueness(next)) {
+ 			adjustShortReads(bypass, getNextInSequence(path));
+ 			appendSequence(bypass, sequences,
+@@ -420,7 +466,8 @@
+ 		}
+ 
+ 		// Members
+-		updateMembers(bypass, next);
++		updateMembers(bypass, next,
++			      getNodeLength(bypass) - oldLength, nextOffset);
+ 
+ 		// Termination 
+ 		if (isTerminal(path) || getUniqueness(next))
+--- a/src/readSet.c
++++ b/src/readSet.c
+@@ -112,7 +112,7 @@
+ 	if (comp != 0)
+ 		return comp;
+ 	else if (!reference_coordinate_double_strand && A->positive_strand != B->positive_strand)
+-		return A->positive_strand > B->positive_strand;
++		return A->positive_strand > B->positive_strand ? 1 : -1;
+ 	else {
+ 		if (A->finish > -1 && A->finish < B->start)
+ 			return -1;
+@@ -193,12 +193,10 @@
+ 			return NULL;
+ 		else if (compareRefCoords(&(array[middleIndex]), &refCoord) == 0)
+ 			return &(array[middleIndex]);
+-		else if (leftIndex == middleIndex)
+-			return NULL;
+ 		else if (compareRefCoords(&(array[middleIndex]), &refCoord) > 0)
+-			rightIndex = middleIndex;
++			rightIndex = middleIndex - 1;
+ 		else
+-			leftIndex = middleIndex;
++			leftIndex = middleIndex + 1;
+ 	}
+ }
+ 
+@@ -736,7 +734,7 @@
+ 			refElem->m_elem.m_pos = (long long) (pos - refCoord->start);
+ 		} else {
+ 			refElem->m_elem.m_referenceID = (long) -orientation * refCoord->referenceID;
+-			refElem->m_elem.m_pos = (long long) (refCoord->finish - pos - strlen(seq));
++			refElem->m_elem.m_pos = (long long) (refCoord->finish + 1 - pos - strlen(seq));
+ 		}
+ 		refElem->next = NULL;
+ 		if (seqWriteInfo->m_refInfoHead == NULL) {
+@@ -750,7 +748,7 @@
+ 		if (refCoord->positive_strand) {
+ 			snprintf(buffer, *buffer_size, "%sM\t%li\t%lli\n", buffer, (long) orientation * refCoord->referenceID, (long long) (pos - refCoord->start));
+ 		} else 
+-			snprintf(buffer, *buffer_size, "%sM\t%li\t%lli\n", buffer, (long) - orientation * refCoord->referenceID, (long long) (refCoord->finish - pos - strlen(seq)));
++			snprintf(buffer, *buffer_size, "%sM\t%li\t%lli\n", buffer, (long) - orientation * refCoord->referenceID, (long long) (refCoord->finish + 1 - pos - strlen(seq)));
+ 
+ 		if (*buffer_size - strlen(buffer) < 100) {
+ 			*buffer_size += 1000;
+@@ -911,13 +909,13 @@
+ 					else
+ 						apparentCat = cat;
+ 
+-					previous_paired = (cat % 2 && same_name);
++					previous_paired = (cat % 2 && same_name && !previous_paired);
+ 
+ 					writeMappedSequence(sequenceIndex, apparentCat, prev_cat, previous_seq, previous_qname, previous_qname_pairing, buffer, seqWriteInfo);
+ 					prev_cat = apparentCat;
+ 				}
+ 
+-				if (!(flagbits & 0x4) && (refCoord = findReferenceCoordinate(refCoords, rname, (Coordinate) pos, (Coordinate) pos + strlen(seq) - 1, orientation))) {
++				if (!(flagbits & 0x4) && (refCoord = findReferenceCoordinate(refCoords, rname, (Coordinate) pos, (Coordinate) pos + strlen(seq) - 1, (orientation > 0) != (same_name && previous_paired)))) {
+ 					readCigar(cigar, orientation, pos, seq, refCoord, buffer, seqWriteInfo, &refTail, &buffer_size);
+ 				}
+ 
+@@ -1109,13 +1107,13 @@
+ 				else
+ 					apparentCat = cat;
+ 
+-				previous_paired = (cat % 2 && same_name);
++				previous_paired = (cat % 2 && same_name && !previous_paired);
+ 
+ 				writeMappedSequence(sequenceIndex, apparentCat, prev_cat, previous_seq, previous_qname, previous_qname_pairing, mapBuffer, seqWriteInfo);
+ 				prev_cat = apparentCat;
+ 			}
+ 
+-			if (!(flagbits & 0x4) && (refCoord = findReferenceCoordinate(refCoords, refNames[rID], (Coordinate) pos, (Coordinate) pos + strlen(seq) - 1, orientation)))
++			if (!(flagbits & 0x4) && (refCoord = findReferenceCoordinate(refCoords, refNames[rID], (Coordinate) pos, (Coordinate) pos + strlen(seq) - 1, (orientation > 0) != (same_name && previous_paired))))
+ 				readCigar(cigar, orientation, pos, seq, refCoord, mapBuffer, seqWriteInfo, &refTail, &mapBuffer_size);
+ 
+ 			strcpy(previous_qname, qname);
+--- a/src/run2.c
++++ b/src/run2.c
+@@ -111,11 +111,13 @@
+ 	Category cat;
+ 	boolean scaffolding = true;
+ 	int pebbleRounds = 1;
++	IDnum index;
+ 	long long longlong_var;
+ 	short int short_var;
+ 	boolean exportFilteredNodes = false;
+ 	int clean = 0;
+ 	boolean conserveLong = false;
++	boolean bubbleOptions = false;
+ 	boolean shadows[CATEGORIES];
+ 	int coverageMask = 1;
+ 	SequencesReader *seqReadInfo = NULL;
+@@ -307,14 +309,17 @@
+ 			sscanf(argv[arg_index], "%i", &arg_int);
+ 			setMaxReadLength(arg_int);
+ 			setLocalMaxReadLength(arg_int);
++			bubbleOptions = true;
+ 		} else if (strcmp(arg, "-max_divergence") == 0) {
+ 			sscanf(argv[arg_index], "%lf", &arg_double);
+ 			setMaxDivergence(arg_double);
+ 			setLocalMaxDivergence(arg_double);
++			bubbleOptions = true;
+ 		} else if (strcmp(arg, "-max_gap_count") == 0) {
+ 			sscanf(argv[arg_index], "%i", &arg_int);
+ 			setMaxGaps(arg_int);
+ 			setLocalMaxGaps(arg_int);
++			bubbleOptions = true;
+ 		} else if (strcmp(arg, "-min_pair_count") == 0) {
+ 			sscanf(argv[arg_index], "%i", &arg_int);
+ 			setUnreliableConnectionCutoff(arg_int);
+@@ -406,6 +411,15 @@
+ 		fclose(file);
+ 
+ 		graph = importGraph(graphFilename);
++		// The file does not tell what settings it was made with
++		if (bubbleOptions || conserveLong) {
++			velvetLog("WARNING: %s of an earlier run is used, in which bubbles and tips are already removed\n", graphFilename);
++			velvetLog("-max_branch_length, -max_divergence, -max_gap_count and -conserveLong do not apply to that step any more\n");
++			velvetLog("To change them, remove Graph and Graph2 first, for -conserveLong also PreGraph if Roadmaps is there\n");
++		}
++		// The file lists no read positions if all reads are long
++		if (readTracking && !readStartsAreActivated(graph))
++			activateReadStarts(graph);
+ 
+ 	} else if ((file = fopen(connectedGraphFilename, "r")) != NULL) {
+ 		fclose(file);
+@@ -613,6 +627,12 @@
+ 		// Paired end resolution
+ 		createReadPairingArray(sequences);
+ 		pebbleRounds += pairedCategories(sequences);
++		// A -shortMatePaired library joins in at the round of its own number
++		for (index = 0; index < sequences->readCount; index++) {
++			cat = sequences->categories[index];
++			if (cat & 1 && cat / 2 < CATEGORIES && shadows[cat / 2] && pebbleRounds < cat / 2 + 1)
++				pebbleRounds = cat / 2 + 1;
++		}
+ 		detachDubiousReads(sequences, dubious);
+ 		activateGapMarkers(graph);
+ 
+@@ -635,7 +655,7 @@
+ 	strcpy(graphFilename, directory);
+ 	strcat(graphFilename, "/contigs.fa");
+ 	sequenceLengths = getSequenceLengths(sequences, getWordLength(graph));
+-	exportLongNodeSequences(graphFilename, graph, minContigKmerLength, sequences, sequenceLengths, coverageMask); 
++	exportLongNodeSequences(graphFilename, graph, minContigKmerLength, sequences, sequenceLengths, readTracking ? coverageMask : 0); 
+ 
+ 	if (exportAlignments) {
+ 		strcpy(graphFilename, directory);
+@@ -671,9 +691,12 @@
+ 	logFinalStats(graph, minContigKmerLength, directory);
+ 
+ 	if (clean > 0) {
+-		strcpy(graphFilename, directory);
+-		strcat(graphFilename, "/Roadmaps");
+-		remove(graphFilename);	
++		// With references, a run that switches read tracking needs the roadmaps again
++		if (clean > 1 || sequences->readCount == 0 || sequences->categories[0] != REFERENCE) {
++			strcpy(graphFilename, directory);
++			strcat(graphFilename, "/Roadmaps");
++			remove(graphFilename);
++		}
+ 
+ 		strcpy(graphFilename, directory);
+ 		strcat(graphFilename, "/LastGraph");
+--- a/src/scaffold.c
++++ b/src/scaffold.c
+@@ -238,8 +238,8 @@
+ 	Coordinate longLength, shortLength, D;
+ 	IDnum longCount;
+ 	double M, N, O, P;
+-	Coordinate mu = getInsertLength(graph, cat);
+-	double sigma = sqrt(getInsertLength_var(graph, cat));
++	Coordinate mu = getInsertLength(graph, 2 * cat);
++	double sigma = sqrt(getInsertLength_var(graph, 2 * cat) < 1 ? 1 : getInsertLength_var(graph, 2 * cat));
+ 	double result;
+ 
+ 	if (mu <= 0)
+@@ -1256,7 +1256,8 @@
+ static void projectFromSingleRead(Node * node,
+ 				  ReadOccurence * readOccurence,
+ 				  Coordinate position,
+-				  Coordinate offset, Coordinate length)
++				  Coordinate offset, Coordinate length,
++				  Coordinate firstKnown)
+ {
+ 	Coordinate distance = 0;
+ 	Node *target = getNodeInGraph(graph, -readOccurence->nodeID);
+@@ -1292,7 +1293,8 @@
+ 	}
+ 
+ 	// Relative ordering
+-	if (offset > 0 && readOccurence->offset > 0) {
++	// The start of a long read is known to be in this node if its offset is 0
++	if (offset >= firstKnown && readOccurence->offset >= firstKnown) {
+ 		if (offset < readOccurence->offset) {
+ 			if (distance - getNodeLength(node)/2 - getNodeLength(target)/2 < -10)
+ 				;
+@@ -1329,7 +1331,7 @@
+ 		if (-distance - readOccurence->offset > -getNodeLength(target)/2 && -distance - readOccurence->offset + length > getNodeLength(target)/2)
+ 			createConnection(-getNodeID(node), -getNodeID(target), 1, 0,
+ 					 getNodeLength(node)/2 + getNodeLength(target)/2, variance);
+-		if (-distance - readOccurence->offset < -getNodeLength(target)/2 && -distance - readOccurence->offset + length < getNodeLength(target)/2)
++		else if (-distance - readOccurence->offset < -getNodeLength(target)/2 && -distance - readOccurence->offset + length < getNodeLength(target)/2)
+ 			createConnection(getNodeID(node), getNodeID(target), 1, 0,
+ 					 getNodeLength(node)/2 + getNodeLength(target)/2, variance);
+ 		else {
+@@ -1353,7 +1355,7 @@
+ 				boolean doMatePairs)
+ {
+ 	Coordinate distance = insertLength;
+-	Coordinate variance = insertVariance;
++	Coordinate variance = insertVariance < 1 ? 1 : insertVariance;
+ 	Node *target = getNodeInGraph(graph, readOccurence->nodeID);
+ 	IDnum nodeID;
+ 	IDnum node2ID;
+@@ -1441,7 +1443,7 @@
+ 		readArray = readNodes[readIndex];
+ 		for (index = 0; index < readNodeCounts[readIndex]; index++)
+ 			projectFromSingleRead(node, &readArray[index],
+-					      position, offset, length);
++					      position, offset, length, 1);
+ 	}
+ 	// Going through paired read information
+ 	if (readPairs == NULL)
+@@ -1497,7 +1499,7 @@
+ 		readArray = readNodes[readIndex];
+ 		for (index = 0; index < readNodeCounts[readIndex]; index++)
+ 			projectFromSingleRead(node, &readArray[index],
+-					      position, offset, length);
++					      position, offset, length, 0);
+ 	}
+ 	// Going through paired read information
+ 	if (readPairs == NULL)
+@@ -1661,7 +1663,7 @@
+ 
+ 	// Allocate memory where needed
+ 	for (cat = 0; cat <= CATEGORIES; cat++)
+-		if (getInsertLength(graph, cat) > 0)
++		if (getInsertLength(graph, 2 * cat) > 0)
+ 			counts[cat] =
+ 			    callocOrExit(2 * nodeCount(graph) + 1,
+ 				   IDnum);
+--- a/src/shortReadPairs.c
++++ b/src/shortReadPairs.c
+@@ -489,7 +489,7 @@
+ 								distance,
+ 								variance),
+ 					    -1);
+-			integrateDerivativeDistances(connect, min_distance, true);
++			integrateDerivativeDistances(connect, min_distance, false);
+ 		}
+ 
+ 		destroyConnection(connect, -sourceID);
+@@ -613,9 +613,7 @@
+ 	     current = getNextInSequence(current)) {
+ 		if (getNode(current) == node)
+ 			return true;
+-		else if (getNode(current) == start)
+-			continue;
+-		else if (getUniqueness(getNode(current)))
++		else if (getNode(current) == start || getUniqueness(getNode(current)))
+ 			return false;
+ 	}
+ 
+@@ -713,16 +711,18 @@
+ 	     marker = tmpMarker) {
+ 		tmpMarker = getNextInNode(marker);
+ 
+-		if (!comesFromNode(marker, node)) {
+-			extractPassageMarker(marker);
+-			incrementStartOffset(marker,
+-					      getNodeLength(node));
+-			transposePassageMarker(marker, node);
+-			incrementFinishOffset(getTwinMarker(marker),
+-					      getNodeLength(node));
+-		} else {
++		if (comesFromNode(marker, node))
+ 			reconnectPassageMarker(marker, node, &tmpMarker);
+-		}
++	}
++
++	// Only now, or the next marker of a read that passes the candidate twice
++	// would seem to come from node
++	for (marker = getMarker(candidate); marker != NULL_IDX;
++	     marker = tmpMarker) {
++		tmpMarker = getNextInNode(marker);
++		extractPassageMarker(marker);
++		incrementStartOffset(marker, getNodeLength(node));
++		transposePassageMarker(marker, node);
+ 	}
+ }
+ 
+@@ -1046,9 +1046,12 @@
+ 		// Read coverage
+ #ifndef SINGLE_COV_CAT
+ 		Category cat;
+-		for (cat = 0; cat < CATEGORIES; cat++)
++		for (cat = 0; cat < CATEGORIES; cat++) {
+ 			incrementVirtualCoverage(node, cat,
+ 						 getVirtualCoverage(oppositeNode, cat));
++			incrementOriginalVirtualCoverage(node, cat,
++							 getOriginalVirtualCoverage(oppositeNode, cat));
++		}
+ #else
+ 		incrementVirtualCoverage(node, getVirtualCoverage(oppositeNode));
+ #endif
+--- a/src/splayTable.c
++++ b/src/splayTable.c
+@@ -325,7 +325,7 @@
+ 
+ 			// If potential hit record
+ 			if (positionError < 1 && positionError > -1) {
+-				if (best)
++				if (best && best != current)
+ 					// If competing hit, give up
+ 					return NULL;
+ 				else
+@@ -394,8 +394,9 @@
+ 			*seqID = getKmerOccurenceNodeID(hit);
+ 			*position = getKmerOccurencePosition(hit);
+ 			return true;
+-		} else if ((HSPIndex = getNearestHSPIndex(*position, sequenceIDs, readLength)) > 0) {
+-	    		hit = getMostAppropriateHit(readIndex, readLength, direct, hit, 1, &(sequenceIDs[HSPIndex]), &(coords[HSPIndex]), table->WORDLENGTH);
++		} else if ((HSPIndex = getNearestHSPIndex(readIndex, sequenceIDs, readLength)) > 0) {
++			Coordinate mapCoord = coords[HSPIndex] + (sequenceIDs[HSPIndex] > 0 ? table->WORDLENGTH - 1 : 0);
++	    		hit = getMostAppropriateHit(readIndex, readLength, direct, hit, 1, &(sequenceIDs[HSPIndex]), &mapCoord, table->WORDLENGTH);
+ 			if (hit) {
+ 				*seqID = getKmerOccurenceNodeID(hit);
+ 				*position = getKmerOccurencePosition(hit);
+@@ -1222,6 +1223,7 @@
+ 					}
+ 				}
+ 			}
++			mapCount[seqID] = counter;
+ 		}
+ 	}
+ 	if (seqFile)

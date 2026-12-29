@@ -20,399 +20,51 @@ Copyright 2007, 2008 Daniel Zerbino (zerbino@ebi.ac.uk)
 
 */
 
-#[cfg(not(feature = "openmp"))]
-extern "C" {
-    fn strtod(
-        __nptr: *const ::core::ffi::c_char,
-        __endptr: *mut *mut ::core::ffi::c_char,
-    ) -> ::core::ffi::c_double;
-    fn strtol(
-        __nptr: *const ::core::ffi::c_char,
-        __endptr: *mut *mut ::core::ffi::c_char,
-        __base: ::core::ffi::c_int,
-    ) -> ::core::ffi::c_long;
-    fn strtoll(
-        __nptr: *const ::core::ffi::c_char,
-        __endptr: *mut *mut ::core::ffi::c_char,
-        __base: ::core::ffi::c_int,
-    ) -> ::core::ffi::c_longlong;
-    fn free(__ptr: *mut ::core::ffi::c_void);
-    fn exit(__status: ::core::ffi::c_int) -> !;
-    fn qsort(
-        __base: *mut ::core::ffi::c_void,
-        __nmemb: size_t,
-        __size: size_t,
-        __compar: __compar_fn_t,
-    );
-    static mut stdin: *mut FILE;
-    static mut stdout: *mut FILE;
-    fn fclose(__stream: *mut FILE) -> ::core::ffi::c_int;
-    fn fopen(
-        __filename: *const ::core::ffi::c_char,
-        __modes: *const ::core::ffi::c_char,
-    ) -> *mut FILE;
-    fn vfprintf(
-        __s: *mut FILE,
-        __format: *const ::core::ffi::c_char,
-        __arg: ::core::ffi::VaList,
-    ) -> ::core::ffi::c_int;
-    fn sscanf(
-        __s: *const ::core::ffi::c_char,
-        __format: *const ::core::ffi::c_char,
-        ...
-    ) -> ::core::ffi::c_int;
-    fn getc(__stream: *mut FILE) -> ::core::ffi::c_int;
-    fn putc(__c: ::core::ffi::c_int, __stream: *mut FILE) -> ::core::ffi::c_int;
-    fn fgets(
-        __s: *mut ::core::ffi::c_char,
-        __n: ::core::ffi::c_int,
-        __stream: *mut FILE,
-    ) -> *mut ::core::ffi::c_char;
-    fn __uflow(_: *mut FILE) -> ::core::ffi::c_int;
-    fn __overflow(_: *mut FILE, _: ::core::ffi::c_int) -> ::core::ffi::c_int;
-    fn gettimeofday(__tv: *mut timeval, __tz: *mut ::core::ffi::c_void) -> ::core::ffi::c_int;
-    fn getNodeInGraph(graph: *mut Graph, nodeID: IDnum) -> *mut Node;
-    fn getNodeLength(node: *mut Node) -> Coordinate;
-    fn incrementReadStartCount(node: *mut Node, graph: *mut Graph);
-    fn addReadStart(
-        node: *mut Node,
-        seqID: IDnum,
-        position: Coordinate,
-        graph: *mut Graph,
-        offset: Coordinate,
-    );
-    fn blurLastShortReadMarker(node: *mut Node, graph: *mut Graph);
-    #[cfg(not(feature = "single-coverage"))]
-    fn incrementVirtualCoverage(node: *mut Node, category: Category, coverage: Coordinate);
-    #[cfg(feature = "single-coverage")]
-    fn incrementVirtualCoverage(node: *mut Node, coverage: Coordinate);
-    #[cfg(not(feature = "single-coverage"))]
-    fn incrementOriginalVirtualCoverage(node: *mut Node, category: Category, coverage: Coordinate);
-    fn setSingleNodeStatus(node: *mut Node, status: boolean);
-    fn getNodeStatus(node: *mut Node) -> boolean;
-    fn createArc(origin: *mut Node, destination: *mut Node, graph: *mut Graph) -> *mut Arc;
-    fn nodeCount(graph: *mut Graph) -> IDnum;
-    fn getWordLength(graph: *mut Graph) -> ::core::ffi::c_int;
-    fn doubleStrandedGraph(graph: *mut Graph) -> boolean;
-    fn resetNodeStatus(graph: *mut Graph);
-    fn readPreGraphFile(
-        preGraphFilename: *mut ::core::ffi::c_char,
-        double_strand: *mut boolean,
-    ) -> *mut Graph;
-    fn readConnectedGraphFile(
-        connectedGraphFilename: *mut ::core::ffi::c_char,
-        double_strand: *mut boolean,
-    ) -> *mut Graph;
-    fn activateReadStarts(graph: *mut Graph);
-    fn readStartsAreActivated(graph: *mut Graph) -> boolean;
-    fn createNodeReadStartArrays(graph: *mut Graph);
-    fn orderNodeReadStartArrays(graph: *mut Graph);
-    fn newPassageMarker(
-        seqID: IDnum,
-        start: Coordinate,
-        finish: Coordinate,
-        startOffset: Coordinate,
-        finishOffset: Coordinate,
-    ) -> PassageMarkerI;
-    fn transposePassageMarker(marker: PassageMarkerI, destination: *mut Node);
-    fn setPassageMarkerFinish(marker: PassageMarkerI, finish: Coordinate);
-    fn setFinishOffset(marker: PassageMarkerI, offset: Coordinate);
-    fn connectPassageMarkers(previous: PassageMarkerI, next: PassageMarkerI, graph: *mut Graph);
-    fn isSecondInPair(reads: *mut ReadSet, index: IDnum) -> boolean;
-    fn getLength(tString: *mut TightString) -> IDnum;
-    fn getNucleotide(nucleotideIndex: Coordinate, tString: *mut TightString) -> Nucleotide;
-    fn getTightStringInArray(tString: *mut TightString, position: IDnum) -> *mut TightString;
-    fn newRecycleBin(node_size: size_t, nodes_per_chunk: ::core::ffi::c_int) -> *mut RecycleBin;
-    fn destroyRecycleBin(recycle_bin: *mut RecycleBin);
-    fn allocatePointer(recycle_bin: *mut RecycleBin) -> *mut ::core::ffi::c_void;
-    fn deallocatePointer(recycle_bin: *mut RecycleBin, data: *mut ::core::ffi::c_void);
-    fn callocOrExit3(
-        count: size_t,
-        size: size_t,
-        name: *const ::core::ffi::c_char,
-    ) -> *mut ::core::ffi::c_void;
-    fn exitErrorf(
-        exitStatus: ::core::ffi::c_int,
-        showErrno: boolean,
-        format: *const ::core::ffi::c_char,
-        ...
-    ) -> !;
-    fn velvetLog(format: *const ::core::ffi::c_char, ...);
-    fn pushNucleotide(kmer: *mut Kmer, nucleotide: Nucleotide);
-    fn compareKmers(k1: *mut Kmer, k2: *mut Kmer) -> ::core::ffi::c_int;
-    fn reversePushNucleotide(kmer: *mut Kmer, nucleotide: Nucleotide);
-    fn clearKmer(kmer: *mut Kmer);
-    fn newKmerOccurenceTable(
-        accelerationBits: ::core::ffi::c_short,
-        wordLength: ::core::ffi::c_int,
-    ) -> *mut KmerOccurenceTable;
-    fn allocateKmerOccurences(kmerCount: IDnum, table: *mut KmerOccurenceTable);
-    fn recordKmerOccurence(
-        kmer: *mut Kmer,
-        nodeID: IDnum,
-        position: Coordinate,
-        table: *mut KmerOccurenceTable,
-    );
-    fn sortKmerOccurenceTable(table: *mut KmerOccurenceTable);
-    fn findKmerInKmerOccurenceTable(
-        kmer: *mut Kmer,
-        table: *mut KmerOccurenceTable,
-    ) -> *mut KmerOccurence;
-    fn destroyKmerOccurenceTable(kmerTable: *mut KmerOccurenceTable);
-    fn getKmerOccurenceNodeID(occurence: *mut KmerOccurence) -> IDnum;
-    fn getKmerOccurencePosition(occurence: *mut KmerOccurence) -> Coordinate;
-    fn getAnnotSequenceID(annot: *mut Annotation) -> IDnum;
-    fn getStart(annot: *mut Annotation) -> Coordinate;
-    fn getPosition(annot: *mut Annotation) -> Coordinate;
-    fn getAnnotationLength(annot: *mut Annotation) -> Coordinate;
-    fn getNextAnnotation(annot: *mut Annotation) -> *mut Annotation;
-    fn getAnnotationInArray(annot: *mut Annotation, index: Coordinate) -> *mut Annotation;
-    fn getAnnotationCount(rdmap: *mut RoadMap) -> IDnum;
-    fn getRoadMapInArray(array: *mut RoadMapArray, index: IDnum) -> *mut RoadMap;
-    fn importRoadMapArray(filename: *mut ::core::ffi::c_char) -> *mut RoadMapArray;
-    fn destroyRoadMapArray(rdmap: *mut RoadMapArray);
-}
-
+#[allow(unused_imports)]
+use crate::platform::*;
+#[cfg(not(feature = "single-coverage"))]
+#[allow(unused_imports)]
+use crate::src::graph::incrementOriginalVirtualCoverage;
+#[allow(unused_imports)]
+use crate::src::graph::{
+    activateReadStarts, addReadStart, blurLastShortReadMarker, checkReadCount, createArc,
+    createNodeReadStartArrays, doubleStrandedGraph, getNodeID, getNodeInGraph, getNodeLength,
+    getNodeStatus, getWordLength, incrementReadStartCount, incrementVirtualCoverage, nodeCount,
+    orderNodeReadStartArrays, readConnectedGraphFile, readPreGraphFile, readStartsAreActivated,
+    resetNodeStatus, setSingleNodeStatus,
+};
+#[allow(unused_imports)]
+use crate::src::kmer::{clearKmer, compareKmers, pushNucleotide, reversePushNucleotide};
+#[allow(unused_imports)]
+use crate::src::kmerOccurenceTable::{
+    allocateKmerOccurences, destroyKmerOccurenceTable, findKmerInKmerOccurenceTable,
+    getKmerOccurenceNodeID, getKmerOccurencePosition, newKmerOccurenceTable, recordKmerOccurence,
+    sortKmerOccurenceTable,
+};
+#[allow(unused_imports)]
+use crate::src::passageMarker::{
+    connectPassageMarkers, newPassageMarker, setFinishOffset, setPassageMarkerFinish,
+    transposePassageMarker,
+};
+#[allow(unused_imports)]
+use crate::src::readSet::isSecondInPair;
+#[allow(unused_imports)]
+use crate::src::recycleBin::{
+    allocatePointer, deallocatePointer, destroyRecycleBin, newRecycleBin,
+};
 #[cfg(feature = "openmp")]
-extern "C" {
-    fn strtod(
-        __nptr: *const ::core::ffi::c_char,
-        __endptr: *mut *mut ::core::ffi::c_char,
-    ) -> ::core::ffi::c_double;
-    fn strtol(
-        __nptr: *const ::core::ffi::c_char,
-        __endptr: *mut *mut ::core::ffi::c_char,
-        __base: ::core::ffi::c_int,
-    ) -> ::core::ffi::c_long;
-    fn strtoll(
-        __nptr: *const ::core::ffi::c_char,
-        __endptr: *mut *mut ::core::ffi::c_char,
-        __base: ::core::ffi::c_int,
-    ) -> ::core::ffi::c_longlong;
-    fn free(__ptr: *mut ::core::ffi::c_void);
-    fn exit(__status: ::core::ffi::c_int) -> !;
-    fn qsort(
-        __base: *mut ::core::ffi::c_void,
-        __nmemb: size_t,
-        __size: size_t,
-        __compar: __compar_fn_t,
-    );
-    static mut stdin: *mut FILE;
-    static mut stdout: *mut FILE;
-    fn fclose(__stream: *mut FILE) -> ::core::ffi::c_int;
-    fn fopen(
-        __filename: *const ::core::ffi::c_char,
-        __modes: *const ::core::ffi::c_char,
-    ) -> *mut FILE;
-    fn vfprintf(
-        __s: *mut FILE,
-        __format: *const ::core::ffi::c_char,
-        __arg: ::core::ffi::VaList,
-    ) -> ::core::ffi::c_int;
-    fn sscanf(
-        __s: *const ::core::ffi::c_char,
-        __format: *const ::core::ffi::c_char,
-        ...
-    ) -> ::core::ffi::c_int;
-    fn getc(__stream: *mut FILE) -> ::core::ffi::c_int;
-    fn putc(__c: ::core::ffi::c_int, __stream: *mut FILE) -> ::core::ffi::c_int;
-    fn fgets(
-        __s: *mut ::core::ffi::c_char,
-        __n: ::core::ffi::c_int,
-        __stream: *mut FILE,
-    ) -> *mut ::core::ffi::c_char;
-    fn __uflow(_: *mut FILE) -> ::core::ffi::c_int;
-    fn __overflow(_: *mut FILE, _: ::core::ffi::c_int) -> ::core::ffi::c_int;
-    fn gettimeofday(__tv: *mut timeval, __tz: *mut ::core::ffi::c_void) -> ::core::ffi::c_int;
-    fn omp_get_max_threads() -> ::core::ffi::c_int;
-    fn omp_get_thread_num() -> ::core::ffi::c_int;
-    fn omp_init_lock(_: *mut omp_lock_t);
-    fn omp_set_lock(_: *mut omp_lock_t);
-    fn omp_unset_lock(_: *mut omp_lock_t);
-    fn omp_test_lock(_: *mut omp_lock_t) -> ::core::ffi::c_int;
-    fn getNodeID(node: *mut Node) -> IDnum;
-    fn getNodeInGraph(graph: *mut Graph, nodeID: IDnum) -> *mut Node;
-    fn getNodeLength(node: *mut Node) -> Coordinate;
-    fn incrementReadStartCount(node: *mut Node, graph: *mut Graph);
-    fn addReadStart(
-        node: *mut Node,
-        seqID: IDnum,
-        position: Coordinate,
-        graph: *mut Graph,
-        offset: Coordinate,
-    );
-    fn blurLastShortReadMarker(node: *mut Node, graph: *mut Graph);
-    #[cfg(not(feature = "single-coverage"))]
-    fn incrementVirtualCoverage(node: *mut Node, category: Category, coverage: Coordinate);
-    #[cfg(feature = "single-coverage")]
-    fn incrementVirtualCoverage(node: *mut Node, coverage: Coordinate);
-    #[cfg(not(feature = "single-coverage"))]
-    fn incrementOriginalVirtualCoverage(node: *mut Node, category: Category, coverage: Coordinate);
-    fn createArc(origin: *mut Node, destination: *mut Node, graph: *mut Graph) -> *mut Arc;
-    fn nodeCount(graph: *mut Graph) -> IDnum;
-    fn getWordLength(graph: *mut Graph) -> ::core::ffi::c_int;
-    fn doubleStrandedGraph(graph: *mut Graph) -> boolean;
-    fn resetNodeStatus(graph: *mut Graph);
-    fn readPreGraphFile(
-        preGraphFilename: *mut ::core::ffi::c_char,
-        double_strand: *mut boolean,
-    ) -> *mut Graph;
-    fn readConnectedGraphFile(
-        connectedGraphFilename: *mut ::core::ffi::c_char,
-        double_strand: *mut boolean,
-    ) -> *mut Graph;
-    fn activateReadStarts(graph: *mut Graph);
-    fn readStartsAreActivated(graph: *mut Graph) -> boolean;
-    fn createNodeReadStartArrays(graph: *mut Graph);
-    fn orderNodeReadStartArrays(graph: *mut Graph);
-    fn newPassageMarker(
-        seqID: IDnum,
-        start: Coordinate,
-        finish: Coordinate,
-        startOffset: Coordinate,
-        finishOffset: Coordinate,
-    ) -> PassageMarkerI;
-    fn transposePassageMarker(marker: PassageMarkerI, destination: *mut Node);
-    fn setPassageMarkerFinish(marker: PassageMarkerI, finish: Coordinate);
-    fn setFinishOffset(marker: PassageMarkerI, offset: Coordinate);
-    fn connectPassageMarkers(previous: PassageMarkerI, next: PassageMarkerI, graph: *mut Graph);
-    fn isSecondInPair(reads: *mut ReadSet, index: IDnum) -> boolean;
-    fn getLength(tString: *mut TightString) -> IDnum;
-    fn getNucleotide(nucleotideIndex: Coordinate, tString: *mut TightString) -> Nucleotide;
-    fn getTightStringInArray(tString: *mut TightString, position: IDnum) -> *mut TightString;
-    fn allocatePointer(recycle_bin: *mut RecycleBin) -> *mut ::core::ffi::c_void;
-    fn deallocatePointer(recycle_bin: *mut RecycleBin, data: *mut ::core::ffi::c_void);
-    fn newRecycleBinArray(
-        n: ::core::ffi::c_uint,
-        node_size: size_t,
-        nodes_per_chunk: ::core::ffi::c_int,
-    ) -> *mut RecycleBin;
-    fn destroyRecycleBinArray(recycle_bin: *mut RecycleBin);
-    fn getRecycleBinInArray(
-        recycleBin: *mut RecycleBin,
-        position: ::core::ffi::c_int,
-    ) -> *mut RecycleBin;
-    fn mallocOrExit3(
-        count: size_t,
-        size: size_t,
-        name: *const ::core::ffi::c_char,
-    ) -> *mut ::core::ffi::c_void;
-    fn callocOrExit3(
-        count: size_t,
-        size: size_t,
-        name: *const ::core::ffi::c_char,
-    ) -> *mut ::core::ffi::c_void;
-    fn exitErrorf(
-        exitStatus: ::core::ffi::c_int,
-        showErrno: boolean,
-        format: *const ::core::ffi::c_char,
-        ...
-    ) -> !;
-    fn velvetLog(format: *const ::core::ffi::c_char, ...);
-    fn pushNucleotide(kmer: *mut Kmer, nucleotide: Nucleotide);
-    fn compareKmers(k1: *mut Kmer, k2: *mut Kmer) -> ::core::ffi::c_int;
-    fn reversePushNucleotide(kmer: *mut Kmer, nucleotide: Nucleotide);
-    fn clearKmer(kmer: *mut Kmer);
-    fn newKmerOccurenceTable(
-        accelerationBits: ::core::ffi::c_short,
-        wordLength: ::core::ffi::c_int,
-    ) -> *mut KmerOccurenceTable;
-    fn allocateKmerOccurences(kmerCount: IDnum, table: *mut KmerOccurenceTable);
-    fn recordKmerOccurence(
-        kmer: *mut Kmer,
-        nodeID: IDnum,
-        position: Coordinate,
-        table: *mut KmerOccurenceTable,
-    );
-    fn sortKmerOccurenceTable(table: *mut KmerOccurenceTable);
-    fn findKmerInKmerOccurenceTable(
-        kmer: *mut Kmer,
-        table: *mut KmerOccurenceTable,
-    ) -> *mut KmerOccurence;
-    fn destroyKmerOccurenceTable(kmerTable: *mut KmerOccurenceTable);
-    fn getKmerOccurenceNodeID(occurence: *mut KmerOccurence) -> IDnum;
-    fn getKmerOccurencePosition(occurence: *mut KmerOccurence) -> Coordinate;
-    fn getAnnotSequenceID(annot: *mut Annotation) -> IDnum;
-    fn getStart(annot: *mut Annotation) -> Coordinate;
-    fn getPosition(annot: *mut Annotation) -> Coordinate;
-    fn getAnnotationLength(annot: *mut Annotation) -> Coordinate;
-    fn getNextAnnotation(annot: *mut Annotation) -> *mut Annotation;
-    fn getAnnotationInArray(annot: *mut Annotation, index: Coordinate) -> *mut Annotation;
-    fn getAnnotationCount(rdmap: *mut RoadMap) -> IDnum;
-    fn getRoadMapInArray(array: *mut RoadMapArray, index: IDnum) -> *mut RoadMap;
-    fn importRoadMapArray(filename: *mut ::core::ffi::c_char) -> *mut RoadMapArray;
-    fn destroyRoadMapArray(rdmap: *mut RoadMapArray);
-}
-
-#[derive(Copy, Clone)]
-#[repr(C)]
-pub struct __va_list_tag {
-    pub gp_offset: ::core::ffi::c_uint,
-    pub fp_offset: ::core::ffi::c_uint,
-    pub overflow_arg_area: *mut ::core::ffi::c_void,
-    pub reg_save_area: *mut ::core::ffi::c_void,
-}
-
-pub type size_t = usize;
-
-pub type __int8_t = i8;
-
-pub type __uint8_t = u8;
-
-pub type __uint16_t = u16;
-
-pub type __int32_t = i32;
-
-pub type __uint32_t = u32;
-
-pub type __int64_t = i64;
-
-pub type __uint64_t = u64;
-
-pub type __off_t = ::core::ffi::c_long;
-
-pub type __off64_t = ::core::ffi::c_long;
-
-pub type __time_t = ::core::ffi::c_long;
-
-pub type __suseconds_t = ::core::ffi::c_long;
-
-pub type int8_t = __int8_t;
-
-pub type int32_t = __int32_t;
-
-pub type int64_t = __int64_t;
-
-#[derive(Copy, Clone)]
-#[repr(C)]
-pub struct timeval {
-    pub tv_sec: __time_t,
-    pub tv_usec: __suseconds_t,
-}
-
-pub type __compar_fn_t = Option<
-    unsafe extern "C" fn(
-        *const ::core::ffi::c_void,
-        *const ::core::ffi::c_void,
-    ) -> ::core::ffi::c_int,
->;
-
-pub type _IO_lock_t = ();
-
-pub type FILE = _IO_FILE;
-
-#[cfg(feature = "openmp")]
-#[derive(Copy, Clone)]
-#[repr(C)]
-pub struct omp_lock_t {
-    pub storage: [::core::ffi::c_uchar; 4],
-}
-
-pub type uint8_t = __uint8_t;
-
-pub type uint32_t = __uint32_t;
-
-pub type uint64_t = __uint64_t;
+#[allow(unused_imports)]
+use crate::src::recycleBin::{destroyRecycleBinArray, getRecycleBinInArray, newRecycleBinArray};
+#[allow(unused_imports)]
+use crate::src::roadMap::{
+    destroyRoadMapArray, getAnnotSequenceID, getAnnotationCount, getAnnotationInArray,
+    getAnnotationLength, getNextAnnotation, getPosition, getRoadMapInArray, getStart,
+    importRoadMapArray,
+};
+#[allow(unused_imports)]
+use crate::src::tightString::{getLength, getNucleotide, getTightStringInArray};
+#[allow(unused_imports)]
+use crate::src::utility::{callocOrExit3, mallocOrExit3};
 
 pub use crate::src::globals::boolean;
 
@@ -432,7 +84,7 @@ pub use crate::src::globals::ArrayIdx;
 
 pub use crate::src::kmer_h::{kmer_st, Kmer};
 
-pub type Codon = ::core::ffi::c_uchar;
+pub type Codon = c_uchar;
 
 pub type TightString = tString_st;
 
@@ -452,7 +104,7 @@ pub struct roadMapArray_st {
     pub array: *mut RoadMap,
     pub annotations: *mut Annotation,
     pub length: IDnum,
-    pub WORDLENGTH: ::core::ffi::c_int,
+    pub WORDLENGTH: c_int,
     pub double_strand: boolean,
     pub referenceCount: IDnum,
 }
@@ -500,296 +152,45 @@ pub struct nodeMask_st {
 
 pub type NodeMask = nodeMask_st;
 
-pub const NULL: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<::core::ffi::c_void>();
+pub const EOF: c_int = -(1);
 
-pub const NULL_0: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<::core::ffi::c_void>();
+pub const SHRT_MAX: c_int = __SHRT_MAX__;
 
-pub const EXIT_FAILURE: ::core::ffi::c_int = 1 as ::core::ffi::c_int;
+pub const USHRT_MAX: c_int = __SHRT_MAX__ * 2 + 1;
 
-#[inline]
-unsafe extern "C" fn atoi(mut __nptr: *const ::core::ffi::c_char) -> ::core::ffi::c_int {
-    return strtol(
-        __nptr,
-        NULL as *mut *mut ::core::ffi::c_char,
-        10 as ::core::ffi::c_int,
-    ) as ::core::ffi::c_int;
-}
+pub const MAXLINE: c_int = 5000;
 
-#[inline]
-unsafe extern "C" fn atol(mut __nptr: *const ::core::ffi::c_char) -> ::core::ffi::c_long {
-    return strtol(
-        __nptr,
-        NULL as *mut *mut ::core::ffi::c_char,
-        10 as ::core::ffi::c_int,
-    );
-}
+pub const REFERENCE: c_int = 2 * CATEGORIES + 2;
 
-#[inline]
-unsafe extern "C" fn atoll(mut __nptr: *const ::core::ffi::c_char) -> ::core::ffi::c_longlong {
-    return strtoll(
-        __nptr,
-        NULL as *mut *mut ::core::ffi::c_char,
-        10 as ::core::ffi::c_int,
-    );
-}
+pub const NULL_IDX: c_int = 0;
 
-#[inline]
-unsafe extern "C" fn __bswap_16(mut __bsx: __uint16_t) -> __uint16_t {
-    return (__bsx as ::core::ffi::c_int >> 8 as ::core::ffi::c_int & 0xff as ::core::ffi::c_int
-        | (__bsx as ::core::ffi::c_int & 0xff as ::core::ffi::c_int) << 8 as ::core::ffi::c_int)
-        as __uint16_t;
-}
+pub const ADENINE: c_int = 0;
 
-#[inline]
-unsafe extern "C" fn __bswap_32(mut __bsx: __uint32_t) -> __uint32_t {
-    return (__bsx & 0xff000000 as __uint32_t) >> 24 as ::core::ffi::c_int
-        | (__bsx & 0xff0000 as __uint32_t) >> 8 as ::core::ffi::c_int
-        | (__bsx & 0xff00 as __uint32_t) << 8 as ::core::ffi::c_int
-        | (__bsx & 0xff as __uint32_t) << 24 as ::core::ffi::c_int;
-}
+pub const CYTOSINE: c_int = 1;
 
-#[inline]
-unsafe extern "C" fn __bswap_64(mut __bsx: __uint64_t) -> __uint64_t {
-    return ((__bsx as ::core::ffi::c_ulonglong & 0xff00000000000000 as ::core::ffi::c_ulonglong)
-        >> 56 as ::core::ffi::c_int
-        | (__bsx as ::core::ffi::c_ulonglong & 0xff000000000000 as ::core::ffi::c_ulonglong)
-            >> 40 as ::core::ffi::c_int
-        | (__bsx as ::core::ffi::c_ulonglong & 0xff0000000000 as ::core::ffi::c_ulonglong)
-            >> 24 as ::core::ffi::c_int
-        | (__bsx as ::core::ffi::c_ulonglong & 0xff00000000 as ::core::ffi::c_ulonglong)
-            >> 8 as ::core::ffi::c_int
-        | (__bsx as ::core::ffi::c_ulonglong & 0xff000000 as ::core::ffi::c_ulonglong)
-            << 8 as ::core::ffi::c_int
-        | (__bsx as ::core::ffi::c_ulonglong & 0xff0000 as ::core::ffi::c_ulonglong)
-            << 24 as ::core::ffi::c_int
-        | (__bsx as ::core::ffi::c_ulonglong & 0xff00 as ::core::ffi::c_ulonglong)
-            << 40 as ::core::ffi::c_int
-        | (__bsx as ::core::ffi::c_ulonglong & 0xff as ::core::ffi::c_ulonglong)
-            << 56 as ::core::ffi::c_int) as __uint64_t;
-}
+pub const GUANINE: c_int = 2;
 
-#[inline]
-unsafe extern "C" fn __uint16_identity(mut __x: __uint16_t) -> __uint16_t {
-    return __x;
-}
-
-#[inline]
-unsafe extern "C" fn __uint32_identity(mut __x: __uint32_t) -> __uint32_t {
-    return __x;
-}
-
-#[inline]
-unsafe extern "C" fn __uint64_identity(mut __x: __uint64_t) -> __uint64_t {
-    return __x;
-}
-
-#[inline]
-unsafe extern "C" fn bsearch(
-    mut __key: *const ::core::ffi::c_void,
-    mut __base: *const ::core::ffi::c_void,
-    mut __nmemb: size_t,
-    mut __size: size_t,
-    mut __compar: __compar_fn_t,
-) -> *mut ::core::ffi::c_void {
-    let mut __l: size_t = 0;
-    let mut __u: size_t = 0;
-    let mut __idx: size_t = 0;
-    let mut __p: *const ::core::ffi::c_void = ::core::ptr::null::<::core::ffi::c_void>();
-    let mut __comparison: ::core::ffi::c_int = 0;
-    __l = 0 as size_t;
-    __u = __nmemb;
-    while __l < __u {
-        __idx = __l.wrapping_add(__u).wrapping_div(2 as size_t);
-        __p = (__base as *const ::core::ffi::c_char).offset(__idx.wrapping_mul(__size) as isize)
-            as *const ::core::ffi::c_void;
-        __comparison = Some(__compar.expect("non-null function pointer"))
-            .expect("non-null function pointer")(__key, __p);
-        if __comparison < 0 as ::core::ffi::c_int {
-            __u = __idx;
-        } else if __comparison > 0 as ::core::ffi::c_int {
-            __l = __idx.wrapping_add(1 as size_t);
-        } else {
-            return __p as *mut ::core::ffi::c_void;
-        }
-    }
-    return NULL;
-}
-
-#[inline]
-unsafe extern "C" fn atof(mut __nptr: *const ::core::ffi::c_char) -> ::core::ffi::c_double {
-    return strtod(__nptr, NULL as *mut *mut ::core::ffi::c_char);
-}
-
-pub const _IO_EOF_SEEN: ::core::ffi::c_int = 0x10 as ::core::ffi::c_int;
-
-pub const _IO_ERR_SEEN: ::core::ffi::c_int = 0x20 as ::core::ffi::c_int;
-
-pub const EOF: ::core::ffi::c_int = -(1 as ::core::ffi::c_int);
-
-pub const SHRT_MAX: ::core::ffi::c_int = __SHRT_MAX__;
-
-pub const USHRT_MAX: ::core::ffi::c_int =
-    __SHRT_MAX__ * 2 as ::core::ffi::c_int + 1 as ::core::ffi::c_int;
-
-#[inline]
-unsafe extern "C" fn vprintf(
-    mut __fmt: *const ::core::ffi::c_char,
-    mut __arg: ::core::ffi::VaList,
-) -> ::core::ffi::c_int {
-    return vfprintf(stdout, __fmt, __arg);
-}
-
-#[inline]
-unsafe extern "C" fn getchar() -> ::core::ffi::c_int {
-    return getc(stdin);
-}
-
-#[inline]
-unsafe extern "C" fn fgetc_unlocked(mut __fp: *mut FILE) -> ::core::ffi::c_int {
-    return if ((*__fp)._IO_read_ptr >= (*__fp)._IO_read_end) as ::core::ffi::c_int
-        as ::core::ffi::c_long
-        != 0
-    {
-        __uflow(__fp)
-    } else {
-        let fresh2 = (*__fp)._IO_read_ptr;
-        (*__fp)._IO_read_ptr = (*__fp)._IO_read_ptr.offset(1);
-        *(fresh2 as *mut ::core::ffi::c_uchar) as ::core::ffi::c_int
-    };
-}
-
-#[inline]
-unsafe extern "C" fn getc_unlocked(mut __fp: *mut FILE) -> ::core::ffi::c_int {
-    return if ((*__fp)._IO_read_ptr >= (*__fp)._IO_read_end) as ::core::ffi::c_int
-        as ::core::ffi::c_long
-        != 0
-    {
-        __uflow(__fp)
-    } else {
-        let fresh0 = (*__fp)._IO_read_ptr;
-        (*__fp)._IO_read_ptr = (*__fp)._IO_read_ptr.offset(1);
-        *(fresh0 as *mut ::core::ffi::c_uchar) as ::core::ffi::c_int
-    };
-}
-
-#[inline]
-unsafe extern "C" fn getchar_unlocked() -> ::core::ffi::c_int {
-    return if ((*stdin)._IO_read_ptr >= (*stdin)._IO_read_end) as ::core::ffi::c_int
-        as ::core::ffi::c_long
-        != 0
-    {
-        __uflow(stdin)
-    } else {
-        let fresh1 = (*stdin)._IO_read_ptr;
-        (*stdin)._IO_read_ptr = (*stdin)._IO_read_ptr.offset(1);
-        *(fresh1 as *mut ::core::ffi::c_uchar) as ::core::ffi::c_int
-    };
-}
-
-#[inline]
-unsafe extern "C" fn putchar(mut __c: ::core::ffi::c_int) -> ::core::ffi::c_int {
-    return putc(__c, stdout);
-}
-
-#[inline]
-unsafe extern "C" fn fputc_unlocked(
-    mut __c: ::core::ffi::c_int,
-    mut __stream: *mut FILE,
-) -> ::core::ffi::c_int {
-    return if ((*__stream)._IO_write_ptr >= (*__stream)._IO_write_end) as ::core::ffi::c_int
-        as ::core::ffi::c_long
-        != 0
-    {
-        __overflow(__stream, __c as ::core::ffi::c_uchar as ::core::ffi::c_int)
-    } else {
-        let fresh3 = (*__stream)._IO_write_ptr;
-        (*__stream)._IO_write_ptr = (*__stream)._IO_write_ptr.offset(1);
-        *fresh3 = __c as ::core::ffi::c_char;
-        *fresh3 as ::core::ffi::c_uchar as ::core::ffi::c_int
-    };
-}
-
-#[inline]
-unsafe extern "C" fn putc_unlocked(
-    mut __c: ::core::ffi::c_int,
-    mut __stream: *mut FILE,
-) -> ::core::ffi::c_int {
-    return if ((*__stream)._IO_write_ptr >= (*__stream)._IO_write_end) as ::core::ffi::c_int
-        as ::core::ffi::c_long
-        != 0
-    {
-        __overflow(__stream, __c as ::core::ffi::c_uchar as ::core::ffi::c_int)
-    } else {
-        let fresh4 = (*__stream)._IO_write_ptr;
-        (*__stream)._IO_write_ptr = (*__stream)._IO_write_ptr.offset(1);
-        *fresh4 = __c as ::core::ffi::c_char;
-        *fresh4 as ::core::ffi::c_uchar as ::core::ffi::c_int
-    };
-}
-
-#[inline]
-unsafe extern "C" fn putchar_unlocked(mut __c: ::core::ffi::c_int) -> ::core::ffi::c_int {
-    return if ((*stdout)._IO_write_ptr >= (*stdout)._IO_write_end) as ::core::ffi::c_int
-        as ::core::ffi::c_long
-        != 0
-    {
-        __overflow(stdout, __c as ::core::ffi::c_uchar as ::core::ffi::c_int)
-    } else {
-        let fresh5 = (*stdout)._IO_write_ptr;
-        (*stdout)._IO_write_ptr = (*stdout)._IO_write_ptr.offset(1);
-        *fresh5 = __c as ::core::ffi::c_char;
-        *fresh5 as ::core::ffi::c_uchar as ::core::ffi::c_int
-    };
-}
-
-#[inline]
-unsafe extern "C" fn feof_unlocked(mut __stream: *mut FILE) -> ::core::ffi::c_int {
-    return ((*__stream)._flags & _IO_EOF_SEEN != 0 as ::core::ffi::c_int) as ::core::ffi::c_int;
-}
-
-#[inline]
-unsafe extern "C" fn ferror_unlocked(mut __stream: *mut FILE) -> ::core::ffi::c_int {
-    return ((*__stream)._flags & _IO_ERR_SEEN != 0 as ::core::ffi::c_int) as ::core::ffi::c_int;
-}
-
-pub const true_0: ::core::ffi::c_int = 1 as ::core::ffi::c_int;
-
-pub const false_0: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
-
-pub const MAXLINE: ::core::ffi::c_int = 5000 as ::core::ffi::c_int;
-
-pub const REFERENCE: ::core::ffi::c_int =
-    2 as ::core::ffi::c_int * CATEGORIES + 2 as ::core::ffi::c_int;
-
-pub const NULL_IDX: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
-
-pub const ADENINE: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
-
-pub const CYTOSINE: ::core::ffi::c_int = 1 as ::core::ffi::c_int;
-
-pub const GUANINE: ::core::ffi::c_int = 2 as ::core::ffi::c_int;
-
-pub const THYMINE: ::core::ffi::c_int = 3 as ::core::ffi::c_int;
+pub const THYMINE: c_int = 3;
 
 #[cfg(feature = "openmp")]
 static mut nodeLocks: *mut omp_lock_t = ::core::ptr::null::<omp_lock_t>() as *mut omp_lock_t;
 
 #[cfg(feature = "openmp")]
-unsafe extern "C" fn createNodeLocks(mut graph: *mut Graph) {
+unsafe fn createNodeLocks(mut graph: *mut Graph) {
     let mut nbNodes: IDnum = 0;
     let mut nodeIndex: IDnum = 0;
     nbNodes = nodeCount(graph) + 1 as IDnum;
     if !nodeLocks.is_null() {
-        free(nodeLocks as *mut ::core::ffi::c_void);
+        free(nodeLocks as *mut c_void);
     }
     nodeLocks = mallocOrExit3(
         nbNodes as size_t,
-        ::core::mem::size_of::<omp_lock_t>() as size_t,
-        b"omp_lock_t\0" as *const u8 as *const ::core::ffi::c_char,
+        size_of::<omp_lock_t>() as size_t,
+        c"omp_lock_t".as_ptr(),
     ) as *mut omp_lock_t;
     crate::omp::for_each(
-        0 as ::core::ffi::c_int as IDnum,
-        (i64::from(nbNodes) - i64::from(0 as ::core::ffi::c_int as IDnum)).max(0),
+        0 as IDnum,
+        (i64::from(nbNodes) - i64::from(0 as IDnum)).max(0),
         1,
         0 as u32,
         |nodeIndex| {
@@ -800,7 +201,7 @@ unsafe extern "C" fn createNodeLocks(mut graph: *mut Graph) {
 
 #[cfg(feature = "openmp")]
 #[inline]
-unsafe extern "C" fn lockNode(mut node: *mut Node) {
+unsafe fn lockNode(mut node: *mut Node) {
     let mut nodeID: IDnum = getNodeID(node);
     if nodeID < 0 as IDnum {
         nodeID = -nodeID;
@@ -810,7 +211,7 @@ unsafe extern "C" fn lockNode(mut node: *mut Node) {
 
 #[cfg(feature = "openmp")]
 #[inline]
-unsafe extern "C" fn lockTwoNodes(mut node: *mut Node, mut node2: *mut Node) {
+unsafe fn lockTwoNodes(mut node: *mut Node, mut node2: *mut Node) {
     let mut nodeID: IDnum = getNodeID(node);
     let mut node2ID: IDnum = getNodeID(node2);
     if nodeID < 0 as IDnum {
@@ -833,7 +234,7 @@ unsafe extern "C" fn lockTwoNodes(mut node: *mut Node, mut node2: *mut Node) {
 
 #[cfg(feature = "openmp")]
 #[inline]
-unsafe extern "C" fn unLockTwoNodes(mut node: *mut Node, mut node2: *mut Node) {
+unsafe fn unLockTwoNodes(mut node: *mut Node, mut node2: *mut Node) {
     let mut nodeID: IDnum = getNodeID(node);
     let mut node2ID: IDnum = getNodeID(node2);
     if nodeID < 0 as IDnum {
@@ -850,7 +251,7 @@ unsafe extern "C" fn unLockTwoNodes(mut node: *mut Node, mut node2: *mut Node) {
 
 #[cfg(feature = "openmp")]
 #[inline]
-unsafe extern "C" fn unLockNode(mut node: *mut Node) {
+unsafe fn unLockNode(mut node: *mut Node) {
     let mut nodeID: IDnum = getNodeID(node);
     if nodeID < 0 as IDnum {
         nodeID = -nodeID;
@@ -861,33 +262,29 @@ unsafe extern "C" fn unLockNode(mut node: *mut Node) {
 static mut smallNodeListMemory: *mut RecycleBin =
     ::core::ptr::null::<RecycleBin>() as *mut RecycleBin;
 
-pub const BLOCKSIZE: ::core::ffi::c_int = 1000 as ::core::ffi::c_int;
+pub const BLOCKSIZE: c_int = 1000;
 
 #[cfg(feature = "openmp")]
-unsafe extern "C" fn initSmallNodeListMemory() {
-    let mut n: ::core::ffi::c_int = omp_get_max_threads();
+unsafe fn initSmallNodeListMemory() {
+    let mut n: c_int = omp_get_max_threads();
     crate::omp::critical(|| {
         if smallNodeListMemory.is_null() {
-            smallNodeListMemory = newRecycleBinArray(
-                n as ::core::ffi::c_uint,
-                ::core::mem::size_of::<SmallNodeList>() as size_t,
-                BLOCKSIZE,
-            );
+            smallNodeListMemory =
+                newRecycleBinArray(n as c_uint, size_of::<SmallNodeList>() as size_t, BLOCKSIZE);
         }
     });
 }
 
 #[cfg(not(feature = "openmp"))]
-unsafe extern "C" fn allocateSmallNodeList() -> *mut SmallNodeList {
+unsafe fn allocateSmallNodeList() -> *mut SmallNodeList {
     if smallNodeListMemory.is_null() {
-        smallNodeListMemory =
-            newRecycleBin(::core::mem::size_of::<SmallNodeList>() as size_t, BLOCKSIZE);
+        smallNodeListMemory = newRecycleBin(size_of::<SmallNodeList>() as size_t, BLOCKSIZE);
     }
     return allocatePointer(smallNodeListMemory) as *mut SmallNodeList;
 }
 
 #[cfg(feature = "openmp")]
-unsafe extern "C" fn allocateSmallNodeList() -> *mut SmallNodeList {
+unsafe fn allocateSmallNodeList() -> *mut SmallNodeList {
     return allocatePointer(getRecycleBinInArray(
         smallNodeListMemory,
         omp_get_thread_num(),
@@ -895,23 +292,20 @@ unsafe extern "C" fn allocateSmallNodeList() -> *mut SmallNodeList {
 }
 
 #[cfg(not(feature = "openmp"))]
-unsafe extern "C" fn deallocateSmallNodeList(mut smallNodeList: *mut SmallNodeList) {
-    deallocatePointer(
-        smallNodeListMemory,
-        smallNodeList as *mut ::core::ffi::c_void,
-    );
+unsafe fn deallocateSmallNodeList(mut smallNodeList: *mut SmallNodeList) {
+    deallocatePointer(smallNodeListMemory, smallNodeList as *mut c_void);
 }
 
 #[cfg(feature = "openmp")]
-unsafe extern "C" fn deallocateSmallNodeList(mut smallNodeList: *mut SmallNodeList) {
+unsafe fn deallocateSmallNodeList(mut smallNodeList: *mut SmallNodeList) {
     deallocatePointer(
         getRecycleBinInArray(smallNodeListMemory, omp_get_thread_num()),
-        smallNodeList as *mut ::core::ffi::c_void,
+        smallNodeList as *mut c_void,
     );
 }
 
 #[cfg(not(feature = "openmp"))]
-unsafe extern "C" fn destroySmallNodeListMemmory() {
+unsafe fn destroySmallNodeListMemmory() {
     if !smallNodeListMemory.is_null() {
         destroyRecycleBin(smallNodeListMemory);
         smallNodeListMemory = ::core::ptr::null_mut::<RecycleBin>();
@@ -919,7 +313,7 @@ unsafe extern "C" fn destroySmallNodeListMemmory() {
 }
 
 #[cfg(feature = "openmp")]
-unsafe extern "C" fn destroySmallNodeListMemmory() {
+unsafe fn destroySmallNodeListMemmory() {
     if !smallNodeListMemory.is_null() {
         destroyRecycleBinArray(smallNodeListMemory);
         smallNodeListMemory = ::core::ptr::null_mut::<RecycleBin>();
@@ -928,7 +322,7 @@ unsafe extern "C" fn destroySmallNodeListMemmory() {
 
 #[cfg(not(feature = "openmp"))]
 #[inline]
-unsafe extern "C" fn memorizeNode(mut node: *mut Node, mut nodePile: *mut *mut SmallNodeList) {
+unsafe fn memorizeNode(mut node: *mut Node, mut nodePile: *mut *mut SmallNodeList) {
     let mut list: *mut SmallNodeList = allocateSmallNodeList();
     (*list).node = node;
     (*list).next = *nodePile;
@@ -938,7 +332,7 @@ unsafe extern "C" fn memorizeNode(mut node: *mut Node, mut nodePile: *mut *mut S
 
 #[cfg(feature = "openmp")]
 #[inline]
-unsafe extern "C" fn memorizeNode(mut node: *mut Node, mut nodePile: *mut *mut SmallNodeList) {
+unsafe fn memorizeNode(mut node: *mut Node, mut nodePile: *mut *mut SmallNodeList) {
     let mut list: *mut SmallNodeList = allocateSmallNodeList();
     (*list).node = node;
     (*list).next = *nodePile;
@@ -947,19 +341,13 @@ unsafe extern "C" fn memorizeNode(mut node: *mut Node, mut nodePile: *mut *mut S
 
 #[cfg(not(feature = "openmp"))]
 #[inline]
-unsafe extern "C" fn isNodeMemorized(
-    mut node: *mut Node,
-    mut nodePile: *mut SmallNodeList,
-) -> boolean {
+unsafe fn isNodeMemorized(mut node: *mut Node, mut nodePile: *mut SmallNodeList) -> boolean {
     return getNodeStatus(node);
 }
 
 #[cfg(feature = "openmp")]
 #[inline]
-unsafe extern "C" fn isNodeMemorized(
-    mut node: *mut Node,
-    mut nodePile: *mut SmallNodeList,
-) -> boolean {
+unsafe fn isNodeMemorized(mut node: *mut Node, mut nodePile: *mut SmallNodeList) -> boolean {
     let mut list: *mut SmallNodeList = ::core::ptr::null_mut::<SmallNodeList>();
     list = nodePile;
     while !list.is_null() {
@@ -972,7 +360,7 @@ unsafe extern "C" fn isNodeMemorized(
 }
 
 #[cfg(not(feature = "openmp"))]
-unsafe extern "C" fn unMemorizeNodes(mut nodePile: *mut *mut SmallNodeList) {
+unsafe fn unMemorizeNodes(mut nodePile: *mut *mut SmallNodeList) {
     let mut list: *mut SmallNodeList = ::core::ptr::null_mut::<SmallNodeList>();
     while !(*nodePile).is_null() {
         list = *nodePile;
@@ -983,7 +371,7 @@ unsafe extern "C" fn unMemorizeNodes(mut nodePile: *mut *mut SmallNodeList) {
 }
 
 #[cfg(feature = "openmp")]
-unsafe extern "C" fn unMemorizeNodes(mut nodePile: *mut *mut SmallNodeList) {
+unsafe fn unMemorizeNodes(mut nodePile: *mut *mut SmallNodeList) {
     let mut list: *mut SmallNodeList = ::core::ptr::null_mut::<SmallNodeList>();
     while !(*nodePile).is_null() {
         list = *nodePile;
@@ -992,21 +380,27 @@ unsafe extern "C" fn unMemorizeNodes(mut nodePile: *mut *mut SmallNodeList) {
     }
 }
 
-unsafe extern "C" fn countMappings(mut preGraphFilename: *mut ::core::ffi::c_char) -> IDnum {
-    let mut file: *mut FILE = fopen(
+unsafe fn mappingsCorrupt(mut preGraphFilename: *mut c_char) -> ! {
+    exitErrorf!(
+        EXIT_FAILURE,
+        false_0 as boolean,
+        c"%s is corrupt or incomplete: invalid reference mappings".as_ptr(),
         preGraphFilename,
-        b"r\0" as *const u8 as *const ::core::ffi::c_char,
     );
-    let maxline: ::core::ffi::c_int = MAXLINE;
-    let mut line: [::core::ffi::c_char; 5000] = [0; 5000];
+}
+
+unsafe fn countMappings(mut preGraphFilename: *mut c_char) -> IDnum {
+    let mut file: *mut FILE = fopen(preGraphFilename, c"r".as_ptr());
+    let maxline: c_int = MAXLINE;
+    let mut line: [c_char; 5000] = [0; 5000];
     let mut count: IDnum = 0 as IDnum;
-    while !fgets(&raw mut line as *mut ::core::ffi::c_char, maxline, file).is_null() {
-        if line[0 as ::core::ffi::c_int as usize] as ::core::ffi::c_int == 'S' as i32 {
+    while !fgets(&raw mut line as *mut c_char, maxline, file).is_null() {
+        if line[0 as usize] as c_int == 'S' as i32 {
             break;
         }
     }
-    while !fgets(&raw mut line as *mut ::core::ffi::c_char, maxline, file).is_null() {
-        if line[0 as ::core::ffi::c_int as usize] as ::core::ffi::c_int != 'S' as i32 {
+    while !fgets(&raw mut line as *mut c_char, maxline, file).is_null() {
+        if line[0 as usize] as c_int != 'S' as i32 {
             count += 1;
         }
     }
@@ -1014,98 +408,121 @@ unsafe extern "C" fn countMappings(mut preGraphFilename: *mut ::core::ffi::c_cha
     return count;
 }
 
-unsafe extern "C" fn recordReferenceMappings(
-    mut preGraphFilename: *mut ::core::ffi::c_char,
+unsafe fn recordReferenceMappings(
+    mut preGraphFilename: *mut c_char,
     mut arrayLength: IDnum,
+    mut referenceCount: IDnum,
+    mut graph: *mut Graph,
 ) -> *mut ReferenceMapping {
     let mut mappings: *mut ReferenceMapping = callocOrExit3(
         arrayLength as size_t,
-        ::core::mem::size_of::<ReferenceMapping>() as size_t,
-        b"ReferenceMapping\0" as *const u8 as *const ::core::ffi::c_char,
+        size_of::<ReferenceMapping>() as size_t,
+        c"ReferenceMapping".as_ptr(),
     ) as *mut ReferenceMapping;
-    let mut file: *mut FILE = fopen(
-        preGraphFilename,
-        b"r\0" as *const u8 as *const ::core::ffi::c_char,
-    );
-    let maxline: ::core::ffi::c_int = MAXLINE;
-    let mut line: [::core::ffi::c_char; 5000] = [0; 5000];
+    let mut file: *mut FILE = fopen(preGraphFilename, c"r".as_ptr());
+    let maxline: c_int = MAXLINE;
+    let mut line: [c_char; 5000] = [0; 5000];
     let mut current: *mut ReferenceMapping = mappings;
-    let mut referenceID: IDnum = 0;
-    let mut long_var: ::core::ffi::c_long = 0;
-    let mut coord1: ::core::ffi::c_longlong = 0;
-    let mut coord2: ::core::ffi::c_longlong = 0;
-    let mut coord3: ::core::ffi::c_longlong = 0;
-    while !fgets(&raw mut line as *mut ::core::ffi::c_char, maxline, file).is_null() {
-        if line[0 as ::core::ffi::c_int as usize] as ::core::ffi::c_int == 'S' as i32 {
+    let mut referenceID: c_long = 0;
+    let mut long_var: c_long = 0;
+    let mut coord1: c_longlong = 0;
+    let mut coord2: c_longlong = 0;
+    let mut coord3: c_longlong = 0;
+    while !fgets(&raw mut line as *mut c_char, maxline, file).is_null() {
+        if line[0 as usize] as c_int == 'S' as i32 {
             break;
         }
     }
-    sscanf(
-        &raw mut line as *mut ::core::ffi::c_char,
-        b"SEQ\t%li\n\0" as *const u8 as *const ::core::ffi::c_char,
-        &raw mut long_var,
-    );
-    referenceID = long_var as IDnum;
-    while !fgets(&raw mut line as *mut ::core::ffi::c_char, maxline, file).is_null() {
-        if line[0 as ::core::ffi::c_int as usize] as ::core::ffi::c_int != 'S' as i32 {
-            sscanf(
-                &raw mut line as *mut ::core::ffi::c_char,
-                b"%li\t%lli\t%lli\t%lli\n\0" as *const u8 as *const ::core::ffi::c_char,
+    if sscanf!(
+        &raw mut line as *mut c_char,
+        c"SEQ\t%li\n".as_ptr(),
+        &raw mut referenceID,
+    ) != 1
+    {
+        mappingsCorrupt(preGraphFilename);
+    }
+    while !fgets(&raw mut line as *mut c_char, maxline, file).is_null() {
+        if line[0 as usize] as c_int != 'S' as i32 {
+            if sscanf!(
+                &raw mut line as *mut c_char,
+                c"%li\t%lli\t%lli\t%lli\n".as_ptr(),
                 &raw mut long_var,
                 &raw mut coord1,
                 &raw mut coord2,
                 &raw mut coord3,
-            );
-            (*current).referenceID = referenceID;
+            ) != 4
+                || referenceID < 1
+                || referenceID > referenceCount as c_long
+                || long_var == 0
+                || long_var > nodeCount(graph) as c_long
+                || long_var < -(nodeCount(graph) as c_long)
+            {
+                mappingsCorrupt(preGraphFilename);
+            }
+            let mut nodeLength: c_longlong =
+                getNodeLength(getNodeInGraph(graph, long_var as IDnum)) as c_longlong;
+            if coord1 < 0
+                || coord3 < 1
+                || coord3 > nodeLength
+                || coord1 > nodeLength - coord3
+                || coord2 < 0
+                || coord2 > IDnum::MAX as c_longlong - coord3
+            {
+                mappingsCorrupt(preGraphFilename);
+            }
+            (*current).referenceID = referenceID as IDnum;
             (*current).nodeID = long_var as IDnum;
             (*current).nodeStart = coord1 as IDnum;
             (*current).referenceStart = coord2 as IDnum;
             (*current).length = coord3 as IDnum;
             current = current.offset(1);
         } else {
-            sscanf(
-                &raw mut line as *mut ::core::ffi::c_char,
-                b"SEQ\t%li\n\0" as *const u8 as *const ::core::ffi::c_char,
-                &raw mut long_var,
-            );
-            referenceID = long_var as IDnum;
+            if sscanf!(
+                &raw mut line as *mut c_char,
+                c"SEQ\t%li\n".as_ptr(),
+                &raw mut referenceID,
+            ) != 1
+            {
+                mappingsCorrupt(preGraphFilename);
+            }
         }
     }
     fclose(file);
+    // There is a SEQ line for every reference, even without mappings
+    if referenceID != referenceCount as c_long {
+        mappingsCorrupt(preGraphFilename);
+    }
     return mappings;
 }
 
-unsafe extern "C" fn compareRefMaps(
-    mut ptrA: *const ::core::ffi::c_void,
-    mut ptrB: *const ::core::ffi::c_void,
-) -> ::core::ffi::c_int {
+unsafe extern "C" fn compareRefMaps(mut ptrA: *const c_void, mut ptrB: *const c_void) -> c_int {
     let mut A: *mut ReferenceMapping = ptrA as *mut ReferenceMapping;
     let mut B: *mut ReferenceMapping = ptrB as *mut ReferenceMapping;
     if (*A).referenceID > (*B).referenceID {
-        return 1 as ::core::ffi::c_int;
+        return 1;
     } else if (*A).referenceID < (*B).referenceID {
-        return -(1 as ::core::ffi::c_int);
+        return -(1);
     } else if (*A).referenceStart >= (*B).referenceStart + (*B).length {
-        return 1 as ::core::ffi::c_int;
+        return 1;
     } else if (*A).referenceStart + (*A).length <= (*B).referenceStart {
-        return -(1 as ::core::ffi::c_int);
+        return -(1);
     } else {
-        return 0 as ::core::ffi::c_int;
+        return 0;
     };
 }
 
-unsafe extern "C" fn computeReferenceMappings(
-    mut preGraphFilename: *mut ::core::ffi::c_char,
+unsafe fn computeReferenceMappings(
+    mut preGraphFilename: *mut c_char,
     mut reads: *mut ReadSet,
     mut referenceMappingLength: *mut Coordinate,
     mut referenceCount: *mut IDnum,
+    mut graph: *mut Graph,
 ) -> *mut ReferenceMapping {
     let mut index: IDnum = 0;
     let mut referenceMappings: *mut ReferenceMapping = ::core::ptr::null_mut::<ReferenceMapping>();
-    index = 0 as ::core::ffi::c_int as IDnum;
+    index = 0 as IDnum;
     while index < (*reads).readCount
-        && *(*reads).categories.offset(index as isize) as ::core::ffi::c_int
-            == 2 as ::core::ffi::c_int * CATEGORIES + 2 as ::core::ffi::c_int
+        && *(*reads).categories.offset(index as isize) as c_int == 2 * CATEGORIES + 2
     {
         *referenceCount += 1;
         index += 1;
@@ -1118,23 +535,21 @@ unsafe extern "C" fn computeReferenceMappings(
     if *referenceMappingLength == 0 as Coordinate {
         return ::core::ptr::null_mut::<ReferenceMapping>();
     }
-    referenceMappings = recordReferenceMappings(preGraphFilename, *referenceMappingLength as IDnum);
+    referenceMappings = recordReferenceMappings(
+        preGraphFilename,
+        *referenceMappingLength as IDnum,
+        *referenceCount,
+        graph,
+    );
     qsort(
-        referenceMappings as *mut ::core::ffi::c_void,
+        referenceMappings as *mut ReferenceMapping,
         *referenceMappingLength as size_t,
-        ::core::mem::size_of::<ReferenceMapping>() as size_t,
-        Some(
-            compareRefMaps
-                as unsafe extern "C" fn(
-                    *const ::core::ffi::c_void,
-                    *const ::core::ffi::c_void,
-                ) -> ::core::ffi::c_int,
-        ),
+        compareRefMaps,
     );
     return referenceMappings;
 }
 
-unsafe extern "C" fn findReferenceMapping(
+unsafe fn findReferenceMapping(
     mut seqID: IDnum,
     mut refCoord: Coordinate,
     mut referenceMappings: *mut ReferenceMapping,
@@ -1151,7 +566,10 @@ unsafe extern "C" fn findReferenceMapping(
         referenceID: 0,
         nodeID: 0,
     };
-    let mut comparison: ::core::ffi::c_int = 0;
+    let mut comparison: c_int = 0;
+    if referenceMappingCount == 0 as Coordinate {
+        return ::core::ptr::null_mut::<ReferenceMapping>();
+    }
     if seqID > 0 as IDnum {
         positive_seqID = seqID;
     } else {
@@ -1159,22 +577,20 @@ unsafe extern "C" fn findReferenceMapping(
     }
     refMap.referenceID = positive_seqID;
     refMap.referenceStart = refCoord as IDnum;
-    refMap.length = 1 as ::core::ffi::c_int as IDnum;
-    refMap.nodeStart = 0 as ::core::ffi::c_int as IDnum;
-    refMap.nodeID = 0 as ::core::ffi::c_int as IDnum;
+    refMap.length = 1 as IDnum;
+    refMap.nodeStart = 0 as IDnum;
+    refMap.nodeID = 0 as IDnum;
     if compareRefMaps(
-        referenceMappings.offset(leftIndex as isize) as *mut ReferenceMapping
-            as *const ::core::ffi::c_void,
-        &raw mut refMap as *const ::core::ffi::c_void,
-    ) == 0 as ::core::ffi::c_int
+        referenceMappings.offset(leftIndex as isize) as *mut ReferenceMapping as *const c_void,
+        &raw mut refMap as *const c_void,
+    ) == 0
     {
         return referenceMappings.offset(leftIndex as isize) as *mut ReferenceMapping;
     }
     if compareRefMaps(
-        referenceMappings.offset(rightIndex as isize) as *mut ReferenceMapping
-            as *const ::core::ffi::c_void,
-        &raw mut refMap as *const ::core::ffi::c_void,
-    ) == 0 as ::core::ffi::c_int
+        referenceMappings.offset(rightIndex as isize) as *mut ReferenceMapping as *const c_void,
+        &raw mut refMap as *const c_void,
+    ) == 0
     {
         return referenceMappings.offset(rightIndex as isize) as *mut ReferenceMapping;
     }
@@ -1182,16 +598,16 @@ unsafe extern "C" fn findReferenceMapping(
         middleIndex = (rightIndex + leftIndex) / 2 as Coordinate;
         comparison = compareRefMaps(
             referenceMappings.offset(middleIndex as isize) as *mut ReferenceMapping
-                as *const ::core::ffi::c_void,
-            &raw mut refMap as *const ::core::ffi::c_void,
+                as *const c_void,
+            &raw mut refMap as *const c_void,
         );
         if leftIndex >= rightIndex {
             return ::core::ptr::null_mut::<ReferenceMapping>();
-        } else if comparison == 0 as ::core::ffi::c_int {
+        } else if comparison == 0 {
             return referenceMappings.offset(middleIndex as isize) as *mut ReferenceMapping;
         } else if leftIndex == middleIndex {
             return ::core::ptr::null_mut::<ReferenceMapping>();
-        } else if comparison > 0 as ::core::ffi::c_int {
+        } else if comparison > 0 {
             rightIndex = middleIndex;
         } else {
             leftIndex = middleIndex;
@@ -1199,26 +615,23 @@ unsafe extern "C" fn findReferenceMapping(
     }
 }
 
-unsafe extern "C" fn compareNodeMasks(
-    mut ptrA: *const ::core::ffi::c_void,
-    mut ptrB: *const ::core::ffi::c_void,
-) -> ::core::ffi::c_int {
+unsafe extern "C" fn compareNodeMasks(mut ptrA: *const c_void, mut ptrB: *const c_void) -> c_int {
     let mut A: *mut NodeMask = ptrA as *mut NodeMask;
     let mut B: *mut NodeMask = ptrB as *mut NodeMask;
     if (*A).nodeID < (*B).nodeID {
-        return -(1 as ::core::ffi::c_int);
+        return -(1);
     } else if (*A).nodeID > (*B).nodeID {
-        return 1 as ::core::ffi::c_int;
+        return 1;
     } else if (*A).start < (*B).start {
-        return -(1 as ::core::ffi::c_int);
+        return -(1);
     } else if (*A).start > (*B).start {
-        return 1 as ::core::ffi::c_int;
+        return 1;
     } else {
-        return 0 as ::core::ffi::c_int;
+        return 0;
     };
 }
 
-unsafe extern "C" fn computeNodeMasks(
+unsafe fn computeNodeMasks(
     mut referenceMappings: *mut ReferenceMapping,
     mut arrayLength: Coordinate,
     mut graph: *mut Graph,
@@ -1232,8 +645,8 @@ unsafe extern "C" fn computeNodeMasks(
     }
     nodeMasks = callocOrExit3(
         arrayLength as size_t,
-        ::core::mem::size_of::<NodeMask>() as size_t,
-        b"NodeMask\0" as *const u8 as *const ::core::ffi::c_char,
+        size_of::<NodeMask>() as size_t,
+        c"NodeMask".as_ptr(),
     ) as *mut NodeMask;
     currentMask = nodeMasks;
     index = 0 as Coordinate;
@@ -1250,36 +663,26 @@ unsafe extern "C" fn computeNodeMasks(
         index += 1;
     }
     qsort(
-        nodeMasks as *mut ::core::ffi::c_void,
+        nodeMasks as *mut NodeMask,
         arrayLength as size_t,
-        ::core::mem::size_of::<NodeMask>() as size_t,
-        Some(
-            compareNodeMasks
-                as unsafe extern "C" fn(
-                    *const ::core::ffi::c_void,
-                    *const ::core::ffi::c_void,
-                ) -> ::core::ffi::c_int,
-        ),
+        compareNodeMasks,
     );
     return nodeMasks;
 }
 
-unsafe extern "C" fn referenceGraphKmers(
-    mut preGraphFilename: *mut ::core::ffi::c_char,
-    mut accelerationBits: ::core::ffi::c_short,
+unsafe fn referenceGraphKmers(
+    mut preGraphFilename: *mut c_char,
+    mut accelerationBits: c_short,
     mut graph: *mut Graph,
     mut double_strand: boolean,
     mut nodeMasks: *mut NodeMask,
     mut nodeMaskCount: Coordinate,
 ) -> *mut KmerOccurenceTable {
-    let mut file: *mut FILE = fopen(
-        preGraphFilename,
-        b"r\0" as *const u8 as *const ::core::ffi::c_char,
-    );
-    let maxline: ::core::ffi::c_int = MAXLINE;
-    let mut line: [::core::ffi::c_char; 5000] = [0; 5000];
-    let mut c: ::core::ffi::c_char = 0;
-    let mut wordLength: ::core::ffi::c_int = 0;
+    let mut file: *mut FILE = fopen(preGraphFilename, c"r".as_ptr());
+    let maxline: c_int = MAXLINE;
+    let mut line: [c_char; 5000] = [0; 5000];
+    let mut c: c_int = 0;
+    let mut wordLength: c_int = 0;
     let mut lineLength: Coordinate = 0;
     let mut kmerCount: Coordinate = 0;
     let mut word: Kmer = Kmer::ZERO;
@@ -1290,116 +693,128 @@ unsafe extern "C" fn referenceGraphKmers(
     let mut nucleotide: Nucleotide = 0;
     let mut nodeMask: *mut NodeMask = nodeMasks;
     let mut nodeMaskIndex: Coordinate = 0 as Coordinate;
+    let mut maskedUpTo: IDnum = 0 as IDnum;
     if file.is_null() {
-        exitErrorf(
+        exitErrorf!(
             EXIT_FAILURE,
             true_0 as boolean,
-            b"Could not open %s\0" as *const u8 as *const ::core::ffi::c_char,
+            c"Could not open %s".as_ptr(),
             preGraphFilename,
         );
     }
-    velvetLog(
-        b"Scanning pre-graph file %s for k-mers\n\0" as *const u8 as *const ::core::ffi::c_char,
+    velvetLog!(
+        c"Scanning pre-graph file %s for k-mers\n".as_ptr(),
         preGraphFilename,
     );
-    if fgets(&raw mut line as *mut ::core::ffi::c_char, maxline, file).is_null() {
-        exitErrorf(
+    if fgets(&raw mut line as *mut c_char, maxline, file).is_null() {
+        exitErrorf!(
             EXIT_FAILURE,
-            true_0 as boolean,
-            b"PreGraph file incomplete\0" as *const u8 as *const ::core::ffi::c_char,
+            false_0 as boolean,
+            c"PreGraph file incomplete".as_ptr(),
         );
     }
-    sscanf(
-        &raw mut line as *mut ::core::ffi::c_char,
-        b"%*i\t%*i\t%i\n\0" as *const u8 as *const ::core::ffi::c_char,
+    sscanf!(
+        &raw mut line as *mut c_char,
+        c"%*i\t%*i\t%i\n".as_ptr(),
         &raw mut wordLength,
     );
     kmerTable = newKmerOccurenceTable(accelerationBits, wordLength);
-    if fgets(&raw mut line as *mut ::core::ffi::c_char, maxline, file).is_null() {
-        exitErrorf(
+    if fgets(&raw mut line as *mut c_char, maxline, file).is_null() {
+        exitErrorf!(
             EXIT_FAILURE,
-            true_0 as boolean,
-            b"PreGraph file incomplete\0" as *const u8 as *const ::core::ffi::c_char,
+            false_0 as boolean,
+            c"PreGraph file incomplete".as_ptr(),
         );
     }
     kmerCount = 0 as Coordinate;
-    while line[0 as ::core::ffi::c_int as usize] as ::core::ffi::c_int == 'N' as i32 {
+    while line[0 as usize] as c_int == 'N' as i32 {
         lineLength = 0 as Coordinate;
         loop {
-            c = getc(file) as ::core::ffi::c_char;
-            if !(c as ::core::ffi::c_int != EOF && c as ::core::ffi::c_int != '\n' as i32) {
+            c = getc(file);
+            if !(c != EOF && c != '\n' as i32) {
                 break;
             }
             lineLength += 1;
         }
-        kmerCount = (kmerCount as ::core::ffi::c_long
-            + (lineLength - wordLength as Coordinate + 1 as Coordinate) as ::core::ffi::c_long)
+        kmerCount = (kmerCount as c_long
+            + (lineLength - wordLength as Coordinate + 1 as Coordinate) as c_long)
             as Coordinate;
-        if fgets(&raw mut line as *mut ::core::ffi::c_char, maxline, file).is_null() {
+        if fgets(&raw mut line as *mut c_char, maxline, file).is_null() {
             break;
         }
     }
-    velvetLog(
-        b"%li kmers found\n\0" as *const u8 as *const ::core::ffi::c_char,
-        kmerCount as ::core::ffi::c_long,
-    );
+    velvetLog!(c"%li kmers found\n".as_ptr(), kmerCount as c_long,);
+    // Two references can cover the same k-mers, which must be subtracted once
     nodeMaskIndex = 0 as Coordinate;
     while nodeMaskIndex < nodeMaskCount {
-        kmerCount = (kmerCount as ::core::ffi::c_long
-            - ((*nodeMasks.offset(nodeMaskIndex as isize)).finish
-                - (*nodeMasks.offset(nodeMaskIndex as isize)).start)
-                as ::core::ffi::c_long) as Coordinate;
+        nodeMask = nodeMasks.offset(nodeMaskIndex as isize);
+        if (*nodeMask).nodeID != nodeID {
+            nodeID = (*nodeMask).nodeID;
+            maskedUpTo = 0 as IDnum;
+        }
+        if (*nodeMask).finish > maskedUpTo {
+            kmerCount -= ((*nodeMask).finish - (*nodeMask).start.max(maskedUpTo)) as Coordinate;
+            maskedUpTo = (*nodeMask).finish;
+        }
         nodeMaskIndex += 1;
     }
+    nodeMask = nodeMasks;
+    nodeID = 0 as IDnum;
     nodeMaskIndex = 0 as Coordinate;
     fclose(file);
+    if kmerCount < 0 as Coordinate || kmerCount as i64 >= IDnum::MAX as i64 {
+        exitErrorf!(
+            EXIT_FAILURE,
+            false_0 as boolean,
+            c"%s holds %lli k-mers, which this build cannot index: recompile with the BIGASSEMBLY option (cf. manual)".as_ptr(),
+            preGraphFilename,
+            kmerCount as c_longlong,
+        );
+    }
     allocateKmerOccurences(kmerCount as IDnum, kmerTable);
-    file = fopen(
-        preGraphFilename,
-        b"r\0" as *const u8 as *const ::core::ffi::c_char,
-    );
+    file = fopen(preGraphFilename, c"r".as_ptr());
     if file.is_null() {
-        exitErrorf(
+        exitErrorf!(
             EXIT_FAILURE,
             true_0 as boolean,
-            b"Could not open %s\0" as *const u8 as *const ::core::ffi::c_char,
+            c"Could not open %s".as_ptr(),
             preGraphFilename,
         );
     }
-    if fgets(&raw mut line as *mut ::core::ffi::c_char, maxline, file).is_null() {
-        exitErrorf(
+    if fgets(&raw mut line as *mut c_char, maxline, file).is_null() {
+        exitErrorf!(
             EXIT_FAILURE,
-            true_0 as boolean,
-            b"PreGraph file incomplete\0" as *const u8 as *const ::core::ffi::c_char,
+            false_0 as boolean,
+            c"PreGraph file incomplete".as_ptr(),
         );
     }
-    if fgets(&raw mut line as *mut ::core::ffi::c_char, maxline, file).is_null() {
-        exitErrorf(
+    if fgets(&raw mut line as *mut c_char, maxline, file).is_null() {
+        exitErrorf!(
             EXIT_FAILURE,
-            true_0 as boolean,
-            b"PreGraph file incomplete\0" as *const u8 as *const ::core::ffi::c_char,
+            false_0 as boolean,
+            c"PreGraph file incomplete".as_ptr(),
         );
     }
-    while line[0 as ::core::ffi::c_int as usize] as ::core::ffi::c_int == 'N' as i32 {
+    while line[0 as usize] as c_int == 'N' as i32 {
         nodeID += 1;
         clearKmer(&raw mut word);
         clearKmer(&raw mut antiWord);
-        index = 0 as ::core::ffi::c_int as IDnum;
+        index = 0 as IDnum;
         while index < wordLength as IDnum - 1 as IDnum {
-            c = getc(file) as ::core::ffi::c_char;
-            if c as ::core::ffi::c_int == 'A' as i32 {
+            c = getc(file);
+            if c == 'A' as i32 {
                 nucleotide = ADENINE as Nucleotide;
-            } else if c as ::core::ffi::c_int == 'C' as i32 {
+            } else if c == 'C' as i32 {
                 nucleotide = CYTOSINE as Nucleotide;
-            } else if c as ::core::ffi::c_int == 'G' as i32 {
+            } else if c == 'G' as i32 {
                 nucleotide = GUANINE as Nucleotide;
-            } else if c as ::core::ffi::c_int == 'T' as i32 {
+            } else if c == 'T' as i32 {
                 nucleotide = THYMINE as Nucleotide;
-            } else if c as ::core::ffi::c_int == '\n' as i32 {
-                exitErrorf(
+            } else if c == '\n' as i32 || c == EOF {
+                exitErrorf!(
                     EXIT_FAILURE,
-                    true_0 as boolean,
-                    b"PreGraph file incomplete\0" as *const u8 as *const ::core::ffi::c_char,
+                    false_0 as boolean,
+                    c"PreGraph file incomplete".as_ptr(),
                 );
             } else {
                 nucleotide = ADENINE as Nucleotide;
@@ -1413,19 +828,19 @@ unsafe extern "C" fn referenceGraphKmers(
             }
             index += 1;
         }
-        index = 0 as ::core::ffi::c_int as IDnum;
+        index = 0 as IDnum;
         loop {
-            c = getc(file) as ::core::ffi::c_char;
-            if !(c as ::core::ffi::c_int != '\n' as i32 && c as ::core::ffi::c_int != EOF) {
+            c = getc(file);
+            if !(c != '\n' as i32 && c != EOF) {
                 break;
             }
-            if c as ::core::ffi::c_int == 'A' as i32 {
+            if c == 'A' as i32 {
                 nucleotide = ADENINE as Nucleotide;
-            } else if c as ::core::ffi::c_int == 'C' as i32 {
+            } else if c == 'C' as i32 {
                 nucleotide = CYTOSINE as Nucleotide;
-            } else if c as ::core::ffi::c_int == 'G' as i32 {
+            } else if c == 'G' as i32 {
                 nucleotide = GUANINE as Nucleotide;
-            } else if c as ::core::ffi::c_int == 'T' as i32 {
+            } else if c == 'T' as i32 {
                 nucleotide = THYMINE as Nucleotide;
             } else {
                 nucleotide = ADENINE as Nucleotide;
@@ -1437,16 +852,15 @@ unsafe extern "C" fn referenceGraphKmers(
                     crate::src::globals::reverse_symbol(nucleotide),
                 );
             }
-            if !nodeMask.is_null() {
-                if (*nodeMask).nodeID < nodeID
-                    || (*nodeMask).nodeID == nodeID && index >= (*nodeMask).finish
-                {
-                    nodeMaskIndex += 1;
-                    if nodeMaskIndex == nodeMaskCount {
-                        nodeMask = ::core::ptr::null_mut::<NodeMask>();
-                    } else {
-                        nodeMask = nodeMask.offset(1);
-                    }
+            while !nodeMask.is_null()
+                && ((*nodeMask).nodeID < nodeID
+                    || (*nodeMask).nodeID == nodeID && index >= (*nodeMask).finish)
+            {
+                nodeMaskIndex += 1;
+                if nodeMaskIndex == nodeMaskCount {
+                    nodeMask = ::core::ptr::null_mut::<NodeMask>();
+                } else {
+                    nodeMask = nodeMask.offset(1);
                 }
             }
             if !nodeMask.is_null() {
@@ -1458,9 +872,7 @@ unsafe extern "C" fn referenceGraphKmers(
                     continue;
                 }
             }
-            if double_strand == 0
-                || compareKmers(&raw mut word, &raw mut antiWord) <= 0 as ::core::ffi::c_int
-            {
+            if double_strand == 0 || compareKmers(&raw mut word, &raw mut antiWord) <= 0 {
                 recordKmerOccurence(&raw mut word, nodeID, index as Coordinate, kmerTable);
             } else {
                 recordKmerOccurence(
@@ -1474,7 +886,7 @@ unsafe extern "C" fn referenceGraphKmers(
             }
             index += 1;
         }
-        if fgets(&raw mut line as *mut ::core::ffi::c_char, maxline, file).is_null() {
+        if fgets(&raw mut line as *mut c_char, maxline, file).is_null() {
             break;
         }
     }
@@ -1484,7 +896,7 @@ unsafe extern "C" fn referenceGraphKmers(
 }
 
 #[cfg(not(feature = "openmp"))]
-unsafe extern "C" fn ghostThreadSequenceThroughGraph(
+unsafe fn ghostThreadSequenceThroughGraph(
     mut tString: *mut TightString,
     mut kmerTable: *mut KmerOccurenceTable,
     mut graph: *mut Graph,
@@ -1503,7 +915,7 @@ unsafe extern "C" fn ghostThreadSequenceThroughGraph(
     let mut antiWord: Kmer = Kmer::ZERO;
     let mut readNucleotideIndex: Coordinate = 0;
     let mut kmerOccurence: *mut KmerOccurence = ::core::ptr::null_mut::<KmerOccurence>();
-    let mut wordLength: ::core::ffi::c_int = getWordLength(graph);
+    let mut wordLength: c_int = getWordLength(graph);
     let mut nucleotide: Nucleotide = 0;
     let mut refID: IDnum = 0;
     let mut refCoord: Coordinate = 0;
@@ -1516,35 +928,30 @@ unsafe extern "C" fn ghostThreadSequenceThroughGraph(
     let mut annotation: *mut Annotation = annotations;
     let mut node: *mut Node = ::core::ptr::null_mut::<Node>();
     let mut previousNode: *mut Node = ::core::ptr::null_mut::<Node>();
-    if readTracking == 0
-        && category as ::core::ffi::c_int % 2 as ::core::ffi::c_int == 0 as ::core::ffi::c_int
-        || category as ::core::ffi::c_int / 2 as ::core::ffi::c_int >= CATEGORIES
-    {
+    if readTracking == 0 && category as c_int % 2 == 0 || category as c_int / 2 >= CATEGORIES {
         return;
     }
     if getLength(tString) < wordLength as IDnum {
         return;
     }
     if getLength(tString) > USHRT_MAX as IDnum {
-        velvetLog(
-            b"Short read of length %lli, longer than limit %i\n\0" as *const u8
-                as *const ::core::ffi::c_char,
-            getLength(tString) as ::core::ffi::c_longlong,
+        velvetLog!(
+            c"Short read of length %lli, longer than limit %i\n".as_ptr(),
+            getLength(tString) as c_longlong,
             SHRT_MAX,
         );
-        velvetLog(
-            b"You should better declare this sequence as long, because it genuinely is!\n\0"
-                as *const u8 as *const ::core::ffi::c_char,
+        velvetLog!(
+            c"You should better declare this sequence as long, because it genuinely is!\n".as_ptr(),
         );
-        exit(1 as ::core::ffi::c_int);
+        crate::platform::exit(1);
     }
     clearKmer(&raw mut word);
     clearKmer(&raw mut antiWord);
     readNucleotideIndex = 0 as Coordinate;
-    while readNucleotideIndex < (wordLength - 1 as ::core::ffi::c_int) as Coordinate {
+    while readNucleotideIndex < (wordLength - 1) as Coordinate {
         nucleotide = getNucleotide(readNucleotideIndex, tString);
         pushNucleotide(&raw mut word, nucleotide);
-        if double_strand as ::core::ffi::c_int != 0 || second_in_pair as ::core::ffi::c_int != 0 {
+        if double_strand as c_int != 0 || second_in_pair as c_int != 0 {
             reversePushNucleotide(
                 &raw mut antiWord,
                 crate::src::globals::reverse_symbol(nucleotide),
@@ -1557,7 +964,7 @@ unsafe extern "C" fn ghostThreadSequenceThroughGraph(
         readNucleotideIndex = readNucleotideIndex + 1;
         nucleotide = getNucleotide(fresh6, tString);
         pushNucleotide(&raw mut word, nucleotide);
-        if double_strand as ::core::ffi::c_int != 0 || second_in_pair as ::core::ffi::c_int != 0 {
+        if double_strand as c_int != 0 || second_in_pair as c_int != 0 {
             reversePushNucleotide(
                 &raw mut antiWord,
                 crate::src::globals::reverse_symbol(nucleotide),
@@ -1596,7 +1003,7 @@ unsafe extern "C" fn ghostThreadSequenceThroughGraph(
         } else {
             reversed = false_0 as boolean;
             if double_strand != 0 {
-                if compareKmers(&raw mut word, &raw mut antiWord) <= 0 as ::core::ffi::c_int {
+                if compareKmers(&raw mut word, &raw mut antiWord) <= 0 {
                     kmerOccurence = findKmerInKmerOccurenceTable(&raw mut word, kmerTable);
                 } else {
                     kmerOccurence = findKmerInKmerOccurenceTable(&raw mut antiWord, kmerTable);
@@ -1636,7 +1043,7 @@ unsafe extern "C" fn ghostThreadSequenceThroughGraph(
 }
 
 #[cfg(feature = "openmp")]
-unsafe extern "C" fn ghostThreadSequenceThroughGraph(
+unsafe fn ghostThreadSequenceThroughGraph(
     mut tString: *mut TightString,
     mut kmerTable: *mut KmerOccurenceTable,
     mut graph: *mut Graph,
@@ -1655,7 +1062,7 @@ unsafe extern "C" fn ghostThreadSequenceThroughGraph(
     let mut antiWord: Kmer = Kmer::ZERO;
     let mut readNucleotideIndex: Coordinate = 0;
     let mut kmerOccurence: *mut KmerOccurence = ::core::ptr::null_mut::<KmerOccurence>();
-    let mut wordLength: ::core::ffi::c_int = getWordLength(graph);
+    let mut wordLength: c_int = getWordLength(graph);
     let mut nucleotide: Nucleotide = 0;
     let mut refID: IDnum = 0;
     let mut refCoord: Coordinate = 0;
@@ -1668,35 +1075,30 @@ unsafe extern "C" fn ghostThreadSequenceThroughGraph(
     let mut annotation: *mut Annotation = annotations;
     let mut node: *mut Node = ::core::ptr::null_mut::<Node>();
     let mut previousNode: *mut Node = ::core::ptr::null_mut::<Node>();
-    if readTracking == 0
-        && category as ::core::ffi::c_int % 2 as ::core::ffi::c_int == 0 as ::core::ffi::c_int
-        || category as ::core::ffi::c_int / 2 as ::core::ffi::c_int >= CATEGORIES
-    {
+    if readTracking == 0 && category as c_int % 2 == 0 || category as c_int / 2 >= CATEGORIES {
         return;
     }
     if getLength(tString) < wordLength as IDnum {
         return;
     }
     if getLength(tString) > USHRT_MAX as IDnum {
-        velvetLog(
-            b"Short read of length %lli, longer than limit %i\n\0" as *const u8
-                as *const ::core::ffi::c_char,
-            getLength(tString) as ::core::ffi::c_longlong,
+        velvetLog!(
+            c"Short read of length %lli, longer than limit %i\n".as_ptr(),
+            getLength(tString) as c_longlong,
             SHRT_MAX,
         );
-        velvetLog(
-            b"You should better declare this sequence as long, because it genuinely is!\n\0"
-                as *const u8 as *const ::core::ffi::c_char,
+        velvetLog!(
+            c"You should better declare this sequence as long, because it genuinely is!\n".as_ptr(),
         );
-        exit(1 as ::core::ffi::c_int);
+        crate::platform::exit(1);
     }
     clearKmer(&raw mut word);
     clearKmer(&raw mut antiWord);
     readNucleotideIndex = 0 as Coordinate;
-    while readNucleotideIndex < (wordLength - 1 as ::core::ffi::c_int) as Coordinate {
+    while readNucleotideIndex < (wordLength - 1) as Coordinate {
         nucleotide = getNucleotide(readNucleotideIndex, tString);
         pushNucleotide(&raw mut word, nucleotide);
-        if double_strand as ::core::ffi::c_int != 0 || second_in_pair as ::core::ffi::c_int != 0 {
+        if double_strand as c_int != 0 || second_in_pair as c_int != 0 {
             reversePushNucleotide(
                 &raw mut antiWord,
                 crate::src::globals::reverse_symbol(nucleotide),
@@ -1709,7 +1111,7 @@ unsafe extern "C" fn ghostThreadSequenceThroughGraph(
         readNucleotideIndex = readNucleotideIndex + 1;
         nucleotide = getNucleotide(fresh6, tString);
         pushNucleotide(&raw mut word, nucleotide);
-        if double_strand as ::core::ffi::c_int != 0 || second_in_pair as ::core::ffi::c_int != 0 {
+        if double_strand as c_int != 0 || second_in_pair as c_int != 0 {
             reversePushNucleotide(
                 &raw mut antiWord,
                 crate::src::globals::reverse_symbol(nucleotide),
@@ -1748,7 +1150,7 @@ unsafe extern "C" fn ghostThreadSequenceThroughGraph(
         } else {
             reversed = false_0 as boolean;
             if double_strand != 0 {
-                if compareKmers(&raw mut word, &raw mut antiWord) <= 0 as ::core::ffi::c_int {
+                if compareKmers(&raw mut word, &raw mut antiWord) <= 0 {
                     kmerOccurence = findKmerInKmerOccurenceTable(&raw mut word, kmerTable);
                 } else {
                     kmerOccurence = findKmerInKmerOccurenceTable(&raw mut antiWord, kmerTable);
@@ -1790,7 +1192,7 @@ unsafe extern "C" fn ghostThreadSequenceThroughGraph(
 }
 
 #[cfg(not(feature = "openmp"))]
-unsafe extern "C" fn threadSequenceThroughGraph(
+unsafe fn threadSequenceThroughGraph(
     mut tString: *mut TightString,
     mut kmerTable: *mut KmerOccurenceTable,
     mut graph: *mut Graph,
@@ -1810,7 +1212,7 @@ unsafe extern "C" fn threadSequenceThroughGraph(
     let mut readNucleotideIndex: Coordinate = 0;
     let mut kmerIndex: Coordinate = 0;
     let mut kmerOccurence: *mut KmerOccurence = ::core::ptr::null_mut::<KmerOccurence>();
-    let mut wordLength: ::core::ffi::c_int = getWordLength(graph);
+    let mut wordLength: c_int = getWordLength(graph);
     let mut marker: PassageMarkerI = NULL_IDX as PassageMarkerI;
     let mut previousMarker: PassageMarkerI = NULL_IDX as PassageMarkerI;
     let mut node: *mut Node = ::core::ptr::null_mut::<Node>();
@@ -1834,10 +1236,10 @@ unsafe extern "C" fn threadSequenceThroughGraph(
     clearKmer(&raw mut word);
     clearKmer(&raw mut antiWord);
     readNucleotideIndex = 0 as Coordinate;
-    while readNucleotideIndex < (wordLength - 1 as ::core::ffi::c_int) as Coordinate {
+    while readNucleotideIndex < (wordLength - 1) as Coordinate {
         nucleotide = getNucleotide(readNucleotideIndex, tString);
         pushNucleotide(&raw mut word, nucleotide);
-        if double_strand as ::core::ffi::c_int != 0 || second_in_pair as ::core::ffi::c_int != 0 {
+        if double_strand as c_int != 0 || second_in_pair as c_int != 0 {
             reversePushNucleotide(
                 &raw mut antiWord,
                 crate::src::globals::reverse_symbol(nucleotide),
@@ -1850,7 +1252,7 @@ unsafe extern "C" fn threadSequenceThroughGraph(
         readNucleotideIndex = readNucleotideIndex + 1;
         nucleotide = getNucleotide(fresh7, tString);
         pushNucleotide(&raw mut word, nucleotide);
-        if double_strand as ::core::ffi::c_int != 0 || second_in_pair as ::core::ffi::c_int != 0 {
+        if double_strand as c_int != 0 || second_in_pair as c_int != 0 {
             reversePushNucleotide(
                 &raw mut antiWord,
                 crate::src::globals::reverse_symbol(nucleotide),
@@ -1861,7 +1263,7 @@ unsafe extern "C" fn threadSequenceThroughGraph(
             annotCount += 1;
             annotIndex = 0 as Coordinate;
         }
-        if category as ::core::ffi::c_int == REFERENCE {
+        if category as c_int == REFERENCE {
             if !referenceMappings.is_null() {
                 refMap =
                     findReferenceMapping(seqID, index, referenceMappings, referenceMappingCount);
@@ -1929,7 +1331,7 @@ unsafe extern "C" fn threadSequenceThroughGraph(
         } else {
             reversed = false_0 as boolean;
             if double_strand != 0 {
-                if compareKmers(&raw mut word, &raw mut antiWord) <= 0 as ::core::ffi::c_int {
+                if compareKmers(&raw mut word, &raw mut antiWord) <= 0 {
                     kmerOccurence = findKmerInKmerOccurenceTable(&raw mut word, kmerTable);
                 } else {
                     kmerOccurence = findKmerInKmerOccurenceTable(&raw mut antiWord, kmerTable);
@@ -1966,7 +1368,7 @@ unsafe extern "C" fn threadSequenceThroughGraph(
         if !node.is_null() {
             kmerIndex = readNucleotideIndex - wordLength as Coordinate;
             if previousNode == node && previousCoord == coord - 1 as Coordinate {
-                if category as ::core::ffi::c_int / 2 as ::core::ffi::c_int >= CATEGORIES {
+                if category as c_int / 2 >= CATEGORIES {
                     setPassageMarkerFinish(marker, kmerIndex + 1 as Coordinate);
                     setFinishOffset(marker, getNodeLength(node) - coord - 1 as Coordinate);
                 } else {
@@ -1976,18 +1378,18 @@ unsafe extern "C" fn threadSequenceThroughGraph(
                     {
                         incrementVirtualCoverage(
                             node,
-                            (category as ::core::ffi::c_int / 2 as ::core::ffi::c_int) as Category,
+                            (category as c_int / 2) as Category,
                             1 as Coordinate,
                         );
                         incrementOriginalVirtualCoverage(
                             node,
-                            (category as ::core::ffi::c_int / 2 as ::core::ffi::c_int) as Category,
+                            (category as c_int / 2) as Category,
                             1 as Coordinate,
                         );
                     }
                 }
             } else {
-                if category as ::core::ffi::c_int / 2 as ::core::ffi::c_int >= CATEGORIES {
+                if category as c_int / 2 >= CATEGORIES {
                     marker = newPassageMarker(
                         seqID,
                         kmerIndex,
@@ -2004,7 +1406,7 @@ unsafe extern "C" fn threadSequenceThroughGraph(
                             addReadStart(node, seqID, coord, graph, kmerIndex);
                             memorizeNode(node, &raw mut nodePile);
                         } else {
-                            blurLastShortReadMarker(node, graph);
+                            blurLastShortReadMarker(node, seqID, graph);
                         }
                     }
                     #[cfg(feature = "single-coverage")]
@@ -2013,17 +1415,17 @@ unsafe extern "C" fn threadSequenceThroughGraph(
                     {
                         incrementVirtualCoverage(
                             node,
-                            (category as ::core::ffi::c_int / 2 as ::core::ffi::c_int) as Category,
+                            (category as c_int / 2) as Category,
                             1 as Coordinate,
                         );
                         incrementOriginalVirtualCoverage(
                             node,
-                            (category as ::core::ffi::c_int / 2 as ::core::ffi::c_int) as Category,
+                            (category as c_int / 2) as Category,
                             1 as Coordinate,
                         );
                     }
                 }
-                if category as ::core::ffi::c_int != REFERENCE {
+                if category as c_int != REFERENCE {
                     createArc(previousNode, node, graph);
                 }
             }
@@ -2032,15 +1434,13 @@ unsafe extern "C" fn threadSequenceThroughGraph(
         }
         index += 1;
     }
-    if readTracking as ::core::ffi::c_int != 0
-        && (category as ::core::ffi::c_int / 2 as ::core::ffi::c_int) < CATEGORIES
-    {
+    if readTracking as c_int != 0 && (category as c_int / 2) < CATEGORIES {
         unMemorizeNodes(&raw mut nodePile);
     }
 }
 
 #[cfg(feature = "openmp")]
-unsafe extern "C" fn threadSequenceThroughGraph(
+unsafe fn threadSequenceThroughGraph(
     mut tString: *mut TightString,
     mut kmerTable: *mut KmerOccurenceTable,
     mut graph: *mut Graph,
@@ -2060,7 +1460,7 @@ unsafe extern "C" fn threadSequenceThroughGraph(
     let mut readNucleotideIndex: Coordinate = 0;
     let mut kmerIndex: Coordinate = 0;
     let mut kmerOccurence: *mut KmerOccurence = ::core::ptr::null_mut::<KmerOccurence>();
-    let mut wordLength: ::core::ffi::c_int = getWordLength(graph);
+    let mut wordLength: c_int = getWordLength(graph);
     let mut marker: PassageMarkerI = NULL_IDX as PassageMarkerI;
     let mut previousMarker: PassageMarkerI = NULL_IDX as PassageMarkerI;
     let mut node: *mut Node = ::core::ptr::null_mut::<Node>();
@@ -2084,10 +1484,10 @@ unsafe extern "C" fn threadSequenceThroughGraph(
     clearKmer(&raw mut word);
     clearKmer(&raw mut antiWord);
     readNucleotideIndex = 0 as Coordinate;
-    while readNucleotideIndex < (wordLength - 1 as ::core::ffi::c_int) as Coordinate {
+    while readNucleotideIndex < (wordLength - 1) as Coordinate {
         nucleotide = getNucleotide(readNucleotideIndex, tString);
         pushNucleotide(&raw mut word, nucleotide);
-        if double_strand as ::core::ffi::c_int != 0 || second_in_pair as ::core::ffi::c_int != 0 {
+        if double_strand as c_int != 0 || second_in_pair as c_int != 0 {
             reversePushNucleotide(
                 &raw mut antiWord,
                 crate::src::globals::reverse_symbol(nucleotide),
@@ -2100,7 +1500,7 @@ unsafe extern "C" fn threadSequenceThroughGraph(
         readNucleotideIndex = readNucleotideIndex + 1;
         nucleotide = getNucleotide(fresh7, tString);
         pushNucleotide(&raw mut word, nucleotide);
-        if double_strand as ::core::ffi::c_int != 0 || second_in_pair as ::core::ffi::c_int != 0 {
+        if double_strand as c_int != 0 || second_in_pair as c_int != 0 {
             reversePushNucleotide(
                 &raw mut antiWord,
                 crate::src::globals::reverse_symbol(nucleotide),
@@ -2111,7 +1511,7 @@ unsafe extern "C" fn threadSequenceThroughGraph(
             annotCount += 1;
             annotIndex = 0 as Coordinate;
         }
-        if category as ::core::ffi::c_int == REFERENCE {
+        if category as c_int == REFERENCE {
             if !referenceMappings.is_null() {
                 refMap =
                     findReferenceMapping(seqID, index, referenceMappings, referenceMappingCount);
@@ -2179,7 +1579,7 @@ unsafe extern "C" fn threadSequenceThroughGraph(
         } else {
             reversed = false_0 as boolean;
             if double_strand != 0 {
-                if compareKmers(&raw mut word, &raw mut antiWord) <= 0 as ::core::ffi::c_int {
+                if compareKmers(&raw mut word, &raw mut antiWord) <= 0 {
                     kmerOccurence = findKmerInKmerOccurenceTable(&raw mut word, kmerTable);
                 } else {
                     kmerOccurence = findKmerInKmerOccurenceTable(&raw mut antiWord, kmerTable);
@@ -2217,7 +1617,7 @@ unsafe extern "C" fn threadSequenceThroughGraph(
             lockNode(node);
             kmerIndex = readNucleotideIndex - wordLength as Coordinate;
             if previousNode == node && previousCoord == coord - 1 as Coordinate {
-                if category as ::core::ffi::c_int / 2 as ::core::ffi::c_int >= CATEGORIES {
+                if category as c_int / 2 >= CATEGORIES {
                     setPassageMarkerFinish(marker, kmerIndex + 1 as Coordinate);
                     setFinishOffset(marker, getNodeLength(node) - coord - 1 as Coordinate);
                 } else {
@@ -2227,19 +1627,19 @@ unsafe extern "C" fn threadSequenceThroughGraph(
                     {
                         incrementVirtualCoverage(
                             node,
-                            (category as ::core::ffi::c_int / 2 as ::core::ffi::c_int) as Category,
+                            (category as c_int / 2) as Category,
                             1 as Coordinate,
                         );
                         incrementOriginalVirtualCoverage(
                             node,
-                            (category as ::core::ffi::c_int / 2 as ::core::ffi::c_int) as Category,
+                            (category as c_int / 2) as Category,
                             1 as Coordinate,
                         );
                     }
                 }
                 unLockNode(node);
             } else {
-                if category as ::core::ffi::c_int / 2 as ::core::ffi::c_int >= CATEGORIES {
+                if category as c_int / 2 >= CATEGORIES {
                     marker = newPassageMarker(
                         seqID,
                         kmerIndex,
@@ -2256,7 +1656,7 @@ unsafe extern "C" fn threadSequenceThroughGraph(
                             addReadStart(node, seqID, coord, graph, kmerIndex);
                             memorizeNode(node, &raw mut nodePile);
                         } else {
-                            blurLastShortReadMarker(node, graph);
+                            blurLastShortReadMarker(node, seqID, graph);
                         }
                     }
                     #[cfg(feature = "single-coverage")]
@@ -2265,18 +1665,18 @@ unsafe extern "C" fn threadSequenceThroughGraph(
                     {
                         incrementVirtualCoverage(
                             node,
-                            (category as ::core::ffi::c_int / 2 as ::core::ffi::c_int) as Category,
+                            (category as c_int / 2) as Category,
                             1 as Coordinate,
                         );
                         incrementOriginalVirtualCoverage(
                             node,
-                            (category as ::core::ffi::c_int / 2 as ::core::ffi::c_int) as Category,
+                            (category as c_int / 2) as Category,
                             1 as Coordinate,
                         );
                     }
                 }
                 lockTwoNodes(node, previousNode);
-                if category as ::core::ffi::c_int != REFERENCE {
+                if category as c_int != REFERENCE {
                     createArc(previousNode, node, graph);
                 }
                 unLockTwoNodes(node, previousNode);
@@ -2286,15 +1686,58 @@ unsafe extern "C" fn threadSequenceThroughGraph(
         }
         index += 1;
     }
-    if readTracking as ::core::ffi::c_int != 0
-        && (category as ::core::ffi::c_int / 2 as ::core::ffi::c_int) < CATEGORIES
-    {
+    if readTracking as c_int != 0 && (category as c_int / 2) < CATEGORIES {
         unMemorizeNodes(&raw mut nodePile);
     }
 }
 
+/// Threads add markers to nodes in any order, and later steps depend on it.
+/// Restores the order a single thread leaves behind: last read first.
+#[cfg(feature = "openmp")]
+unsafe fn orderPassageMarkers(mut graph: *mut Graph) {
+    use crate::src::graph::{getMarker, setMarker};
+    use crate::src::passageMarker::{
+        getAbsolutePassMarkerSeqID, getNextInNode, getPassageMarkerSequenceID,
+        getPassageMarkerStart, getTwinMarker, setNextInNode, setTopOfTheNode,
+    };
+    crate::omp::for_each(1 as IDnum, i64::from(nodeCount(graph)), 1, 0, |nodeID| {
+        let node = getNodeInGraph(graph, nodeID);
+        if node.is_null() || getNextInNode(getMarker(node)) == NULL_IDX as PassageMarkerI {
+            return;
+        }
+        let mut markers = Vec::new();
+        let mut marker = getMarker(node);
+        while marker != NULL_IDX as PassageMarkerI {
+            let forward = if getPassageMarkerSequenceID(marker) > 0 as IDnum {
+                marker
+            } else {
+                getTwinMarker(marker)
+            };
+            markers.push((
+                std::cmp::Reverse((
+                    getAbsolutePassMarkerSeqID(marker),
+                    getPassageMarkerStart(forward),
+                )),
+                marker,
+            ));
+            marker = getNextInNode(marker);
+        }
+        if markers.is_sorted() {
+            return;
+        }
+        markers.sort_unstable();
+        setMarker(node, markers[0].1);
+        setTopOfTheNode(markers[0].1);
+        setTopOfTheNode(getTwinMarker(markers[0].1));
+        for pair in markers.windows(2) {
+            setNextInNode(pair[0].1, pair[1].1);
+        }
+        setNextInNode(markers[markers.len() - 1].1, NULL_IDX as PassageMarkerI);
+    });
+}
+
 #[cfg(not(feature = "openmp"))]
-unsafe extern "C" fn fillUpGraph(
+unsafe fn fillUpGraph(
     mut reads: *mut ReadSet,
     mut kmerTable: *mut KmerOccurenceTable,
     mut graph: *mut Graph,
@@ -2303,7 +1746,7 @@ unsafe extern "C" fn fillUpGraph(
     mut referenceMappings: *mut ReferenceMapping,
     mut referenceMappingCount: Coordinate,
     mut refCount: IDnum,
-    mut roadmapFilename: *mut ::core::ffi::c_char,
+    mut roadmapFilename: *mut c_char,
 ) {
     let mut readIndex: IDnum = 0;
     let mut roadmap: *mut RoadMapArray = ::core::ptr::null_mut::<RoadMapArray>();
@@ -2322,12 +1765,20 @@ unsafe extern "C" fn fillUpGraph(
     };
     if !referenceMappings.is_null() {
         roadmap = importRoadMapArray(roadmapFilename);
+        if (*roadmap).length != (*reads).readCount {
+            exitErrorf!(
+                EXIT_FAILURE,
+                false_0 as boolean,
+                c"%s does not hold one roadmap for each read".as_ptr(),
+                roadmapFilename,
+            );
+        }
         annotationOffset = callocOrExit3(
             (*reads).readCount as size_t,
-            ::core::mem::size_of::<Coordinate>() as size_t,
-            b"Coordinate\0" as *const u8 as *const ::core::ffi::c_char,
+            size_of::<Coordinate>() as size_t,
+            c"Coordinate".as_ptr(),
         ) as *mut Coordinate;
-        readIndex = 1 as ::core::ffi::c_int as IDnum;
+        readIndex = 1 as IDnum;
         while readIndex < (*reads).readCount {
             *annotationOffset.offset(readIndex as isize) = *annotationOffset
                 .offset((readIndex - 1 as IDnum) as isize)
@@ -2348,19 +1799,16 @@ unsafe extern "C" fn fillUpGraph(
         let mut category: Category = 0;
         let mut second_in_pair: boolean = 0;
         if readIndex % 1000000 as IDnum == 0 as IDnum {
-            velvetLog(
-                b"Ghost Threading through reads %ld / %ld\n\0" as *const u8
-                    as *const ::core::ffi::c_char,
-                readIndex as ::core::ffi::c_long,
-                (*reads).readCount as ::core::ffi::c_long,
+            velvetLog!(
+                c"Ghost Threading through reads %ld / %ld\n".as_ptr(),
+                readIndex as c_long,
+                (*reads).readCount as c_long,
             );
         }
         category = *(*reads).categories.offset(readIndex as isize);
-        second_in_pair = (*(*reads).categories.offset(readIndex as isize) as ::core::ffi::c_int
-            & 1 as ::core::ffi::c_int
-            != 0
-            && isSecondInPair(reads, readIndex) as ::core::ffi::c_int != 0)
-            as ::core::ffi::c_int as boolean;
+        second_in_pair = (*(*reads).categories.offset(readIndex as isize) as c_int & 1 != 0
+            && isSecondInPair(reads, readIndex) as c_int != 0) as c_int
+            as boolean;
         if !referenceMappings.is_null() {
             annotationCount = getAnnotationCount(getRoadMapInArray(roadmap, readIndex));
             annotations = getAnnotationInArray(
@@ -2389,35 +1837,33 @@ unsafe extern "C" fn fillUpGraph(
     gettimeofday(&raw mut end, NULL_0);
     diff.tv_sec = end.tv_sec - start.tv_sec;
     diff.tv_usec = end.tv_usec - start.tv_usec;
-    if diff.tv_usec < 0 as ::core::ffi::c_long {
+    if diff.tv_usec < 0 as c_long {
         diff.tv_sec -= 1;
-        diff.tv_usec += 1000000 as ::core::ffi::c_long;
+        diff.tv_usec += 1000000 as c_long;
     }
-    velvetLog(
-        b" === Ghost-Threaded in %ld.%06ld s\n\0" as *const u8 as *const ::core::ffi::c_char,
+    velvetLog!(
+        c" === Ghost-Threaded in %ld.%06ld s\n".as_ptr(),
         diff.tv_sec,
         diff.tv_usec,
     );
     gettimeofday(&raw mut start, NULL_0);
-    readIndex = 0 as ::core::ffi::c_int as IDnum;
+    readIndex = 0 as IDnum;
     while readIndex < (*reads).readCount {
         let mut annotations_0: *mut Annotation = ::core::ptr::null_mut::<Annotation>();
         let mut annotationCount_0: IDnum = 0 as IDnum;
         let mut category_0: Category = 0;
         let mut second_in_pair_0: boolean = 0;
         if readIndex % 1000000 as IDnum == 0 as IDnum {
-            velvetLog(
-                b"Threading through reads %li / %li\n\0" as *const u8 as *const ::core::ffi::c_char,
-                readIndex as ::core::ffi::c_long,
-                (*reads).readCount as ::core::ffi::c_long,
+            velvetLog!(
+                c"Threading through reads %li / %li\n".as_ptr(),
+                readIndex as c_long,
+                (*reads).readCount as c_long,
             );
         }
         category_0 = *(*reads).categories.offset(readIndex as isize);
-        second_in_pair_0 = (*(*reads).categories.offset(readIndex as isize) as ::core::ffi::c_int
-            % 2 as ::core::ffi::c_int
-            != 0
-            && isSecondInPair(reads, readIndex) as ::core::ffi::c_int != 0)
-            as ::core::ffi::c_int as boolean;
+        second_in_pair_0 = (*(*reads).categories.offset(readIndex as isize) as c_int % 2 != 0
+            && isSecondInPair(reads, readIndex) as c_int != 0) as c_int
+            as boolean;
         if !referenceMappings.is_null() {
             annotationCount_0 = getAnnotationCount(getRoadMapInArray(roadmap, readIndex));
             annotations_0 = getAnnotationInArray(
@@ -2445,18 +1891,18 @@ unsafe extern "C" fn fillUpGraph(
     gettimeofday(&raw mut end, NULL_0);
     diff.tv_sec = end.tv_sec - start.tv_sec;
     diff.tv_usec = end.tv_usec - start.tv_usec;
-    if diff.tv_usec < 0 as ::core::ffi::c_long {
+    if diff.tv_usec < 0 as c_long {
         diff.tv_sec -= 1;
-        diff.tv_usec += 1000000 as ::core::ffi::c_long;
+        diff.tv_usec += 1000000 as c_long;
     }
-    velvetLog(
-        b" === Threaded in %ld.%06ld s\n\0" as *const u8 as *const ::core::ffi::c_char,
+    velvetLog!(
+        c" === Threaded in %ld.%06ld s\n".as_ptr(),
         diff.tv_sec,
         diff.tv_usec,
     );
     if !referenceMappings.is_null() {
         destroyRoadMapArray(roadmap);
-        free(annotationOffset as *mut ::core::ffi::c_void);
+        free(annotationOffset as *mut c_void);
     }
     orderNodeReadStartArrays(graph);
     destroySmallNodeListMemmory();
@@ -2464,7 +1910,7 @@ unsafe extern "C" fn fillUpGraph(
 }
 
 #[cfg(feature = "openmp")]
-unsafe extern "C" fn fillUpGraph(
+unsafe fn fillUpGraph(
     mut reads: *mut ReadSet,
     mut kmerTable: *mut KmerOccurenceTable,
     mut graph: *mut Graph,
@@ -2473,7 +1919,7 @@ unsafe extern "C" fn fillUpGraph(
     mut referenceMappings: *mut ReferenceMapping,
     mut referenceMappingCount: Coordinate,
     mut refCount: IDnum,
-    mut roadmapFilename: *mut ::core::ffi::c_char,
+    mut roadmapFilename: *mut c_char,
 ) {
     let mut readIndex: IDnum = 0;
     let mut roadmap: *mut RoadMapArray = ::core::ptr::null_mut::<RoadMapArray>();
@@ -2492,12 +1938,20 @@ unsafe extern "C" fn fillUpGraph(
     };
     if !referenceMappings.is_null() {
         roadmap = importRoadMapArray(roadmapFilename);
+        if (*roadmap).length != (*reads).readCount {
+            exitErrorf!(
+                EXIT_FAILURE,
+                false_0 as boolean,
+                c"%s does not hold one roadmap for each read".as_ptr(),
+                roadmapFilename,
+            );
+        }
         annotationOffset = callocOrExit3(
             (*reads).readCount as size_t,
-            ::core::mem::size_of::<Coordinate>() as size_t,
-            b"Coordinate\0" as *const u8 as *const ::core::ffi::c_char,
+            size_of::<Coordinate>() as size_t,
+            c"Coordinate".as_ptr(),
         ) as *mut Coordinate;
-        readIndex = 1 as ::core::ffi::c_int as IDnum;
+        readIndex = 1 as IDnum;
         while readIndex < (*reads).readCount {
             *annotationOffset.offset(readIndex as isize) = *annotationOffset
                 .offset((readIndex - 1 as IDnum) as isize)
@@ -2524,19 +1978,16 @@ unsafe extern "C" fn fillUpGraph(
             let mut category: Category = 0;
             let mut second_in_pair: boolean = 0;
             if readIndex % 1000000 as IDnum == 0 as IDnum {
-                velvetLog(
-                    b"Ghost Threading through reads %ld / %ld\n\0" as *const u8
-                        as *const ::core::ffi::c_char,
-                    readIndex as ::core::ffi::c_long,
-                    (*reads).readCount as ::core::ffi::c_long,
+                velvetLog!(
+                    c"Ghost Threading through reads %ld / %ld\n".as_ptr(),
+                    readIndex as c_long,
+                    (*reads).readCount as c_long,
                 );
             }
             category = *(*reads).categories.offset(readIndex as isize);
-            second_in_pair = (*(*reads).categories.offset(readIndex as isize) as ::core::ffi::c_int
-                & 1 as ::core::ffi::c_int
-                != 0
-                && isSecondInPair(reads, readIndex) as ::core::ffi::c_int != 0)
-                as ::core::ffi::c_int as boolean;
+            second_in_pair = (*(*reads).categories.offset(readIndex as isize) as c_int & 1 != 0
+                && isSecondInPair(reads, readIndex) as c_int != 0)
+                as c_int as boolean;
             if !referenceMappings.is_null() {
                 annotationCount = getAnnotationCount(getRoadMapInArray(roadmap, readIndex));
                 annotations = getAnnotationInArray(
@@ -2565,23 +2016,23 @@ unsafe extern "C" fn fillUpGraph(
     gettimeofday(&raw mut end, NULL_0);
     diff.tv_sec = end.tv_sec - start.tv_sec;
     diff.tv_usec = end.tv_usec - start.tv_usec;
-    if diff.tv_usec < 0 as ::core::ffi::c_long {
+    if diff.tv_usec < 0 as c_long {
         diff.tv_sec -= 1;
-        diff.tv_usec += 1000000 as ::core::ffi::c_long;
+        diff.tv_usec += 1000000 as c_long;
     }
-    velvetLog(
-        b" === Ghost-Threaded in %ld.%06ld s\n\0" as *const u8 as *const ::core::ffi::c_char,
+    velvetLog!(
+        c" === Ghost-Threaded in %ld.%06ld s\n".as_ptr(),
         diff.tv_sec,
         diff.tv_usec,
     );
     gettimeofday(&raw mut start, NULL_0);
-    let mut threads: ::core::ffi::c_int = omp_get_max_threads();
-    if threads > 32 as ::core::ffi::c_int {
-        threads = 32 as ::core::ffi::c_int;
+    let mut threads: c_int = omp_get_max_threads();
+    if threads > 32 {
+        threads = 32;
     }
     crate::omp::for_each(
-        0 as ::core::ffi::c_int as IDnum,
-        (i64::from((*reads).readCount) - i64::from(0 as ::core::ffi::c_int as IDnum)).max(0),
+        0 as IDnum,
+        (i64::from((*reads).readCount) - i64::from(0 as IDnum)).max(0),
         1,
         threads as u32,
         |readIndex| {
@@ -2590,20 +2041,16 @@ unsafe extern "C" fn fillUpGraph(
             let mut category_0: Category = 0;
             let mut second_in_pair_0: boolean = 0;
             if readIndex % 1000000 as IDnum == 0 as IDnum {
-                velvetLog(
-                    b"Threading through reads %li / %li\n\0" as *const u8
-                        as *const ::core::ffi::c_char,
-                    readIndex as ::core::ffi::c_long,
-                    (*reads).readCount as ::core::ffi::c_long,
+                velvetLog!(
+                    c"Threading through reads %li / %li\n".as_ptr(),
+                    readIndex as c_long,
+                    (*reads).readCount as c_long,
                 );
             }
             category_0 = *(*reads).categories.offset(readIndex as isize);
-            second_in_pair_0 = (*(*reads).categories.offset(readIndex as isize)
-                as ::core::ffi::c_int
-                % 2 as ::core::ffi::c_int
-                != 0
-                && isSecondInPair(reads, readIndex) as ::core::ffi::c_int != 0)
-                as ::core::ffi::c_int as boolean;
+            second_in_pair_0 = (*(*reads).categories.offset(readIndex as isize) as c_int % 2 != 0
+                && isSecondInPair(reads, readIndex) as c_int != 0)
+                as c_int as boolean;
             if !referenceMappings.is_null() {
                 annotationCount_0 = getAnnotationCount(getRoadMapInArray(roadmap, readIndex));
                 annotations_0 = getAnnotationInArray(
@@ -2631,38 +2078,39 @@ unsafe extern "C" fn fillUpGraph(
     gettimeofday(&raw mut end, NULL_0);
     diff.tv_sec = end.tv_sec - start.tv_sec;
     diff.tv_usec = end.tv_usec - start.tv_usec;
-    if diff.tv_usec < 0 as ::core::ffi::c_long {
+    if diff.tv_usec < 0 as c_long {
         diff.tv_sec -= 1;
-        diff.tv_usec += 1000000 as ::core::ffi::c_long;
+        diff.tv_usec += 1000000 as c_long;
     }
-    velvetLog(
-        b" === Threaded in %ld.%06ld s\n\0" as *const u8 as *const ::core::ffi::c_char,
+    velvetLog!(
+        c" === Threaded in %ld.%06ld s\n".as_ptr(),
         diff.tv_sec,
         diff.tv_usec,
     );
-    free(nodeLocks as *mut ::core::ffi::c_void);
+    free(nodeLocks as *mut c_void);
     nodeLocks = ::core::ptr::null_mut::<omp_lock_t>();
+    orderPassageMarkers(graph);
     if !referenceMappings.is_null() {
         destroyRoadMapArray(roadmap);
-        free(annotationOffset as *mut ::core::ffi::c_void);
+        free(annotationOffset as *mut c_void);
     }
     orderNodeReadStartArrays(graph);
     destroySmallNodeListMemmory();
     destroyKmerOccurenceTable(kmerTable);
 }
 
-#[no_mangle]
-pub unsafe extern "C" fn importPreGraph(
-    mut preGraphFilename: *mut ::core::ffi::c_char,
+pub unsafe fn importPreGraph(
+    mut preGraphFilename: *mut c_char,
     mut reads: *mut ReadSet,
-    mut roadmapFilename: *mut ::core::ffi::c_char,
+    mut roadmapFilename: *mut c_char,
     mut readTracking: boolean,
-    mut accelerationBits: ::core::ffi::c_short,
+    mut accelerationBits: c_short,
 ) -> *mut Graph {
     let mut double_strand: boolean = false_0 as boolean;
     let mut graph: *mut Graph = readPreGraphFile(preGraphFilename, &raw mut double_strand);
     let mut referenceMappingCount: Coordinate = 0 as Coordinate;
     let mut referenceCount: IDnum = 0 as IDnum;
+    checkReadCount(graph, reads);
     if nodeCount(graph) == 0 as IDnum {
         return graph;
     }
@@ -2671,6 +2119,7 @@ pub unsafe extern "C" fn importPreGraph(
         reads,
         &raw mut referenceMappingCount,
         &raw mut referenceCount,
+        graph,
     );
     let mut nodeMasks: *mut NodeMask =
         computeNodeMasks(referenceMappings, referenceMappingCount, graph);
@@ -2682,7 +2131,7 @@ pub unsafe extern "C" fn importPreGraph(
         nodeMasks,
         referenceMappingCount,
     );
-    free(nodeMasks as *mut ::core::ffi::c_void);
+    free(nodeMasks as *mut c_void);
     fillUpGraph(
         reads,
         kmerTable,
@@ -2694,12 +2143,12 @@ pub unsafe extern "C" fn importPreGraph(
         referenceCount,
         roadmapFilename,
     );
-    free(referenceMappings as *mut ::core::ffi::c_void);
+    free(referenceMappings as *mut c_void);
     return graph;
 }
 
 #[cfg(not(feature = "openmp"))]
-unsafe extern "C" fn addReadsToGraph(
+unsafe fn addReadsToGraph(
     mut tString: *mut TightString,
     mut kmerTable: *mut KmerOccurenceTable,
     mut graph: *mut Graph,
@@ -2714,7 +2163,7 @@ unsafe extern "C" fn addReadsToGraph(
     let mut readNucleotideIndex: Coordinate = 0;
     let mut kmerIndex: Coordinate = 0;
     let mut kmerOccurence: *mut KmerOccurence = ::core::ptr::null_mut::<KmerOccurence>();
-    let mut wordLength: ::core::ffi::c_int = getWordLength(graph);
+    let mut wordLength: c_int = getWordLength(graph);
     let mut node: *mut Node = ::core::ptr::null_mut::<Node>();
     let mut previousNode: *mut Node = ::core::ptr::null_mut::<Node>();
     let mut coord: Coordinate = 0 as Coordinate;
@@ -2723,7 +2172,7 @@ unsafe extern "C" fn addReadsToGraph(
     let mut reversed: boolean = 0;
     let mut index: Coordinate = 0 as Coordinate;
     let mut nodePile: *mut SmallNodeList = ::core::ptr::null_mut::<SmallNodeList>();
-    if category as ::core::ffi::c_int / 2 as ::core::ffi::c_int >= CATEGORIES {
+    if category as c_int / 2 >= CATEGORIES {
         return;
     }
     if getLength(tString) < wordLength as IDnum {
@@ -2732,10 +2181,10 @@ unsafe extern "C" fn addReadsToGraph(
     clearKmer(&raw mut word);
     clearKmer(&raw mut antiWord);
     readNucleotideIndex = 0 as Coordinate;
-    while readNucleotideIndex < (wordLength - 1 as ::core::ffi::c_int) as Coordinate {
+    while readNucleotideIndex < (wordLength - 1) as Coordinate {
         nucleotide = getNucleotide(readNucleotideIndex, tString);
         pushNucleotide(&raw mut word, nucleotide);
-        if double_strand as ::core::ffi::c_int != 0 || second_in_pair as ::core::ffi::c_int != 0 {
+        if double_strand as c_int != 0 || second_in_pair as c_int != 0 {
             reversePushNucleotide(
                 &raw mut antiWord,
                 crate::src::globals::reverse_symbol(nucleotide),
@@ -2748,7 +2197,7 @@ unsafe extern "C" fn addReadsToGraph(
         readNucleotideIndex = readNucleotideIndex + 1;
         nucleotide = getNucleotide(fresh8, tString);
         pushNucleotide(&raw mut word, nucleotide);
-        if double_strand as ::core::ffi::c_int != 0 || second_in_pair as ::core::ffi::c_int != 0 {
+        if double_strand as c_int != 0 || second_in_pair as c_int != 0 {
             reversePushNucleotide(
                 &raw mut antiWord,
                 crate::src::globals::reverse_symbol(nucleotide),
@@ -2756,7 +2205,7 @@ unsafe extern "C" fn addReadsToGraph(
         }
         reversed = false_0 as boolean;
         if double_strand != 0 {
-            if compareKmers(&raw mut word, &raw mut antiWord) <= 0 as ::core::ffi::c_int {
+            if compareKmers(&raw mut word, &raw mut antiWord) <= 0 {
                 kmerOccurence = findKmerInKmerOccurenceTable(&raw mut word, kmerTable);
             } else {
                 kmerOccurence = findKmerInKmerOccurenceTable(&raw mut antiWord, kmerTable);
@@ -2790,7 +2239,7 @@ unsafe extern "C" fn addReadsToGraph(
                     addReadStart(node, seqID, coord, graph, kmerIndex);
                     memorizeNode(node, &raw mut nodePile);
                 } else {
-                    blurLastShortReadMarker(node, graph);
+                    blurLastShortReadMarker(node, seqID, graph);
                 }
             }
             previousNode = node;
@@ -2798,13 +2247,13 @@ unsafe extern "C" fn addReadsToGraph(
         }
         index += 1;
     }
-    if (category as ::core::ffi::c_int / 2 as ::core::ffi::c_int) < CATEGORIES {
+    if (category as c_int / 2) < CATEGORIES {
         unMemorizeNodes(&raw mut nodePile);
     }
 }
 
 #[cfg(feature = "openmp")]
-unsafe extern "C" fn addReadsToGraph(
+unsafe fn addReadsToGraph(
     mut tString: *mut TightString,
     mut kmerTable: *mut KmerOccurenceTable,
     mut graph: *mut Graph,
@@ -2819,7 +2268,7 @@ unsafe extern "C" fn addReadsToGraph(
     let mut readNucleotideIndex: Coordinate = 0;
     let mut kmerIndex: Coordinate = 0;
     let mut kmerOccurence: *mut KmerOccurence = ::core::ptr::null_mut::<KmerOccurence>();
-    let mut wordLength: ::core::ffi::c_int = getWordLength(graph);
+    let mut wordLength: c_int = getWordLength(graph);
     let mut node: *mut Node = ::core::ptr::null_mut::<Node>();
     let mut previousNode: *mut Node = ::core::ptr::null_mut::<Node>();
     let mut coord: Coordinate = 0 as Coordinate;
@@ -2828,7 +2277,7 @@ unsafe extern "C" fn addReadsToGraph(
     let mut reversed: boolean = 0;
     let mut index: Coordinate = 0 as Coordinate;
     let mut nodePile: *mut SmallNodeList = ::core::ptr::null_mut::<SmallNodeList>();
-    if category as ::core::ffi::c_int / 2 as ::core::ffi::c_int >= CATEGORIES {
+    if category as c_int / 2 >= CATEGORIES {
         return;
     }
     if getLength(tString) < wordLength as IDnum {
@@ -2837,10 +2286,10 @@ unsafe extern "C" fn addReadsToGraph(
     clearKmer(&raw mut word);
     clearKmer(&raw mut antiWord);
     readNucleotideIndex = 0 as Coordinate;
-    while readNucleotideIndex < (wordLength - 1 as ::core::ffi::c_int) as Coordinate {
+    while readNucleotideIndex < (wordLength - 1) as Coordinate {
         nucleotide = getNucleotide(readNucleotideIndex, tString);
         pushNucleotide(&raw mut word, nucleotide);
-        if double_strand as ::core::ffi::c_int != 0 || second_in_pair as ::core::ffi::c_int != 0 {
+        if double_strand as c_int != 0 || second_in_pair as c_int != 0 {
             reversePushNucleotide(
                 &raw mut antiWord,
                 crate::src::globals::reverse_symbol(nucleotide),
@@ -2853,7 +2302,7 @@ unsafe extern "C" fn addReadsToGraph(
         readNucleotideIndex = readNucleotideIndex + 1;
         nucleotide = getNucleotide(fresh8, tString);
         pushNucleotide(&raw mut word, nucleotide);
-        if double_strand as ::core::ffi::c_int != 0 || second_in_pair as ::core::ffi::c_int != 0 {
+        if double_strand as c_int != 0 || second_in_pair as c_int != 0 {
             reversePushNucleotide(
                 &raw mut antiWord,
                 crate::src::globals::reverse_symbol(nucleotide),
@@ -2861,7 +2310,7 @@ unsafe extern "C" fn addReadsToGraph(
         }
         reversed = false_0 as boolean;
         if double_strand != 0 {
-            if compareKmers(&raw mut word, &raw mut antiWord) <= 0 as ::core::ffi::c_int {
+            if compareKmers(&raw mut word, &raw mut antiWord) <= 0 {
                 kmerOccurence = findKmerInKmerOccurenceTable(&raw mut word, kmerTable);
             } else {
                 kmerOccurence = findKmerInKmerOccurenceTable(&raw mut antiWord, kmerTable);
@@ -2896,7 +2345,7 @@ unsafe extern "C" fn addReadsToGraph(
                     addReadStart(node, seqID, coord, graph, kmerIndex);
                     memorizeNode(node, &raw mut nodePile);
                 } else {
-                    blurLastShortReadMarker(node, graph);
+                    blurLastShortReadMarker(node, seqID, graph);
                 }
             }
             unLockNode(node);
@@ -2905,13 +2354,13 @@ unsafe extern "C" fn addReadsToGraph(
         }
         index += 1;
     }
-    if (category as ::core::ffi::c_int / 2 as ::core::ffi::c_int) < CATEGORIES {
+    if (category as c_int / 2) < CATEGORIES {
         unMemorizeNodes(&raw mut nodePile);
     }
 }
 
 #[cfg(not(feature = "openmp"))]
-unsafe extern "C" fn fillUpConnectedGraph(
+unsafe fn fillUpConnectedGraph(
     mut reads: *mut ReadSet,
     mut kmerTable: *mut KmerOccurenceTable,
     mut graph: *mut Graph,
@@ -2942,19 +2391,16 @@ unsafe extern "C" fn fillUpConnectedGraph(
         let mut category: Category = 0;
         let mut second_in_pair: boolean = 0;
         if readIndex % 1000000 as IDnum == 0 as IDnum {
-            velvetLog(
-                b"Ghost Threading through reads %ld / %ld\n\0" as *const u8
-                    as *const ::core::ffi::c_char,
-                readIndex as ::core::ffi::c_long,
-                (*reads).readCount as ::core::ffi::c_long,
+            velvetLog!(
+                c"Ghost Threading through reads %ld / %ld\n".as_ptr(),
+                readIndex as c_long,
+                (*reads).readCount as c_long,
             );
         }
         category = *(*reads).categories.offset(readIndex as isize);
-        second_in_pair = (*(*reads).categories.offset(readIndex as isize) as ::core::ffi::c_int
-            & 1 as ::core::ffi::c_int
-            != 0
-            && isSecondInPair(reads, readIndex) as ::core::ffi::c_int != 0)
-            as ::core::ffi::c_int as boolean;
+        second_in_pair = (*(*reads).categories.offset(readIndex as isize) as c_int & 1 != 0
+            && isSecondInPair(reads, readIndex) as c_int != 0) as c_int
+            as boolean;
         ghostThreadSequenceThroughGraph(
             getTightStringInArray((*reads).tSequences, readIndex),
             kmerTable,
@@ -2976,33 +2422,31 @@ unsafe extern "C" fn fillUpConnectedGraph(
     gettimeofday(&raw mut end, NULL_0);
     diff.tv_sec = end.tv_sec - start.tv_sec;
     diff.tv_usec = end.tv_usec - start.tv_usec;
-    if diff.tv_usec < 0 as ::core::ffi::c_long {
+    if diff.tv_usec < 0 as c_long {
         diff.tv_sec -= 1;
-        diff.tv_usec += 1000000 as ::core::ffi::c_long;
+        diff.tv_usec += 1000000 as c_long;
     }
-    velvetLog(
-        b" === Ghost-Threaded in %ld.%06ld s\n\0" as *const u8 as *const ::core::ffi::c_char,
+    velvetLog!(
+        c" === Ghost-Threaded in %ld.%06ld s\n".as_ptr(),
         diff.tv_sec,
         diff.tv_usec,
     );
     gettimeofday(&raw mut start, NULL_0);
-    readIndex = 0 as ::core::ffi::c_int as IDnum;
+    readIndex = 0 as IDnum;
     while readIndex < (*reads).readCount {
         let mut category_0: Category = 0;
         let mut second_in_pair_0: boolean = 0;
         if readIndex % 1000000 as IDnum == 0 as IDnum {
-            velvetLog(
-                b"Adding reads %li / %li\n\0" as *const u8 as *const ::core::ffi::c_char,
-                readIndex as ::core::ffi::c_long,
-                (*reads).readCount as ::core::ffi::c_long,
+            velvetLog!(
+                c"Adding reads %li / %li\n".as_ptr(),
+                readIndex as c_long,
+                (*reads).readCount as c_long,
             );
         }
         category_0 = *(*reads).categories.offset(readIndex as isize);
-        second_in_pair_0 = (*(*reads).categories.offset(readIndex as isize) as ::core::ffi::c_int
-            % 2 as ::core::ffi::c_int
-            != 0
-            && isSecondInPair(reads, readIndex) as ::core::ffi::c_int != 0)
-            as ::core::ffi::c_int as boolean;
+        second_in_pair_0 = (*(*reads).categories.offset(readIndex as isize) as c_int % 2 != 0
+            && isSecondInPair(reads, readIndex) as c_int != 0) as c_int
+            as boolean;
         addReadsToGraph(
             getTightStringInArray((*reads).tSequences, readIndex),
             kmerTable,
@@ -3018,12 +2462,12 @@ unsafe extern "C" fn fillUpConnectedGraph(
     gettimeofday(&raw mut end, NULL_0);
     diff.tv_sec = end.tv_sec - start.tv_sec;
     diff.tv_usec = end.tv_usec - start.tv_usec;
-    if diff.tv_usec < 0 as ::core::ffi::c_long {
+    if diff.tv_usec < 0 as c_long {
         diff.tv_sec -= 1;
-        diff.tv_usec += 1000000 as ::core::ffi::c_long;
+        diff.tv_usec += 1000000 as c_long;
     }
-    velvetLog(
-        b" === Threaded in %ld.%06ld s\n\0" as *const u8 as *const ::core::ffi::c_char,
+    velvetLog!(
+        c" === Threaded in %ld.%06ld s\n".as_ptr(),
         diff.tv_sec,
         diff.tv_usec,
     );
@@ -3033,7 +2477,7 @@ unsafe extern "C" fn fillUpConnectedGraph(
 }
 
 #[cfg(feature = "openmp")]
-unsafe extern "C" fn fillUpConnectedGraph(
+unsafe fn fillUpConnectedGraph(
     mut reads: *mut ReadSet,
     mut kmerTable: *mut KmerOccurenceTable,
     mut graph: *mut Graph,
@@ -3070,19 +2514,16 @@ unsafe extern "C" fn fillUpConnectedGraph(
             let mut category: Category = 0;
             let mut second_in_pair: boolean = 0;
             if readIndex % 1000000 as IDnum == 0 as IDnum {
-                velvetLog(
-                    b"Ghost Threading through reads %ld / %ld\n\0" as *const u8
-                        as *const ::core::ffi::c_char,
-                    readIndex as ::core::ffi::c_long,
-                    (*reads).readCount as ::core::ffi::c_long,
+                velvetLog!(
+                    c"Ghost Threading through reads %ld / %ld\n".as_ptr(),
+                    readIndex as c_long,
+                    (*reads).readCount as c_long,
                 );
             }
             category = *(*reads).categories.offset(readIndex as isize);
-            second_in_pair = (*(*reads).categories.offset(readIndex as isize) as ::core::ffi::c_int
-                & 1 as ::core::ffi::c_int
-                != 0
-                && isSecondInPair(reads, readIndex) as ::core::ffi::c_int != 0)
-                as ::core::ffi::c_int as boolean;
+            second_in_pair = (*(*reads).categories.offset(readIndex as isize) as c_int & 1 != 0
+                && isSecondInPair(reads, readIndex) as c_int != 0)
+                as c_int as boolean;
             ghostThreadSequenceThroughGraph(
                 getTightStringInArray((*reads).tSequences, readIndex),
                 kmerTable,
@@ -3104,42 +2545,39 @@ unsafe extern "C" fn fillUpConnectedGraph(
     gettimeofday(&raw mut end, NULL_0);
     diff.tv_sec = end.tv_sec - start.tv_sec;
     diff.tv_usec = end.tv_usec - start.tv_usec;
-    if diff.tv_usec < 0 as ::core::ffi::c_long {
+    if diff.tv_usec < 0 as c_long {
         diff.tv_sec -= 1;
-        diff.tv_usec += 1000000 as ::core::ffi::c_long;
+        diff.tv_usec += 1000000 as c_long;
     }
-    velvetLog(
-        b" === Ghost-Threaded in %ld.%06ld s\n\0" as *const u8 as *const ::core::ffi::c_char,
+    velvetLog!(
+        c" === Ghost-Threaded in %ld.%06ld s\n".as_ptr(),
         diff.tv_sec,
         diff.tv_usec,
     );
     gettimeofday(&raw mut start, NULL_0);
-    let mut threads: ::core::ffi::c_int = omp_get_max_threads();
-    if threads > 32 as ::core::ffi::c_int {
-        threads = 32 as ::core::ffi::c_int;
+    let mut threads: c_int = omp_get_max_threads();
+    if threads > 32 {
+        threads = 32;
     }
     crate::omp::for_each(
-        0 as ::core::ffi::c_int as IDnum,
-        (i64::from((*reads).readCount) - i64::from(0 as ::core::ffi::c_int as IDnum)).max(0),
+        0 as IDnum,
+        (i64::from((*reads).readCount) - i64::from(0 as IDnum)).max(0),
         1,
         threads as u32,
         |readIndex| {
             let mut category_0: Category = 0;
             let mut second_in_pair_0: boolean = 0;
             if readIndex % 1000000 as IDnum == 0 as IDnum {
-                velvetLog(
-                    b"Adding reads %li / %li\n\0" as *const u8 as *const ::core::ffi::c_char,
-                    readIndex as ::core::ffi::c_long,
-                    (*reads).readCount as ::core::ffi::c_long,
+                velvetLog!(
+                    c"Adding reads %li / %li\n".as_ptr(),
+                    readIndex as c_long,
+                    (*reads).readCount as c_long,
                 );
             }
             category_0 = *(*reads).categories.offset(readIndex as isize);
-            second_in_pair_0 = (*(*reads).categories.offset(readIndex as isize)
-                as ::core::ffi::c_int
-                % 2 as ::core::ffi::c_int
-                != 0
-                && isSecondInPair(reads, readIndex) as ::core::ffi::c_int != 0)
-                as ::core::ffi::c_int as boolean;
+            second_in_pair_0 = (*(*reads).categories.offset(readIndex as isize) as c_int % 2 != 0
+                && isSecondInPair(reads, readIndex) as c_int != 0)
+                as c_int as boolean;
             addReadsToGraph(
                 getTightStringInArray((*reads).tSequences, readIndex),
                 kmerTable,
@@ -3155,33 +2593,33 @@ unsafe extern "C" fn fillUpConnectedGraph(
     gettimeofday(&raw mut end, NULL_0);
     diff.tv_sec = end.tv_sec - start.tv_sec;
     diff.tv_usec = end.tv_usec - start.tv_usec;
-    if diff.tv_usec < 0 as ::core::ffi::c_long {
+    if diff.tv_usec < 0 as c_long {
         diff.tv_sec -= 1;
-        diff.tv_usec += 1000000 as ::core::ffi::c_long;
+        diff.tv_usec += 1000000 as c_long;
     }
-    velvetLog(
-        b" === Threaded in %ld.%06ld s\n\0" as *const u8 as *const ::core::ffi::c_char,
+    velvetLog!(
+        c" === Threaded in %ld.%06ld s\n".as_ptr(),
         diff.tv_sec,
         diff.tv_usec,
     );
-    free(nodeLocks as *mut ::core::ffi::c_void);
+    free(nodeLocks as *mut c_void);
     nodeLocks = ::core::ptr::null_mut::<omp_lock_t>();
     orderNodeReadStartArrays(graph);
     destroySmallNodeListMemmory();
     destroyKmerOccurenceTable(kmerTable);
 }
 
-#[no_mangle]
-pub unsafe extern "C" fn importConnectedGraph(
-    mut connectedGraphFilename: *mut ::core::ffi::c_char,
+pub unsafe fn importConnectedGraph(
+    mut connectedGraphFilename: *mut c_char,
     mut reads: *mut ReadSet,
-    mut roadmapFilename: *mut ::core::ffi::c_char,
+    mut roadmapFilename: *mut c_char,
     mut readTracking: boolean,
-    mut accelerationBits: ::core::ffi::c_short,
+    mut accelerationBits: c_short,
 ) -> *mut Graph {
     let mut double_strand: boolean = false_0 as boolean;
     let mut graph: *mut Graph =
         readConnectedGraphFile(connectedGraphFilename, &raw mut double_strand);
+    checkReadCount(graph, reads);
     if nodeCount(graph) == 0 as IDnum {
         return graph;
     }
@@ -3203,9 +2641,7 @@ pub unsafe extern "C" fn importConnectedGraph(
 
 pub use crate::src::globals::CATEGORIES;
 
-pub const __SHRT_MAX__: ::core::ffi::c_int = 32767 as ::core::ffi::c_int;
-
-pub use crate::c_abi::_IO_FILE;
+pub const __SHRT_MAX__: c_int = 32767;
 
 pub use crate::src::graph::arc_st;
 pub use crate::src::graph::graph_st;
@@ -3217,3 +2653,12 @@ pub use crate::src::kmerOccurenceTable::kmerOccurence_st;
 pub use crate::src::recycleBin::recycleBin_st;
 pub use crate::src::roadMap::annotation_st;
 pub use crate::src::roadMap::roadmap_st;
+
+/// Undoes what an earlier run in this process left behind.
+pub(crate) unsafe fn reset_globals() {
+    #[cfg(feature = "openmp")]
+    {
+        nodeLocks = ::core::ptr::null::<omp_lock_t>() as *mut omp_lock_t;
+    }
+    smallNodeListMemory = ::core::ptr::null::<RecycleBin>() as *mut RecycleBin;
+}

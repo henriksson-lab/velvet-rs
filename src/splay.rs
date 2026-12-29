@@ -20,129 +20,15 @@ Copyright 2007, 2008 Daniel Zerbino (zerbino@ebi.ac.uk)
 
 */
 
-#[cfg(not(feature = "openmp"))]
-extern "C" {
-    fn strtod(
-        __nptr: *const ::core::ffi::c_char,
-        __endptr: *mut *mut ::core::ffi::c_char,
-    ) -> ::core::ffi::c_double;
-    fn strtol(
-        __nptr: *const ::core::ffi::c_char,
-        __endptr: *mut *mut ::core::ffi::c_char,
-        __base: ::core::ffi::c_int,
-    ) -> ::core::ffi::c_long;
-    fn strtoll(
-        __nptr: *const ::core::ffi::c_char,
-        __endptr: *mut *mut ::core::ffi::c_char,
-        __base: ::core::ffi::c_int,
-    ) -> ::core::ffi::c_longlong;
-    static mut stdin: *mut FILE;
-    static mut stdout: *mut FILE;
-    fn vfprintf(
-        __s: *mut FILE,
-        __format: *const ::core::ffi::c_char,
-        __arg: ::core::ffi::VaList,
-    ) -> ::core::ffi::c_int;
-    fn getc(__stream: *mut FILE) -> ::core::ffi::c_int;
-    fn putc(__c: ::core::ffi::c_int, __stream: *mut FILE) -> ::core::ffi::c_int;
-    fn __uflow(_: *mut FILE) -> ::core::ffi::c_int;
-    fn __overflow(_: *mut FILE, _: ::core::ffi::c_int) -> ::core::ffi::c_int;
-    fn newRecycleBin(node_size: size_t, nodes_per_chunk: ::core::ffi::c_int) -> *mut RecycleBin;
-    fn destroyRecycleBin(recycle_bin: *mut RecycleBin);
-    fn allocatePointer(recycle_bin: *mut RecycleBin) -> *mut ::core::ffi::c_void;
-    fn copyKmers(k1: *mut Kmer, k2: *mut Kmer);
-    fn compareKmers(k1: *mut Kmer, k2: *mut Kmer) -> ::core::ffi::c_int;
-}
-
+#[allow(unused_imports)]
+use crate::platform::*;
+#[allow(unused_imports)]
+use crate::src::kmer::{compareKmers, copyKmers};
+#[allow(unused_imports)]
+use crate::src::recycleBin::{allocatePointer, destroyRecycleBin, newRecycleBin};
 #[cfg(feature = "openmp")]
-extern "C" {
-    fn strtod(
-        __nptr: *const ::core::ffi::c_char,
-        __endptr: *mut *mut ::core::ffi::c_char,
-    ) -> ::core::ffi::c_double;
-    fn strtol(
-        __nptr: *const ::core::ffi::c_char,
-        __endptr: *mut *mut ::core::ffi::c_char,
-        __base: ::core::ffi::c_int,
-    ) -> ::core::ffi::c_long;
-    fn strtoll(
-        __nptr: *const ::core::ffi::c_char,
-        __endptr: *mut *mut ::core::ffi::c_char,
-        __base: ::core::ffi::c_int,
-    ) -> ::core::ffi::c_longlong;
-    static mut stdin: *mut FILE;
-    static mut stdout: *mut FILE;
-    fn vfprintf(
-        __s: *mut FILE,
-        __format: *const ::core::ffi::c_char,
-        __arg: ::core::ffi::VaList,
-    ) -> ::core::ffi::c_int;
-    fn getc(__stream: *mut FILE) -> ::core::ffi::c_int;
-    fn putc(__c: ::core::ffi::c_int, __stream: *mut FILE) -> ::core::ffi::c_int;
-    fn __uflow(_: *mut FILE) -> ::core::ffi::c_int;
-    fn __overflow(_: *mut FILE, _: ::core::ffi::c_int) -> ::core::ffi::c_int;
-    fn omp_get_max_threads() -> ::core::ffi::c_int;
-    fn omp_get_thread_num() -> ::core::ffi::c_int;
-    fn allocatePointer(recycle_bin: *mut RecycleBin) -> *mut ::core::ffi::c_void;
-    fn newRecycleBinArray(
-        n: ::core::ffi::c_uint,
-        node_size: size_t,
-        nodes_per_chunk: ::core::ffi::c_int,
-    ) -> *mut RecycleBin;
-    fn destroyRecycleBinArray(recycle_bin: *mut RecycleBin);
-    fn getRecycleBinInArray(
-        recycleBin: *mut RecycleBin,
-        position: ::core::ffi::c_int,
-    ) -> *mut RecycleBin;
-    fn copyKmers(k1: *mut Kmer, k2: *mut Kmer);
-    fn compareKmers(k1: *mut Kmer, k2: *mut Kmer) -> ::core::ffi::c_int;
-}
-
-#[derive(Copy, Clone)]
-#[repr(C)]
-pub struct __va_list_tag {
-    pub gp_offset: ::core::ffi::c_uint,
-    pub fp_offset: ::core::ffi::c_uint,
-    pub overflow_arg_area: *mut ::core::ffi::c_void,
-    pub reg_save_area: *mut ::core::ffi::c_void,
-}
-
-pub type size_t = usize;
-
-pub type __int8_t = i8;
-
-pub type __uint16_t = u16;
-
-pub type __int32_t = i32;
-
-pub type __uint32_t = u32;
-
-pub type __int64_t = i64;
-
-pub type __uint64_t = u64;
-
-pub type __off_t = ::core::ffi::c_long;
-
-pub type __off64_t = ::core::ffi::c_long;
-
-pub type int8_t = __int8_t;
-
-pub type int32_t = __int32_t;
-
-pub type int64_t = __int64_t;
-
-pub type __compar_fn_t = Option<
-    unsafe extern "C" fn(
-        *const ::core::ffi::c_void,
-        *const ::core::ffi::c_void,
-    ) -> ::core::ffi::c_int,
->;
-
-pub type _IO_lock_t = ();
-
-pub type FILE = _IO_FILE;
-
-pub type uint64_t = __uint64_t;
+#[allow(unused_imports)]
+use crate::src::recycleBin::{destroyRecycleBinArray, getRecycleBinInArray, newRecycleBinArray};
 
 pub use crate::src::globals::boolean;
 
@@ -168,302 +54,49 @@ pub type SplayNode = splayNode_st;
 
 pub type SplayTree = splayNode_st;
 
-pub const NULL: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<::core::ffi::c_void>();
-
-pub const NULL_0: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<::core::ffi::c_void>();
-
-#[inline]
-unsafe extern "C" fn atoi(mut __nptr: *const ::core::ffi::c_char) -> ::core::ffi::c_int {
-    return strtol(
-        __nptr,
-        NULL as *mut *mut ::core::ffi::c_char,
-        10 as ::core::ffi::c_int,
-    ) as ::core::ffi::c_int;
-}
-
-#[inline]
-unsafe extern "C" fn atol(mut __nptr: *const ::core::ffi::c_char) -> ::core::ffi::c_long {
-    return strtol(
-        __nptr,
-        NULL as *mut *mut ::core::ffi::c_char,
-        10 as ::core::ffi::c_int,
-    );
-}
-
-#[inline]
-unsafe extern "C" fn atoll(mut __nptr: *const ::core::ffi::c_char) -> ::core::ffi::c_longlong {
-    return strtoll(
-        __nptr,
-        NULL as *mut *mut ::core::ffi::c_char,
-        10 as ::core::ffi::c_int,
-    );
-}
-
-#[inline]
-unsafe extern "C" fn __bswap_16(mut __bsx: __uint16_t) -> __uint16_t {
-    return (__bsx as ::core::ffi::c_int >> 8 as ::core::ffi::c_int & 0xff as ::core::ffi::c_int
-        | (__bsx as ::core::ffi::c_int & 0xff as ::core::ffi::c_int) << 8 as ::core::ffi::c_int)
-        as __uint16_t;
-}
-
-#[inline]
-unsafe extern "C" fn __bswap_32(mut __bsx: __uint32_t) -> __uint32_t {
-    return (__bsx & 0xff000000 as __uint32_t) >> 24 as ::core::ffi::c_int
-        | (__bsx & 0xff0000 as __uint32_t) >> 8 as ::core::ffi::c_int
-        | (__bsx & 0xff00 as __uint32_t) << 8 as ::core::ffi::c_int
-        | (__bsx & 0xff as __uint32_t) << 24 as ::core::ffi::c_int;
-}
-
-#[inline]
-unsafe extern "C" fn __bswap_64(mut __bsx: __uint64_t) -> __uint64_t {
-    return ((__bsx as ::core::ffi::c_ulonglong & 0xff00000000000000 as ::core::ffi::c_ulonglong)
-        >> 56 as ::core::ffi::c_int
-        | (__bsx as ::core::ffi::c_ulonglong & 0xff000000000000 as ::core::ffi::c_ulonglong)
-            >> 40 as ::core::ffi::c_int
-        | (__bsx as ::core::ffi::c_ulonglong & 0xff0000000000 as ::core::ffi::c_ulonglong)
-            >> 24 as ::core::ffi::c_int
-        | (__bsx as ::core::ffi::c_ulonglong & 0xff00000000 as ::core::ffi::c_ulonglong)
-            >> 8 as ::core::ffi::c_int
-        | (__bsx as ::core::ffi::c_ulonglong & 0xff000000 as ::core::ffi::c_ulonglong)
-            << 8 as ::core::ffi::c_int
-        | (__bsx as ::core::ffi::c_ulonglong & 0xff0000 as ::core::ffi::c_ulonglong)
-            << 24 as ::core::ffi::c_int
-        | (__bsx as ::core::ffi::c_ulonglong & 0xff00 as ::core::ffi::c_ulonglong)
-            << 40 as ::core::ffi::c_int
-        | (__bsx as ::core::ffi::c_ulonglong & 0xff as ::core::ffi::c_ulonglong)
-            << 56 as ::core::ffi::c_int) as __uint64_t;
-}
-
-#[inline]
-unsafe extern "C" fn __uint16_identity(mut __x: __uint16_t) -> __uint16_t {
-    return __x;
-}
-
-#[inline]
-unsafe extern "C" fn __uint32_identity(mut __x: __uint32_t) -> __uint32_t {
-    return __x;
-}
-
-#[inline]
-unsafe extern "C" fn __uint64_identity(mut __x: __uint64_t) -> __uint64_t {
-    return __x;
-}
-
-#[inline]
-unsafe extern "C" fn bsearch(
-    mut __key: *const ::core::ffi::c_void,
-    mut __base: *const ::core::ffi::c_void,
-    mut __nmemb: size_t,
-    mut __size: size_t,
-    mut __compar: __compar_fn_t,
-) -> *mut ::core::ffi::c_void {
-    let mut __l: size_t = 0;
-    let mut __u: size_t = 0;
-    let mut __idx: size_t = 0;
-    let mut __p: *const ::core::ffi::c_void = ::core::ptr::null::<::core::ffi::c_void>();
-    let mut __comparison: ::core::ffi::c_int = 0;
-    __l = 0 as size_t;
-    __u = __nmemb;
-    while __l < __u {
-        __idx = __l.wrapping_add(__u).wrapping_div(2 as size_t);
-        __p = (__base as *const ::core::ffi::c_char).offset(__idx.wrapping_mul(__size) as isize)
-            as *const ::core::ffi::c_void;
-        __comparison = Some(__compar.expect("non-null function pointer"))
-            .expect("non-null function pointer")(__key, __p);
-        if __comparison < 0 as ::core::ffi::c_int {
-            __u = __idx;
-        } else if __comparison > 0 as ::core::ffi::c_int {
-            __l = __idx.wrapping_add(1 as size_t);
-        } else {
-            return __p as *mut ::core::ffi::c_void;
-        }
-    }
-    return NULL;
-}
-
-#[inline]
-unsafe extern "C" fn atof(mut __nptr: *const ::core::ffi::c_char) -> ::core::ffi::c_double {
-    return strtod(__nptr, NULL as *mut *mut ::core::ffi::c_char);
-}
-
-pub const _IO_EOF_SEEN: ::core::ffi::c_int = 0x10 as ::core::ffi::c_int;
-
-pub const _IO_ERR_SEEN: ::core::ffi::c_int = 0x20 as ::core::ffi::c_int;
-
-#[inline]
-unsafe extern "C" fn vprintf(
-    mut __fmt: *const ::core::ffi::c_char,
-    mut __arg: ::core::ffi::VaList,
-) -> ::core::ffi::c_int {
-    return vfprintf(stdout, __fmt, __arg);
-}
-
-#[inline]
-unsafe extern "C" fn getchar() -> ::core::ffi::c_int {
-    return getc(stdin);
-}
-
-#[inline]
-unsafe extern "C" fn fgetc_unlocked(mut __fp: *mut FILE) -> ::core::ffi::c_int {
-    return if ((*__fp)._IO_read_ptr >= (*__fp)._IO_read_end) as ::core::ffi::c_int
-        as ::core::ffi::c_long
-        != 0
-    {
-        __uflow(__fp)
-    } else {
-        let fresh2 = (*__fp)._IO_read_ptr;
-        (*__fp)._IO_read_ptr = (*__fp)._IO_read_ptr.offset(1);
-        *(fresh2 as *mut ::core::ffi::c_uchar) as ::core::ffi::c_int
-    };
-}
-
-#[inline]
-unsafe extern "C" fn getc_unlocked(mut __fp: *mut FILE) -> ::core::ffi::c_int {
-    return if ((*__fp)._IO_read_ptr >= (*__fp)._IO_read_end) as ::core::ffi::c_int
-        as ::core::ffi::c_long
-        != 0
-    {
-        __uflow(__fp)
-    } else {
-        let fresh0 = (*__fp)._IO_read_ptr;
-        (*__fp)._IO_read_ptr = (*__fp)._IO_read_ptr.offset(1);
-        *(fresh0 as *mut ::core::ffi::c_uchar) as ::core::ffi::c_int
-    };
-}
-
-#[inline]
-unsafe extern "C" fn getchar_unlocked() -> ::core::ffi::c_int {
-    return if ((*stdin)._IO_read_ptr >= (*stdin)._IO_read_end) as ::core::ffi::c_int
-        as ::core::ffi::c_long
-        != 0
-    {
-        __uflow(stdin)
-    } else {
-        let fresh1 = (*stdin)._IO_read_ptr;
-        (*stdin)._IO_read_ptr = (*stdin)._IO_read_ptr.offset(1);
-        *(fresh1 as *mut ::core::ffi::c_uchar) as ::core::ffi::c_int
-    };
-}
-
-#[inline]
-unsafe extern "C" fn putchar(mut __c: ::core::ffi::c_int) -> ::core::ffi::c_int {
-    return putc(__c, stdout);
-}
-
-#[inline]
-unsafe extern "C" fn fputc_unlocked(
-    mut __c: ::core::ffi::c_int,
-    mut __stream: *mut FILE,
-) -> ::core::ffi::c_int {
-    return if ((*__stream)._IO_write_ptr >= (*__stream)._IO_write_end) as ::core::ffi::c_int
-        as ::core::ffi::c_long
-        != 0
-    {
-        __overflow(__stream, __c as ::core::ffi::c_uchar as ::core::ffi::c_int)
-    } else {
-        let fresh3 = (*__stream)._IO_write_ptr;
-        (*__stream)._IO_write_ptr = (*__stream)._IO_write_ptr.offset(1);
-        *fresh3 = __c as ::core::ffi::c_char;
-        *fresh3 as ::core::ffi::c_uchar as ::core::ffi::c_int
-    };
-}
-
-#[inline]
-unsafe extern "C" fn putc_unlocked(
-    mut __c: ::core::ffi::c_int,
-    mut __stream: *mut FILE,
-) -> ::core::ffi::c_int {
-    return if ((*__stream)._IO_write_ptr >= (*__stream)._IO_write_end) as ::core::ffi::c_int
-        as ::core::ffi::c_long
-        != 0
-    {
-        __overflow(__stream, __c as ::core::ffi::c_uchar as ::core::ffi::c_int)
-    } else {
-        let fresh4 = (*__stream)._IO_write_ptr;
-        (*__stream)._IO_write_ptr = (*__stream)._IO_write_ptr.offset(1);
-        *fresh4 = __c as ::core::ffi::c_char;
-        *fresh4 as ::core::ffi::c_uchar as ::core::ffi::c_int
-    };
-}
-
-#[inline]
-unsafe extern "C" fn putchar_unlocked(mut __c: ::core::ffi::c_int) -> ::core::ffi::c_int {
-    return if ((*stdout)._IO_write_ptr >= (*stdout)._IO_write_end) as ::core::ffi::c_int
-        as ::core::ffi::c_long
-        != 0
-    {
-        __overflow(stdout, __c as ::core::ffi::c_uchar as ::core::ffi::c_int)
-    } else {
-        let fresh5 = (*stdout)._IO_write_ptr;
-        (*stdout)._IO_write_ptr = (*stdout)._IO_write_ptr.offset(1);
-        *fresh5 = __c as ::core::ffi::c_char;
-        *fresh5 as ::core::ffi::c_uchar as ::core::ffi::c_int
-    };
-}
-
-#[inline]
-unsafe extern "C" fn feof_unlocked(mut __stream: *mut FILE) -> ::core::ffi::c_int {
-    return ((*__stream)._flags & _IO_EOF_SEEN != 0 as ::core::ffi::c_int) as ::core::ffi::c_int;
-}
-
-#[inline]
-unsafe extern "C" fn ferror_unlocked(mut __stream: *mut FILE) -> ::core::ffi::c_int {
-    return ((*__stream)._flags & _IO_ERR_SEEN != 0 as ::core::ffi::c_int) as ::core::ffi::c_int;
-}
-
-pub const true_0: ::core::ffi::c_int = 1 as ::core::ffi::c_int;
-
-pub const false_0: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
-
-pub const CHUNKSIZE: ::core::ffi::c_int = 10000 as ::core::ffi::c_int;
+pub const CHUNKSIZE: c_int = 10000;
 
 static mut treeMemory: *mut RecycleBin = ::core::ptr::null::<RecycleBin>() as *mut RecycleBin;
 
 #[cfg(feature = "openmp")]
-#[no_mangle]
-pub unsafe extern "C" fn initSplayTreeMemory() {
-    let mut n: ::core::ffi::c_int = 0;
+pub unsafe fn initSplayTreeMemory() {
+    let mut n: c_int = 0;
     n = omp_get_max_threads();
     crate::omp::critical(|| {
         if treeMemory.is_null() {
-            treeMemory = newRecycleBinArray(
-                n as ::core::ffi::c_uint,
-                ::core::mem::size_of::<SplayNode>() as size_t,
-                CHUNKSIZE,
-            );
+            treeMemory =
+                newRecycleBinArray(n as c_uint, size_of::<SplayNode>() as size_t, CHUNKSIZE);
         }
     });
 }
 
 #[cfg(not(feature = "openmp"))]
-unsafe extern "C" fn allocateSplayNode() -> *mut SplayNode {
+unsafe fn allocateSplayNode() -> *mut SplayNode {
     if treeMemory.is_null() {
-        treeMemory = newRecycleBin(::core::mem::size_of::<SplayNode>() as size_t, CHUNKSIZE);
+        treeMemory = newRecycleBin(size_of::<SplayNode>() as size_t, CHUNKSIZE);
     }
     return allocatePointer(treeMemory) as *mut SplayNode;
 }
 
 #[cfg(feature = "openmp")]
-unsafe extern "C" fn allocateSplayNode() -> *mut SplayNode {
+unsafe fn allocateSplayNode() -> *mut SplayNode {
     return allocatePointer(getRecycleBinInArray(treeMemory, omp_get_thread_num()))
         as *mut SplayNode;
 }
 
 #[cfg(not(feature = "openmp"))]
-#[no_mangle]
-pub unsafe extern "C" fn destroyAllSplayTrees() {
+pub unsafe fn destroyAllSplayTrees() {
     destroyRecycleBin(treeMemory);
     treeMemory = ::core::ptr::null_mut::<RecycleBin>();
 }
 
 #[cfg(feature = "openmp")]
-#[no_mangle]
-pub unsafe extern "C" fn destroyAllSplayTrees() {
+pub unsafe fn destroyAllSplayTrees() {
     destroyRecycleBinArray(treeMemory);
     treeMemory = ::core::ptr::null_mut::<RecycleBin>();
 }
 
-unsafe extern "C" fn SingleRotateWithLeft(mut K2: *mut SplayNode) -> *mut SplayNode {
+unsafe fn SingleRotateWithLeft(mut K2: *mut SplayNode) -> *mut SplayNode {
     let mut K1: *mut SplayNode = ::core::ptr::null_mut::<SplayNode>();
     K1 = (*K2).left as *mut SplayNode;
     (*K2).left = (*K1).right;
@@ -471,7 +104,7 @@ unsafe extern "C" fn SingleRotateWithLeft(mut K2: *mut SplayNode) -> *mut SplayN
     return K1;
 }
 
-unsafe extern "C" fn SingleRotateWithRight(mut K1: *mut SplayNode) -> *mut SplayNode {
+unsafe fn SingleRotateWithRight(mut K1: *mut SplayNode) -> *mut SplayNode {
     let mut K2: *mut SplayNode = ::core::ptr::null_mut::<SplayNode>();
     K2 = (*K1).right as *mut SplayNode;
     (*K1).right = (*K2).left;
@@ -479,7 +112,7 @@ unsafe extern "C" fn SingleRotateWithRight(mut K1: *mut SplayNode) -> *mut Splay
     return K2;
 }
 
-unsafe extern "C" fn Splay(mut kmer: *mut Kmer, mut T: *mut SplayTree) -> *mut SplayTree {
+unsafe fn Splay(mut kmer: *mut Kmer, mut T: *mut SplayTree) -> *mut SplayTree {
     let mut Header: SplayNode = SplayNode {
         kmer: Kmer::ZERO,
         position: 0,
@@ -497,11 +130,11 @@ unsafe extern "C" fn Splay(mut kmer: *mut Kmer, mut T: *mut SplayTree) -> *mut S
     RightTreeMin = &raw mut Header;
     LeftTreeMax = RightTreeMin;
     while compareKmers(kmer, &raw mut (*T).kmer) != 0 {
-        if compareKmers(kmer, &raw mut (*T).kmer) < 0 as ::core::ffi::c_int {
+        if compareKmers(kmer, &raw mut (*T).kmer) < 0 {
             if (*T).left.is_null() {
                 break;
             }
-            if compareKmers(kmer, &raw mut (*(*T).left).kmer) < 0 as ::core::ffi::c_int {
+            if compareKmers(kmer, &raw mut (*(*T).left).kmer) < 0 {
                 T = SingleRotateWithLeft(T as *mut SplayNode) as *mut SplayTree;
             }
             if (*T).left.is_null() {
@@ -514,7 +147,7 @@ unsafe extern "C" fn Splay(mut kmer: *mut Kmer, mut T: *mut SplayTree) -> *mut S
             if (*T).right.is_null() {
                 break;
             }
-            if compareKmers(kmer, &raw mut (*(*T).right).kmer) > 0 as ::core::ffi::c_int {
+            if compareKmers(kmer, &raw mut (*(*T).right).kmer) > 0 {
                 T = SingleRotateWithRight(T as *mut SplayNode) as *mut SplayTree;
             }
             if (*T).right.is_null() {
@@ -532,14 +165,12 @@ unsafe extern "C" fn Splay(mut kmer: *mut Kmer, mut T: *mut SplayTree) -> *mut S
     return T;
 }
 
-#[no_mangle]
-pub unsafe extern "C" fn findInTree(mut X: *mut Kmer, mut T: *mut *mut SplayTree) -> *mut Kmer {
+pub unsafe fn findInTree(mut X: *mut Kmer, mut T: *mut *mut SplayTree) -> *mut Kmer {
     *T = Splay(X, *T);
     return &raw mut (**T).kmer;
 }
 
-#[no_mangle]
-pub unsafe extern "C" fn insertIntoTree(mut kmer: *mut Kmer, mut T: *mut *mut SplayTree) {
+pub unsafe fn insertIntoTree(mut kmer: *mut Kmer, mut T: *mut *mut SplayTree) {
     let mut newNode: *mut SplayNode = ::core::ptr::null_mut::<SplayNode>();
     if (*T).is_null() {
         newNode = allocateSplayNode();
@@ -550,14 +181,14 @@ pub unsafe extern "C" fn insertIntoTree(mut kmer: *mut Kmer, mut T: *mut *mut Sp
         return;
     }
     *T = Splay(kmer, *T);
-    if compareKmers(kmer, &raw mut (**T).kmer) < 0 as ::core::ffi::c_int {
+    if compareKmers(kmer, &raw mut (**T).kmer) < 0 {
         newNode = allocateSplayNode();
         copyKmers(&raw mut (*newNode).kmer, kmer);
         (*newNode).left = (**T).left;
         (*newNode).right = *T as *mut splayNode_st;
         (**T).left = ::core::ptr::null_mut::<splayNode_st>();
         *T = newNode as *mut SplayTree;
-    } else if compareKmers(&raw mut (**T).kmer, kmer) < 0 as ::core::ffi::c_int {
+    } else if compareKmers(&raw mut (**T).kmer, kmer) < 0 {
         newNode = allocateSplayNode();
         copyKmers(&raw mut (*newNode).kmer, kmer);
         (*newNode).right = (**T).right;
@@ -567,8 +198,7 @@ pub unsafe extern "C" fn insertIntoTree(mut kmer: *mut Kmer, mut T: *mut *mut Sp
     }
 }
 
-#[no_mangle]
-pub unsafe extern "C" fn findOrInsertOccurenceInSplayTree(
+pub unsafe fn findOrInsertOccurenceInSplayTree(
     mut kmer: *mut Kmer,
     mut seqID: *mut IDnum,
     mut position: *mut Coordinate,
@@ -586,7 +216,7 @@ pub unsafe extern "C" fn findOrInsertOccurenceInSplayTree(
         return false_0 as boolean;
     }
     *T = Splay(kmer, *T);
-    if compareKmers(kmer, &raw mut (**T).kmer) < 0 as ::core::ffi::c_int {
+    if compareKmers(kmer, &raw mut (**T).kmer) < 0 {
         newNode = allocateSplayNode();
         copyKmers(&raw mut (*newNode).kmer, kmer);
         (*newNode).seqID = *seqID;
@@ -596,7 +226,7 @@ pub unsafe extern "C" fn findOrInsertOccurenceInSplayTree(
         (**T).left = ::core::ptr::null_mut::<splayNode_st>();
         *T = newNode as *mut SplayTree;
         return false_0 as boolean;
-    } else if compareKmers(kmer, &raw mut (**T).kmer) > 0 as ::core::ffi::c_int {
+    } else if compareKmers(kmer, &raw mut (**T).kmer) > 0 {
         newNode = allocateSplayNode();
         copyKmers(&raw mut (*newNode).kmer, kmer);
         (*newNode).seqID = *seqID;
@@ -613,6 +243,9 @@ pub unsafe extern "C" fn findOrInsertOccurenceInSplayTree(
     };
 }
 
-pub use crate::c_abi::_IO_FILE;
-
 pub use crate::src::recycleBin::recycleBin_st;
+
+/// Undoes what an earlier run in this process left behind.
+pub(crate) unsafe fn reset_globals() {
+    treeMemory = ::core::ptr::null::<RecycleBin>() as *mut RecycleBin;
+}

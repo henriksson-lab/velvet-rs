@@ -20,97 +20,12 @@ Copyright 2010 Daniel Zerbino (zerbino@ebi.ac.uk)
 
 */
 
-extern "C" {
-    fn strtod(
-        __nptr: *const ::core::ffi::c_char,
-        __endptr: *mut *mut ::core::ffi::c_char,
-    ) -> ::core::ffi::c_double;
-    fn strtol(
-        __nptr: *const ::core::ffi::c_char,
-        __endptr: *mut *mut ::core::ffi::c_char,
-        __base: ::core::ffi::c_int,
-    ) -> ::core::ffi::c_long;
-    fn strtoll(
-        __nptr: *const ::core::ffi::c_char,
-        __endptr: *mut *mut ::core::ffi::c_char,
-        __base: ::core::ffi::c_int,
-    ) -> ::core::ffi::c_longlong;
-    fn free(__ptr: *mut ::core::ffi::c_void);
-    fn qsort(
-        __base: *mut ::core::ffi::c_void,
-        __nmemb: size_t,
-        __size: size_t,
-        __compar: __compar_fn_t,
-    );
-    static mut stdin: *mut FILE;
-    static mut stdout: *mut FILE;
-    fn vfprintf(
-        __s: *mut FILE,
-        __format: *const ::core::ffi::c_char,
-        __arg: ::core::ffi::VaList,
-    ) -> ::core::ffi::c_int;
-    fn getc(__stream: *mut FILE) -> ::core::ffi::c_int;
-    fn putc(__c: ::core::ffi::c_int, __stream: *mut FILE) -> ::core::ffi::c_int;
-    fn __uflow(_: *mut FILE) -> ::core::ffi::c_int;
-    fn __overflow(_: *mut FILE, _: ::core::ffi::c_int) -> ::core::ffi::c_int;
-    fn mallocOrExit3(
-        count: size_t,
-        size: size_t,
-        name: *const ::core::ffi::c_char,
-    ) -> *mut ::core::ffi::c_void;
-    fn callocOrExit3(
-        count: size_t,
-        size: size_t,
-        name: *const ::core::ffi::c_char,
-    ) -> *mut ::core::ffi::c_void;
-    fn velvetLog(format: *const ::core::ffi::c_char, ...);
-    fn copyKmers(k1: *mut Kmer, k2: *mut Kmer);
-    fn compareKmers(k1: *mut Kmer, k2: *mut Kmer) -> ::core::ffi::c_int;
-    fn getKmerKey(kmer: *mut Kmer) -> KmerKey;
-    fn resetKeyFilter(keyLength: ::core::ffi::c_int);
-}
-
-#[derive(Copy, Clone)]
-#[repr(C)]
-pub struct __va_list_tag {
-    pub gp_offset: ::core::ffi::c_uint,
-    pub fp_offset: ::core::ffi::c_uint,
-    pub overflow_arg_area: *mut ::core::ffi::c_void,
-    pub reg_save_area: *mut ::core::ffi::c_void,
-}
-
-pub type size_t = usize;
-
-pub type __uint16_t = u16;
-
-pub type __int32_t = i32;
-
-pub type __uint32_t = u32;
-
-pub type __int64_t = i64;
-
-pub type __uint64_t = u64;
-
-pub type __off_t = ::core::ffi::c_long;
-
-pub type __off64_t = ::core::ffi::c_long;
-
-pub type int32_t = __int32_t;
-
-pub type int64_t = __int64_t;
-
-pub type __compar_fn_t = Option<
-    unsafe extern "C" fn(
-        *const ::core::ffi::c_void,
-        *const ::core::ffi::c_void,
-    ) -> ::core::ffi::c_int,
->;
-
-pub type _IO_lock_t = ();
-
-pub type FILE = _IO_FILE;
-
-pub type uint64_t = __uint64_t;
+#[allow(unused_imports)]
+use crate::platform::*;
+#[allow(unused_imports)]
+use crate::src::kmer::{compareKmers, copyKmers, getKmerKey, resetKeyFilter};
+#[allow(unused_imports)]
+use crate::src::utility::{callocOrExit3, mallocOrExit3};
 
 pub use crate::src::globals::IDnum;
 
@@ -139,277 +54,30 @@ pub struct kmerOccurenceTable_st {
     pub accelerationTable: *mut IDnum,
     pub kmerTableSize: IDnum,
     pub kmerOccurenceIndex: IDnum,
-    pub accelerationShift: ::core::ffi::c_short,
-    pub accelerationBits: ::core::ffi::c_short,
+    pub accelerationShift: c_short,
+    pub accelerationBits: c_short,
 }
 
 pub type KmerOccurenceTable = kmerOccurenceTable_st;
 
-pub const NULL: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<::core::ffi::c_void>();
-
-pub const NULL_0: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<::core::ffi::c_void>();
-
-#[inline]
-unsafe extern "C" fn atoi(mut __nptr: *const ::core::ffi::c_char) -> ::core::ffi::c_int {
-    return strtol(
-        __nptr,
-        NULL as *mut *mut ::core::ffi::c_char,
-        10 as ::core::ffi::c_int,
-    ) as ::core::ffi::c_int;
-}
-
-#[inline]
-unsafe extern "C" fn atol(mut __nptr: *const ::core::ffi::c_char) -> ::core::ffi::c_long {
-    return strtol(
-        __nptr,
-        NULL as *mut *mut ::core::ffi::c_char,
-        10 as ::core::ffi::c_int,
-    );
-}
-
-#[inline]
-unsafe extern "C" fn atoll(mut __nptr: *const ::core::ffi::c_char) -> ::core::ffi::c_longlong {
-    return strtoll(
-        __nptr,
-        NULL as *mut *mut ::core::ffi::c_char,
-        10 as ::core::ffi::c_int,
-    );
-}
-
-#[inline]
-unsafe extern "C" fn __bswap_16(mut __bsx: __uint16_t) -> __uint16_t {
-    return (__bsx as ::core::ffi::c_int >> 8 as ::core::ffi::c_int & 0xff as ::core::ffi::c_int
-        | (__bsx as ::core::ffi::c_int & 0xff as ::core::ffi::c_int) << 8 as ::core::ffi::c_int)
-        as __uint16_t;
-}
-
-#[inline]
-unsafe extern "C" fn __bswap_32(mut __bsx: __uint32_t) -> __uint32_t {
-    return (__bsx & 0xff000000 as __uint32_t) >> 24 as ::core::ffi::c_int
-        | (__bsx & 0xff0000 as __uint32_t) >> 8 as ::core::ffi::c_int
-        | (__bsx & 0xff00 as __uint32_t) << 8 as ::core::ffi::c_int
-        | (__bsx & 0xff as __uint32_t) << 24 as ::core::ffi::c_int;
-}
-
-#[inline]
-unsafe extern "C" fn __bswap_64(mut __bsx: __uint64_t) -> __uint64_t {
-    return ((__bsx as ::core::ffi::c_ulonglong & 0xff00000000000000 as ::core::ffi::c_ulonglong)
-        >> 56 as ::core::ffi::c_int
-        | (__bsx as ::core::ffi::c_ulonglong & 0xff000000000000 as ::core::ffi::c_ulonglong)
-            >> 40 as ::core::ffi::c_int
-        | (__bsx as ::core::ffi::c_ulonglong & 0xff0000000000 as ::core::ffi::c_ulonglong)
-            >> 24 as ::core::ffi::c_int
-        | (__bsx as ::core::ffi::c_ulonglong & 0xff00000000 as ::core::ffi::c_ulonglong)
-            >> 8 as ::core::ffi::c_int
-        | (__bsx as ::core::ffi::c_ulonglong & 0xff000000 as ::core::ffi::c_ulonglong)
-            << 8 as ::core::ffi::c_int
-        | (__bsx as ::core::ffi::c_ulonglong & 0xff0000 as ::core::ffi::c_ulonglong)
-            << 24 as ::core::ffi::c_int
-        | (__bsx as ::core::ffi::c_ulonglong & 0xff00 as ::core::ffi::c_ulonglong)
-            << 40 as ::core::ffi::c_int
-        | (__bsx as ::core::ffi::c_ulonglong & 0xff as ::core::ffi::c_ulonglong)
-            << 56 as ::core::ffi::c_int) as __uint64_t;
-}
-
-#[inline]
-unsafe extern "C" fn __uint16_identity(mut __x: __uint16_t) -> __uint16_t {
-    return __x;
-}
-
-#[inline]
-unsafe extern "C" fn __uint32_identity(mut __x: __uint32_t) -> __uint32_t {
-    return __x;
-}
-
-#[inline]
-unsafe extern "C" fn __uint64_identity(mut __x: __uint64_t) -> __uint64_t {
-    return __x;
-}
-
-#[inline]
-unsafe extern "C" fn bsearch(
-    mut __key: *const ::core::ffi::c_void,
-    mut __base: *const ::core::ffi::c_void,
-    mut __nmemb: size_t,
-    mut __size: size_t,
-    mut __compar: __compar_fn_t,
-) -> *mut ::core::ffi::c_void {
-    let mut __l: size_t = 0;
-    let mut __u: size_t = 0;
-    let mut __idx: size_t = 0;
-    let mut __p: *const ::core::ffi::c_void = ::core::ptr::null::<::core::ffi::c_void>();
-    let mut __comparison: ::core::ffi::c_int = 0;
-    __l = 0 as size_t;
-    __u = __nmemb;
-    while __l < __u {
-        __idx = __l.wrapping_add(__u).wrapping_div(2 as size_t);
-        __p = (__base as *const ::core::ffi::c_char).offset(__idx.wrapping_mul(__size) as isize)
-            as *const ::core::ffi::c_void;
-        __comparison = Some(__compar.expect("non-null function pointer"))
-            .expect("non-null function pointer")(__key, __p);
-        if __comparison < 0 as ::core::ffi::c_int {
-            __u = __idx;
-        } else if __comparison > 0 as ::core::ffi::c_int {
-            __l = __idx.wrapping_add(1 as size_t);
-        } else {
-            return __p as *mut ::core::ffi::c_void;
-        }
-    }
-    return NULL;
-}
-
-#[inline]
-unsafe extern "C" fn atof(mut __nptr: *const ::core::ffi::c_char) -> ::core::ffi::c_double {
-    return strtod(__nptr, NULL as *mut *mut ::core::ffi::c_char);
-}
-
-pub const _IO_EOF_SEEN: ::core::ffi::c_int = 0x10 as ::core::ffi::c_int;
-
-pub const _IO_ERR_SEEN: ::core::ffi::c_int = 0x20 as ::core::ffi::c_int;
-
-#[inline]
-unsafe extern "C" fn vprintf(
-    mut __fmt: *const ::core::ffi::c_char,
-    mut __arg: ::core::ffi::VaList,
-) -> ::core::ffi::c_int {
-    return vfprintf(stdout, __fmt, __arg);
-}
-
-#[inline]
-unsafe extern "C" fn getchar() -> ::core::ffi::c_int {
-    return getc(stdin);
-}
-
-#[inline]
-unsafe extern "C" fn fgetc_unlocked(mut __fp: *mut FILE) -> ::core::ffi::c_int {
-    return if ((*__fp)._IO_read_ptr >= (*__fp)._IO_read_end) as ::core::ffi::c_int
-        as ::core::ffi::c_long
-        != 0
-    {
-        __uflow(__fp)
-    } else {
-        let fresh2 = (*__fp)._IO_read_ptr;
-        (*__fp)._IO_read_ptr = (*__fp)._IO_read_ptr.offset(1);
-        *(fresh2 as *mut ::core::ffi::c_uchar) as ::core::ffi::c_int
-    };
-}
-
-#[inline]
-unsafe extern "C" fn getc_unlocked(mut __fp: *mut FILE) -> ::core::ffi::c_int {
-    return if ((*__fp)._IO_read_ptr >= (*__fp)._IO_read_end) as ::core::ffi::c_int
-        as ::core::ffi::c_long
-        != 0
-    {
-        __uflow(__fp)
-    } else {
-        let fresh0 = (*__fp)._IO_read_ptr;
-        (*__fp)._IO_read_ptr = (*__fp)._IO_read_ptr.offset(1);
-        *(fresh0 as *mut ::core::ffi::c_uchar) as ::core::ffi::c_int
-    };
-}
-
-#[inline]
-unsafe extern "C" fn getchar_unlocked() -> ::core::ffi::c_int {
-    return if ((*stdin)._IO_read_ptr >= (*stdin)._IO_read_end) as ::core::ffi::c_int
-        as ::core::ffi::c_long
-        != 0
-    {
-        __uflow(stdin)
-    } else {
-        let fresh1 = (*stdin)._IO_read_ptr;
-        (*stdin)._IO_read_ptr = (*stdin)._IO_read_ptr.offset(1);
-        *(fresh1 as *mut ::core::ffi::c_uchar) as ::core::ffi::c_int
-    };
-}
-
-#[inline]
-unsafe extern "C" fn putchar(mut __c: ::core::ffi::c_int) -> ::core::ffi::c_int {
-    return putc(__c, stdout);
-}
-
-#[inline]
-unsafe extern "C" fn fputc_unlocked(
-    mut __c: ::core::ffi::c_int,
-    mut __stream: *mut FILE,
-) -> ::core::ffi::c_int {
-    return if ((*__stream)._IO_write_ptr >= (*__stream)._IO_write_end) as ::core::ffi::c_int
-        as ::core::ffi::c_long
-        != 0
-    {
-        __overflow(__stream, __c as ::core::ffi::c_uchar as ::core::ffi::c_int)
-    } else {
-        let fresh3 = (*__stream)._IO_write_ptr;
-        (*__stream)._IO_write_ptr = (*__stream)._IO_write_ptr.offset(1);
-        *fresh3 = __c as ::core::ffi::c_char;
-        *fresh3 as ::core::ffi::c_uchar as ::core::ffi::c_int
-    };
-}
-
-#[inline]
-unsafe extern "C" fn putc_unlocked(
-    mut __c: ::core::ffi::c_int,
-    mut __stream: *mut FILE,
-) -> ::core::ffi::c_int {
-    return if ((*__stream)._IO_write_ptr >= (*__stream)._IO_write_end) as ::core::ffi::c_int
-        as ::core::ffi::c_long
-        != 0
-    {
-        __overflow(__stream, __c as ::core::ffi::c_uchar as ::core::ffi::c_int)
-    } else {
-        let fresh4 = (*__stream)._IO_write_ptr;
-        (*__stream)._IO_write_ptr = (*__stream)._IO_write_ptr.offset(1);
-        *fresh4 = __c as ::core::ffi::c_char;
-        *fresh4 as ::core::ffi::c_uchar as ::core::ffi::c_int
-    };
-}
-
-#[inline]
-unsafe extern "C" fn putchar_unlocked(mut __c: ::core::ffi::c_int) -> ::core::ffi::c_int {
-    return if ((*stdout)._IO_write_ptr >= (*stdout)._IO_write_end) as ::core::ffi::c_int
-        as ::core::ffi::c_long
-        != 0
-    {
-        __overflow(stdout, __c as ::core::ffi::c_uchar as ::core::ffi::c_int)
-    } else {
-        let fresh5 = (*stdout)._IO_write_ptr;
-        (*stdout)._IO_write_ptr = (*stdout)._IO_write_ptr.offset(1);
-        *fresh5 = __c as ::core::ffi::c_char;
-        *fresh5 as ::core::ffi::c_uchar as ::core::ffi::c_int
-    };
-}
-
-#[inline]
-unsafe extern "C" fn feof_unlocked(mut __stream: *mut FILE) -> ::core::ffi::c_int {
-    return ((*__stream)._flags & _IO_EOF_SEEN != 0 as ::core::ffi::c_int) as ::core::ffi::c_int;
-}
-
-#[inline]
-unsafe extern "C" fn ferror_unlocked(mut __stream: *mut FILE) -> ::core::ffi::c_int {
-    return ((*__stream)._flags & _IO_ERR_SEEN != 0 as ::core::ffi::c_int) as ::core::ffi::c_int;
-}
-
-pub const true_0: ::core::ffi::c_int = 1 as ::core::ffi::c_int;
-
-#[no_mangle]
 pub unsafe extern "C" fn compareKmerOccurences(
-    mut A: *const ::core::ffi::c_void,
-    mut B: *const ::core::ffi::c_void,
-) -> ::core::ffi::c_int {
+    mut A: *const c_void,
+    mut B: *const c_void,
+) -> c_int {
     let mut a: *mut KmerOccurence = A as *mut KmerOccurence;
     let mut b: *mut KmerOccurence = B as *mut KmerOccurence;
     return compareKmers(&raw mut (*a).kmer, &raw mut (*b).kmer);
 }
 
 #[inline]
-unsafe extern "C" fn keyInAccelerationTable(
+unsafe fn keyInAccelerationTable(
     mut kmer: *mut Kmer,
     mut table: *mut KmerOccurenceTable,
 ) -> KmerKey {
     return getKmerKey(kmer);
 }
 
-#[no_mangle]
-pub unsafe extern "C" fn findKmerInKmerOccurenceTable(
+pub unsafe fn findKmerInKmerOccurenceTable(
     mut kmer: *mut Kmer,
     mut table: *mut KmerOccurenceTable,
 ) -> *mut KmerOccurence {
@@ -418,7 +86,7 @@ pub unsafe extern "C" fn findKmerInKmerOccurenceTable(
     let mut leftIndex: Coordinate = 0;
     let mut rightIndex: Coordinate = 0;
     let mut middleIndex: Coordinate = 0;
-    let mut diff: ::core::ffi::c_int = 0;
+    let mut diff: c_int = 0;
     if !(*table).accelerationTable.is_null() {
         leftIndex = *(*table).accelerationTable.offset(key as isize) as Coordinate;
         rightIndex = *(*table)
@@ -434,14 +102,14 @@ pub unsafe extern "C" fn findKmerInKmerOccurenceTable(
             return ::core::ptr::null_mut::<KmerOccurence>();
         }
         diff = compareKmers(&raw mut (*array.offset(middleIndex as isize)).kmer, kmer);
-        if diff == 0 as ::core::ffi::c_int {
-            middleIndex = (middleIndex as ::core::ffi::c_long
-                - (*array.offset(middleIndex as isize)).offset as ::core::ffi::c_long)
+        if diff == 0 {
+            middleIndex = (middleIndex as c_long
+                - (*array.offset(middleIndex as isize)).offset as c_long)
                 as Coordinate;
             return array.offset(middleIndex as isize) as *mut KmerOccurence;
         } else if leftIndex == middleIndex {
             return ::core::ptr::null_mut::<KmerOccurence>();
-        } else if diff > 0 as ::core::ffi::c_int {
+        } else if diff > 0 {
             rightIndex = middleIndex;
         } else {
             leftIndex = middleIndex;
@@ -449,63 +117,55 @@ pub unsafe extern "C" fn findKmerInKmerOccurenceTable(
     }
 }
 
-#[no_mangle]
-pub unsafe extern "C" fn newKmerOccurenceTable(
-    mut accelerationBits: ::core::ffi::c_short,
-    mut wordLength: ::core::ffi::c_int,
+pub unsafe fn newKmerOccurenceTable(
+    mut accelerationBits: c_short,
+    mut wordLength: c_int,
 ) -> *mut KmerOccurenceTable {
     let mut kmerTable: *mut KmerOccurenceTable = mallocOrExit3(
         1 as size_t,
-        ::core::mem::size_of::<KmerOccurenceTable>() as size_t,
-        b"KmerOccurenceTable\0" as *const u8 as *const ::core::ffi::c_char,
+        size_of::<KmerOccurenceTable>() as size_t,
+        c"KmerOccurenceTable".as_ptr(),
     ) as *mut KmerOccurenceTable;
-    if accelerationBits as ::core::ffi::c_int > 2 as ::core::ffi::c_int * wordLength {
-        accelerationBits = (2 as ::core::ffi::c_int * wordLength) as ::core::ffi::c_short;
+    if accelerationBits as c_int > 2 * wordLength {
+        accelerationBits = (2 * wordLength) as c_short;
     }
-    if accelerationBits as ::core::ffi::c_int > 32 as ::core::ffi::c_int {
-        accelerationBits = 32 as ::core::ffi::c_short;
+    if accelerationBits as c_int > 32 {
+        accelerationBits = 32 as c_short;
     }
-    if accelerationBits as ::core::ffi::c_int > 0 as ::core::ffi::c_int {
-        resetKeyFilter(accelerationBits as ::core::ffi::c_int);
+    if accelerationBits as c_int > 0 {
+        resetKeyFilter(accelerationBits as c_int);
         (*kmerTable).accelerationBits = accelerationBits;
         (*kmerTable).accelerationTable = callocOrExit3(
-            ((1 as ::core::ffi::c_int as size_t) << accelerationBits as ::core::ffi::c_int)
-                .wrapping_add(1 as size_t),
-            ::core::mem::size_of::<IDnum>() as size_t,
-            b"IDnum\0" as *const u8 as *const ::core::ffi::c_char,
+            ((1 as c_int as size_t) << accelerationBits as c_int).wrapping_add(1 as size_t),
+            size_of::<IDnum>() as size_t,
+            c"IDnum".as_ptr(),
         ) as *mut IDnum;
         (*kmerTable).accelerationShift =
-            (2 as ::core::ffi::c_int as ::core::ffi::c_short as ::core::ffi::c_int * wordLength
-                - accelerationBits as ::core::ffi::c_int) as ::core::ffi::c_short;
+            (2 as c_short as c_int * wordLength - accelerationBits as c_int) as c_short;
     } else {
-        (*kmerTable).accelerationBits = 0 as ::core::ffi::c_short;
+        (*kmerTable).accelerationBits = 0 as c_short;
         (*kmerTable).accelerationTable = ::core::ptr::null_mut::<IDnum>();
-        (*kmerTable).accelerationShift = 0 as ::core::ffi::c_short;
+        (*kmerTable).accelerationShift = 0 as c_short;
     }
     return kmerTable;
 }
 
-#[no_mangle]
-pub unsafe extern "C" fn allocateKmerOccurences(
-    mut kmerCount: IDnum,
-    mut table: *mut KmerOccurenceTable,
-) {
+pub unsafe fn allocateKmerOccurences(mut kmerCount: IDnum, mut table: *mut KmerOccurenceTable) {
     let mut kmerOccurences: *mut KmerOccurence = callocOrExit3(
         (kmerCount + 1 as IDnum) as size_t,
-        ::core::mem::size_of::<KmerOccurence>() as size_t,
-        b"KmerOccurence\0" as *const u8 as *const ::core::ffi::c_char,
+        size_of::<KmerOccurence>() as size_t,
+        c"KmerOccurence".as_ptr(),
     ) as *mut KmerOccurence;
-    (*kmerOccurences.offset(kmerCount as isize)).position = -(1 as ::core::ffi::c_int) as IDnum;
-    (*kmerOccurences.offset(kmerCount as isize)).nodeID = 0 as ::core::ffi::c_int as IDnum;
+    (*kmerOccurences.offset(kmerCount as isize)).position = -(1) as IDnum;
+    (*kmerOccurences.offset(kmerCount as isize)).nodeID = 0 as IDnum;
     (*table).kmerTable = kmerOccurences;
     (*table).kmerTableSize = kmerCount;
     (*table).kmerOccurencePtr = kmerOccurences;
-    (*table).kmerOccurenceIndex = 0 as ::core::ffi::c_int as IDnum;
+    (*table).kmerOccurenceIndex = 0 as IDnum;
 }
 
 #[cfg(not(feature = "openmp"))]
-#[no_mangle]
-pub unsafe extern "C" fn recordKmerOccurence(
+pub unsafe fn recordKmerOccurence(
     mut kmer: *mut Kmer,
     mut nodeID: IDnum,
     mut position: Coordinate,
@@ -522,8 +182,7 @@ pub unsafe extern "C" fn recordKmerOccurence(
 }
 
 #[cfg(feature = "openmp")]
-#[no_mangle]
-pub unsafe extern "C" fn recordKmerOccurence(
+pub unsafe fn recordKmerOccurence(
     mut kmer: *mut Kmer,
     mut nodeID: IDnum,
     mut position: Coordinate,
@@ -541,33 +200,38 @@ pub unsafe extern "C" fn recordKmerOccurence(
     (*kmerOccurence).position = position as IDnum;
 }
 
-#[no_mangle]
-pub unsafe extern "C" fn sortKmerOccurenceTable(mut table: *mut KmerOccurenceTable) {
+pub unsafe fn sortKmerOccurenceTable(mut table: *mut KmerOccurenceTable) {
     let mut lastHeader: KmerKey = 0 as KmerKey;
     let mut header: KmerKey = 0;
     let mut accelPtr: *mut IDnum = ::core::ptr::null_mut::<IDnum>();
     let mut kmerOccurenceIndex: IDnum = 0;
     let mut kmerOccurence: *mut KmerOccurence = ::core::ptr::null_mut::<KmerOccurence>();
     let mut previous: *mut KmerOccurence = ::core::ptr::null_mut::<KmerOccurence>();
-    velvetLog(b"Sorting kmer occurence table ... \n\0" as *const u8 as *const ::core::ffi::c_char);
-    qsort(
-        (*table).kmerTable as *mut ::core::ffi::c_void,
-        (*table).kmerTableSize as size_t,
-        ::core::mem::size_of::<KmerOccurence>() as size_t,
-        Some(
-            compareKmerOccurences
-                as unsafe extern "C" fn(
-                    *const ::core::ffi::c_void,
-                    *const ::core::ffi::c_void,
-                ) -> ::core::ffi::c_int,
-        ),
-    );
-    velvetLog(b"Sorting done.\n\0" as *const u8 as *const ::core::ffi::c_char);
-    velvetLog(b"Computing acceleration table... \n\0" as *const u8 as *const ::core::ffi::c_char);
+    velvetLog!(c"Sorting kmer occurence table ... \n".as_ptr());
+    // Masked k-mers were counted but not recorded: their blank entries would
+    // pass for poly-A.
+    (*table).kmerTableSize = (*table).kmerOccurenceIndex;
+    // This is the largest array of a run, so it is sorted in place. Equal k-mers
+    // are put in the order of their sequences, whichever thread came first.
+    if (*table).kmerTableSize > 0 {
+        core::slice::from_raw_parts_mut((*table).kmerTable, (*table).kmerTableSize as usize)
+            .sort_unstable_by(|a, b| {
+                compareKmerOccurences((&raw const *a).cast(), (&raw const *b).cast())
+                    .cmp(&0)
+                    .then_with(|| {
+                        ({ a.nodeID })
+                            .unsigned_abs()
+                            .cmp(&{ b.nodeID }.unsigned_abs())
+                            .then({ a.position }.cmp(&{ b.position }))
+                    })
+            });
+    }
+    velvetLog!(c"Sorting done.\n".as_ptr());
+    velvetLog!(c"Computing acceleration table... \n".as_ptr());
     if !(*table).accelerationTable.is_null() {
         accelPtr = (*table).accelerationTable;
-        *accelPtr = 0 as ::core::ffi::c_int as IDnum;
-        kmerOccurenceIndex = 0 as ::core::ffi::c_int as IDnum;
+        *accelPtr = 0 as IDnum;
+        kmerOccurenceIndex = 0 as IDnum;
         while kmerOccurenceIndex < (*table).kmerTableSize {
             header = keyInAccelerationTable(
                 &raw mut (*(*table).kmerTable.offset(kmerOccurenceIndex as isize)).kmer,
@@ -580,25 +244,19 @@ pub unsafe extern "C" fn sortKmerOccurenceTable(mut table: *mut KmerOccurenceTab
             }
             kmerOccurenceIndex += 1;
         }
-        while lastHeader
-            < (1 as ::core::ffi::c_int as KmerKey)
-                << (*table).accelerationBits as ::core::ffi::c_int
-        {
+        while lastHeader < (1 as KmerKey) << (*table).accelerationBits as c_int {
             lastHeader = lastHeader.wrapping_add(1);
             accelPtr = accelPtr.offset(1);
             *accelPtr = (*table).kmerTableSize;
         }
     }
-    velvetLog(b"Computing offsets... \n\0" as *const u8 as *const ::core::ffi::c_char);
+    velvetLog!(c"Computing offsets... \n".as_ptr());
     kmerOccurence = (*table).kmerTable;
     previous = ::core::ptr::null_mut::<KmerOccurence>();
-    kmerOccurenceIndex = 1 as ::core::ffi::c_int as IDnum;
+    kmerOccurenceIndex = 0 as IDnum;
     while kmerOccurenceIndex < (*table).kmerTableSize {
         if !previous.is_null()
-            && compareKmerOccurences(
-                kmerOccurence as *const ::core::ffi::c_void,
-                previous as *const ::core::ffi::c_void,
-            ) == 0 as ::core::ffi::c_int
+            && compareKmerOccurences(kmerOccurence as *const c_void, previous as *const c_void) == 0
         {
             (*kmerOccurence).offset = (*previous).offset + 1 as IDnum;
         }
@@ -608,11 +266,8 @@ pub unsafe extern "C" fn sortKmerOccurenceTable(mut table: *mut KmerOccurenceTab
     }
 }
 
-#[no_mangle]
-pub unsafe extern "C" fn getNextKmerOccurence(
-    mut current: *mut KmerOccurence,
-) -> *mut KmerOccurence {
-    let mut next: *mut KmerOccurence = current.offset(1 as ::core::ffi::c_int as isize);
+pub unsafe fn getNextKmerOccurence(mut current: *mut KmerOccurence) -> *mut KmerOccurence {
+    let mut next: *mut KmerOccurence = current.offset(1 as isize);
     if (*next).nodeID == 0 as IDnum || (*next).offset == 0 as IDnum {
         return ::core::ptr::null_mut::<KmerOccurence>();
     } else {
@@ -620,24 +275,19 @@ pub unsafe extern "C" fn getNextKmerOccurence(
     };
 }
 
-#[no_mangle]
-pub unsafe extern "C" fn destroyKmerOccurenceTable(mut kmerTable: *mut KmerOccurenceTable) {
+pub unsafe fn destroyKmerOccurenceTable(mut kmerTable: *mut KmerOccurenceTable) {
     if kmerTable.is_null() {
         return;
     }
-    free((*kmerTable).kmerTable as *mut ::core::ffi::c_void);
-    free((*kmerTable).accelerationTable as *mut ::core::ffi::c_void);
-    free(kmerTable as *mut ::core::ffi::c_void);
+    free((*kmerTable).kmerTable as *mut c_void);
+    free((*kmerTable).accelerationTable as *mut c_void);
+    free(kmerTable as *mut c_void);
 }
 
-#[no_mangle]
-pub unsafe extern "C" fn getKmerOccurenceNodeID(mut occurence: *mut KmerOccurence) -> IDnum {
+pub unsafe fn getKmerOccurenceNodeID(mut occurence: *mut KmerOccurence) -> IDnum {
     return (*occurence).nodeID;
 }
 
-#[no_mangle]
-pub unsafe extern "C" fn getKmerOccurencePosition(mut occurence: *mut KmerOccurence) -> Coordinate {
+pub unsafe fn getKmerOccurencePosition(mut occurence: *mut KmerOccurence) -> Coordinate {
     return (*occurence).position as Coordinate;
 }
-
-pub use crate::c_abi::_IO_FILE;

@@ -20,292 +20,55 @@ Copyright 2007, 2008 Daniel Zerbino (zerbino@ebi.ac.uk)
 
 */
 
-extern "C" {
-    fn strtod(
-        __nptr: *const ::core::ffi::c_char,
-        __endptr: *mut *mut ::core::ffi::c_char,
-    ) -> ::core::ffi::c_double;
-    fn strtol(
-        __nptr: *const ::core::ffi::c_char,
-        __endptr: *mut *mut ::core::ffi::c_char,
-        __base: ::core::ffi::c_int,
-    ) -> ::core::ffi::c_long;
-    fn strtoll(
-        __nptr: *const ::core::ffi::c_char,
-        __endptr: *mut *mut ::core::ffi::c_char,
-        __base: ::core::ffi::c_int,
-    ) -> ::core::ffi::c_longlong;
-    fn free(__ptr: *mut ::core::ffi::c_void);
-    fn exit(__status: ::core::ffi::c_int) -> !;
-    static mut stdin: *mut FILE;
-    static mut stdout: *mut FILE;
-    fn remove(__filename: *const ::core::ffi::c_char) -> ::core::ffi::c_int;
-    fn fclose(__stream: *mut FILE) -> ::core::ffi::c_int;
-    fn fopen(
-        __filename: *const ::core::ffi::c_char,
-        __modes: *const ::core::ffi::c_char,
-    ) -> *mut FILE;
-    fn printf(__format: *const ::core::ffi::c_char, ...) -> ::core::ffi::c_int;
-    fn vfprintf(
-        __s: *mut FILE,
-        __format: *const ::core::ffi::c_char,
-        __arg: ::core::ffi::VaList,
-    ) -> ::core::ffi::c_int;
-    fn sscanf(
-        __s: *const ::core::ffi::c_char,
-        __format: *const ::core::ffi::c_char,
-        ...
-    ) -> ::core::ffi::c_int;
-    fn getc(__stream: *mut FILE) -> ::core::ffi::c_int;
-    fn putc(__c: ::core::ffi::c_int, __stream: *mut FILE) -> ::core::ffi::c_int;
-    fn puts(__s: *const ::core::ffi::c_char) -> ::core::ffi::c_int;
-    fn __uflow(_: *mut FILE) -> ::core::ffi::c_int;
-    fn __overflow(_: *mut FILE, _: ::core::ffi::c_int) -> ::core::ffi::c_int;
-    fn strcpy(
-        __dest: *mut ::core::ffi::c_char,
-        __src: *const ::core::ffi::c_char,
-    ) -> *mut ::core::ffi::c_char;
-    fn strcat(
-        __dest: *mut ::core::ffi::c_char,
-        __src: *const ::core::ffi::c_char,
-    ) -> *mut ::core::ffi::c_char;
-    fn strcmp(
-        __s1: *const ::core::ffi::c_char,
-        __s2: *const ::core::ffi::c_char,
-    ) -> ::core::ffi::c_int;
-    fn strncmp(
-        __s1: *const ::core::ffi::c_char,
-        __s2: *const ::core::ffi::c_char,
-        __n: size_t,
-    ) -> ::core::ffi::c_int;
-    fn strchr(__s: *const ::core::ffi::c_char, __c: ::core::ffi::c_int)
-        -> *mut ::core::ffi::c_char;
-    fn strlen(__s: *const ::core::ffi::c_char) -> size_t;
-    fn access(__name: *const ::core::ffi::c_char, __type: ::core::ffi::c_int)
-        -> ::core::ffi::c_int;
-    fn displayGeneralStatistics(
-        graph: *mut Graph,
-        filename: *mut ::core::ffi::c_char,
-        reads: *mut ReadSet,
-    );
-    fn exportLongNodeSequences(
-        filename: *mut ::core::ffi::c_char,
-        graph: *mut Graph,
-        minLength: Coordinate,
-        reads: *mut ReadSet,
-        readLengths: *mut ShortLength,
-        minCov: IDnum,
-    );
-    fn estimated_cov(
-        graph: *mut Graph,
-        directory: *mut ::core::ffi::c_char,
-    ) -> ::core::ffi::c_double;
-    fn removeLowCoverageNodesAndDenounceDubiousReads(
-        graph: *mut Graph,
-        minCov: ::core::ffi::c_double,
-        reads: *mut ReadSet,
-        export: boolean,
-        minLength: Coordinate,
-        filename: *mut ::core::ffi::c_char,
-    ) -> *mut boolean;
-    fn removeLowLongCoverageNodesAndDenounceDubiousReads(
-        graph: *mut Graph,
-        minCov: ::core::ffi::c_double,
-        reads: *mut ReadSet,
-        dubious: *mut boolean,
-        export: boolean,
-        minLength: Coordinate,
-        filename: *mut ::core::ffi::c_char,
-    );
-    fn removeLowCoverageReferenceNodes(
-        graph: *mut Graph,
-        minCov: ::core::ffi::c_double,
-        minLongCov: ::core::ffi::c_double,
-        reads: *mut ReadSet,
-    );
-    fn exportAMOSContigs(
-        filename: *mut ::core::ffi::c_char,
-        graph: *mut Graph,
-        cutoff_length: Coordinate,
-        reads: *mut ReadSet,
-    );
-    fn logFinalStats(
-        graph: *mut Graph,
-        minContigKmerLength: Coordinate,
-        directory: *mut ::core::ffi::c_char,
-    );
-    fn exportUnusedReads(
-        graph: *mut Graph,
-        reads: *mut ReadSet,
-        minContigKmerLength: Coordinate,
-        filename: *mut ::core::ffi::c_char,
-    );
-    fn exportLongNodeMappings(
-        filename: *mut ::core::ffi::c_char,
-        graph: *mut Graph,
-        reads: *mut ReadSet,
-        minLength: Coordinate,
-        seqReadInfo: *mut SequencesReader,
-    );
-    fn removeHighCoverageNodes(
-        graph: *mut Graph,
-        maxCov: ::core::ffi::c_double,
-        export: boolean,
-        minLength: Coordinate,
-        filename: *mut ::core::ffi::c_char,
-    );
-    fn removeLowArcs(graph: *mut Graph, cutoff: ::core::ffi::c_double);
-    fn mallocOrExit3(
-        count: size_t,
-        size: size_t,
-        name: *const ::core::ffi::c_char,
-    ) -> *mut ::core::ffi::c_void;
-    fn callocOrExit3(
-        count: size_t,
-        size: size_t,
-        name: *const ::core::ffi::c_char,
-    ) -> *mut ::core::ffi::c_void;
-    fn setProgramName(name: *const ::core::ffi::c_char);
-    fn velvetLog(format: *const ::core::ffi::c_char, ...);
-    fn getSequenceLengths(reads: *mut ReadSet, wordLength: ::core::ffi::c_int) -> *mut ShortLength;
-    fn convertSequences(rs: *mut ReadSet);
-    fn importReadSet(filename: *mut ::core::ffi::c_char) -> *mut ReadSet;
-    fn logInstructions(
-        argc: ::core::ffi::c_int,
-        argv: *mut *mut ::core::ffi::c_char,
-        directory: *mut ::core::ffi::c_char,
-    );
-    fn createReadPairingArray(reads: *mut ReadSet);
-    fn pairedCategories(reads: *mut ReadSet) -> ::core::ffi::c_int;
-    fn detachDubiousReads(reads: *mut ReadSet, dubiousReads: *mut boolean);
-    fn destroyReadSet(reads: *mut ReadSet);
-    fn importRoadMapArray(filename: *mut ::core::ffi::c_char) -> *mut RoadMapArray;
-    fn destroyGraph(graph: *mut Graph);
-    fn getWordLength(graph: *mut Graph) -> ::core::ffi::c_int;
-    fn importGraph(filename: *mut ::core::ffi::c_char) -> *mut Graph;
-    fn exportGraph(
-        filename: *mut ::core::ffi::c_char,
-        graph: *mut Graph,
-        sequences: *mut TightString,
-    );
-    fn setInsertLengths(
-        graph: *mut Graph,
-        cat: Category,
-        insertLength: Coordinate,
-        insertLength_std_dev: Coordinate,
-    );
-    fn activateGapMarkers(graph: *mut Graph);
-    fn setUnreliableConnectionCutoff(val: ::core::ffi::c_int);
-    fn setPairedExpFraction(x: ::core::ffi::c_double);
-    fn importCnyReadSet(filename: *mut ::core::ffi::c_char) -> *mut ReadSet;
-    fn destroyPreGraph_pg(preGraph: *mut PreGraph);
-    fn exportPreGraph_pg(filename: *mut ::core::ffi::c_char, preGraph: *mut PreGraph);
-    fn newPreGraph_pg(
-        rdmaps: *mut RoadMapArray,
-        seqReadInfo: *mut SequencesReader,
-    ) -> *mut PreGraph;
-    fn concatenatePreGraph_pg(preGraph: *mut PreGraph);
-    fn clipTips_pg(preGraph: *mut PreGraph);
-    fn importPreGraph(
-        preGraphFilename: *mut ::core::ffi::c_char,
-        reads: *mut ReadSet,
-        roadmapFilename: *mut ::core::ffi::c_char,
-        readTracking: boolean,
-        accelerationBits: ::core::ffi::c_short,
-    ) -> *mut Graph;
-    fn importConnectedGraph(
-        connectedGraphFilename: *mut ::core::ffi::c_char,
-        reads: *mut ReadSet,
-        roadmapFilename: *mut ::core::ffi::c_char,
-        readTracking: boolean,
-        accelerationBits: ::core::ffi::c_short,
-    ) -> *mut Graph;
-    fn concatenateGraph(graph: *mut Graph);
-    fn clipTipsHard(graph: *mut Graph, conserveLong: boolean);
-    fn correctGraph(
-        graph: *mut Graph,
-        sequenceLengths: *mut ShortLength,
-        sequenceCategories: *mut Category,
-        conserveLong: boolean,
-    );
-    fn setMaxReadLength(value: ::core::ffi::c_int);
-    fn setMaxGaps(value: ::core::ffi::c_int);
-    fn setMaxDivergence(value: ::core::ffi::c_double);
-    fn setLocalMaxReadLength(value: ::core::ffi::c_int);
-    fn setLocalMaxGaps(value: ::core::ffi::c_int);
-    fn setLocalMaxDivergence(value: ::core::ffi::c_double);
-    fn readCoherentGraph(
-        graph: *mut Graph,
-        isUnique: Option<unsafe extern "C" fn(*mut Node) -> boolean>,
-        coverage: ::core::ffi::c_double,
-        reads: *mut ReadSet,
-    );
-    fn isUniqueSolexa(node: *mut Node) -> boolean;
-    fn setMultiplicityCutoff(value: ::core::ffi::c_int);
-    fn exploitShortReadPairs(
-        graph: *mut Graph,
-        reads: *mut ReadSet,
-        dubious: *mut boolean,
-        shadows: *mut boolean,
-        force_jumps: boolean,
-    );
-}
-
-#[derive(Copy, Clone)]
-#[repr(C)]
-pub struct __va_list_tag {
-    pub gp_offset: ::core::ffi::c_uint,
-    pub fp_offset: ::core::ffi::c_uint,
-    pub overflow_arg_area: *mut ::core::ffi::c_void,
-    pub reg_save_area: *mut ::core::ffi::c_void,
-}
-
-pub type size_t = usize;
-
-pub type __int8_t = i8;
-
-pub type __uint8_t = u8;
-
-pub type __int16_t = i16;
-
-pub type __uint16_t = u16;
-
-pub type __int32_t = i32;
-
-pub type __uint32_t = u32;
-
-pub type __int64_t = i64;
-
-pub type __uint64_t = u64;
-
-pub type __off_t = ::core::ffi::c_long;
-
-pub type __off64_t = ::core::ffi::c_long;
-
-pub type int8_t = __int8_t;
-
-pub type int16_t = __int16_t;
-
-pub type int32_t = __int32_t;
-
-pub type int64_t = __int64_t;
-
-pub type __compar_fn_t = Option<
-    unsafe extern "C" fn(
-        *const ::core::ffi::c_void,
-        *const ::core::ffi::c_void,
-    ) -> ::core::ffi::c_int,
->;
-
-pub type _IO_lock_t = ();
-
-pub type FILE = _IO_FILE;
-
-pub type uint8_t = __uint8_t;
-
-pub type uint32_t = __uint32_t;
-
-pub type uint64_t = __uint64_t;
+#[allow(unused_imports)]
+use crate::platform::*;
+#[allow(unused_imports)]
+use crate::src::binarySequences::importCnyReadSet;
+#[allow(unused_imports)]
+use crate::src::concatenatedGraph::concatenateGraph;
+#[allow(unused_imports)]
+use crate::src::concatenatedPreGraph::{clipTips_pg, concatenatePreGraph_pg};
+#[allow(unused_imports)]
+use crate::src::correctedGraph::{
+    clipTipsHard, correctGraph, setMaxDivergence, setMaxGaps, setMaxReadLength,
+};
+#[allow(unused_imports)]
+use crate::src::graph::{
+    activateGapMarkers, activateReadStarts, destroyGraph, exportGraph, getWordLength, importGraph,
+    readStartsAreActivated, sequenceCount, setInsertLengths,
+};
+#[allow(unused_imports)]
+use crate::src::graphReConstruction::{importConnectedGraph, importPreGraph};
+#[allow(unused_imports)]
+use crate::src::graphStats::{
+    displayGeneralStatistics, estimated_cov, exportAMOSContigs, exportLongNodeMappings,
+    exportLongNodeSequences, exportUnusedReads, logFinalStats, removeHighCoverageNodes,
+    removeLowArcs, removeLowCoverageNodesAndDenounceDubiousReads, removeLowCoverageReferenceNodes,
+    removeLowLongCoverageNodesAndDenounceDubiousReads,
+};
+#[allow(unused_imports)]
+use crate::src::locallyCorrectedGraph::{
+    setLocalMaxDivergence, setLocalMaxGaps, setLocalMaxReadLength,
+};
+#[allow(unused_imports)]
+use crate::src::preGraph::{destroyPreGraph_pg, exportPreGraph_pg};
+#[allow(unused_imports)]
+use crate::src::preGraphConstruction::newPreGraph_pg;
+#[allow(unused_imports)]
+use crate::src::readCoherentGraph::{isUniqueSolexa, readCoherentGraph, setMultiplicityCutoff};
+#[allow(unused_imports)]
+use crate::src::readSet::{
+    convertSequences, createReadPairingArray, destroyReadSet, detachDubiousReads,
+    getSequenceLengths, importReadSet, logInstructions, pairedCategories,
+};
+#[allow(unused_imports)]
+use crate::src::roadMap::importRoadMapArray;
+#[allow(unused_imports)]
+use crate::src::scaffold::{setPairedExpFraction, setUnreliableConnectionCutoff};
+#[allow(unused_imports)]
+use crate::src::shortReadPairs::exploitShortReadPairs;
+#[allow(unused_imports)]
+use crate::src::utility::{callocOrExit3, mallocOrExit3};
 
 pub use crate::src::globals::boolean;
 
@@ -321,7 +84,7 @@ pub use crate::src::globals::Probability;
 
 pub use crate::src::globals::Category;
 
-pub type Codon = ::core::ffi::c_uchar;
+pub type Codon = c_uchar;
 
 pub type TightString = tString_st;
 
@@ -343,446 +106,231 @@ pub type Node = node_st;
 
 pub type Graph = graph_st;
 
-pub const NULL: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<::core::ffi::c_void>();
+pub const R_OK: c_int = 4;
 
-pub const NULL_0: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<::core::ffi::c_void>();
+pub const VERSION_NUMBER: c_int = 1;
 
-#[inline]
-unsafe extern "C" fn atoi(mut __nptr: *const ::core::ffi::c_char) -> ::core::ffi::c_int {
-    return strtol(
-        __nptr,
-        NULL as *mut *mut ::core::ffi::c_char,
-        10 as ::core::ffi::c_int,
-    ) as ::core::ffi::c_int;
-}
+pub const RELEASE_NUMBER: c_int = 2;
 
-#[inline]
-unsafe extern "C" fn atol(mut __nptr: *const ::core::ffi::c_char) -> ::core::ffi::c_long {
-    return strtol(
-        __nptr,
-        NULL as *mut *mut ::core::ffi::c_char,
-        10 as ::core::ffi::c_int,
+pub const UPDATE_NUMBER: c_int = 10;
+
+pub const REFERENCE: c_int = 2 * CATEGORIES + 2;
+
+unsafe fn printUsage() {
+    puts!(c"Usage:".as_ptr());
+    puts!(c"./velvetg directory [options]".as_ptr());
+    puts!(c"".as_ptr());
+    puts!(c"\tdirectory\t\t\t: working directory name".as_ptr());
+    puts!(c"".as_ptr());
+    puts!(c"Standard options:".as_ptr());
+    puts!(
+        c"\t-cov_cutoff <floating-point|auto>\t: removal of low coverage nodes AFTER tour bus or allow the system to infer it".as_ptr(),
     );
-}
-
-#[inline]
-unsafe extern "C" fn atoll(mut __nptr: *const ::core::ffi::c_char) -> ::core::ffi::c_longlong {
-    return strtoll(
-        __nptr,
-        NULL as *mut *mut ::core::ffi::c_char,
-        10 as ::core::ffi::c_int,
+    puts!(c"\t\t(default: no removal)".as_ptr());
+    puts!(
+        c"\t-ins_length <integer>\t\t: expected distance between two paired end reads (default: no read pairing)".as_ptr(),
     );
+    puts!(
+        c"\t-read_trkg <yes|no>\t\t: tracking of short read positions in assembly (default: no tracking)".as_ptr(),
+    );
+    puts!(
+        c"\t-min_contig_lgth <integer>\t: minimum contig length exported to contigs.fa file (default: hash length * 2)".as_ptr(),
+    );
+    puts!(c"\t-amos_file <yes|no>\t\t: export assembly to AMOS file (default: no export)".as_ptr(),);
+    puts!(
+        c"\t-exp_cov <floating point|auto>\t: expected coverage of unique regions or allow the system to infer it".as_ptr(),
+    );
+    puts!(c"\t\t(default: no long or paired-end read resolution)".as_ptr(),);
+    puts!(
+        c"\t-long_cov_cutoff <floating-point>: removal of nodes with low long-read coverage AFTER tour bus".as_ptr(),
+    );
+    puts!(c"\t\t(default: no removal)".as_ptr());
+    puts!(c"".as_ptr());
+    puts!(c"Advanced options:".as_ptr());
+    puts!(
+        c"\t-ins_length* <integer>\t\t: expected distance between two paired-end reads in the respective short-read dataset (default: no read pairing)".as_ptr(),
+    );
+    puts!(
+        c"\t-ins_length_long <integer>\t: expected distance between two long paired-end reads (default: no read pairing)".as_ptr(),
+    );
+    puts!(
+        c"\t-ins_length*_sd <integer>\t: est. standard deviation of respective dataset (default: 10% of corresponding length)".as_ptr(),
+    );
+    puts!(c"\t\t[replace '*' by nothing, '2' or '_long' as necessary]".as_ptr(),);
+    puts!(
+        c"\t-scaffolding <yes|no>\t\t: scaffolding of contigs used paired end information (default: on)".as_ptr(),
+    );
+    puts!(
+        c"\t-max_branch_length <integer>\t: maximum length in base pair of bubble (default: 100)"
+            .as_ptr(),
+    );
+    puts!(
+        c"\t-max_divergence <floating-point>: maximum divergence rate between two branches in a bubble (default: 0.2)".as_ptr(),
+    );
+    puts!(
+        c"\t-max_gap_count <integer>\t: maximum number of gaps allowed in the alignment of the two branches of a bubble (default: 3)".as_ptr(),
+    );
+    puts!(
+        c"\t-min_pair_count <integer>\t: minimum number of paired end connections to justify the scaffolding of two long contigs (default: 5)".as_ptr(),
+    );
+    puts!(
+        c"\t-max_coverage <floating point>\t: removal of high coverage nodes AFTER tour bus (default: no removal)".as_ptr(),
+    );
+    puts!(
+        c"\t-coverage_mask <int>\t: minimum coverage required for confident regions of contigs (default: 1)".as_ptr(),
+    );
+    puts!(
+        c"\t-long_mult_cutoff <int>\t\t: minimum number of long reads required to merge contigs (default: 2)".as_ptr(),
+    );
+    puts!(
+        c"\t-unused_reads <yes|no>\t\t: export unused reads in UnusedReads.fa file (default: no)"
+            .as_ptr(),
+    );
+    puts!(
+        c"\t-alignments <yes|no>\t\t: export a summary of contig alignment to the reference sequences (default: no)".as_ptr(),
+    );
+    puts!(
+        c"\t-exportFiltered <yes|no>\t: export the long nodes which were eliminated by the coverage filters (default: no)".as_ptr(),
+    );
+    puts!(
+        c"\t-clean <yes|no>\t\t\t: remove all the intermediary files which are useless for recalculation (default : no)".as_ptr(),
+    );
+    puts!(
+        c"\t-very_clean <yes|no>\t\t: remove all the intermediary files (no recalculation possible) (default: no)".as_ptr(),
+    );
+    puts!(
+        c"\t-paired_exp_fraction <double>\t: remove all the paired end connections which less than the specified fraction of the expected count (default: 0.1)".as_ptr(),
+    );
+    puts!(
+        c"\t-shortMatePaired* <yes|no>\t: for mate-pair libraries, indicate that the library might be contaminated with paired-end reads (default no)".as_ptr(),
+    );
+    puts!(
+        c"\t-conserveLong <yes|no>\t\t: preserve sequences with long reads in them (default no)"
+            .as_ptr(),
+    );
+    puts!(c"".as_ptr());
+    puts!(c"Output:".as_ptr());
+    puts!(
+        c"\tdirectory/contigs.fa\t\t: fasta file of contigs longer than twice hash length".as_ptr(),
+    );
+    puts!(
+        c"\tdirectory/stats.txt\t\t: stats file (tab-spaced) useful for determining appropriate coverage cutoff".as_ptr(),
+    );
+    puts!(
+        c"\tdirectory/LastGraph\t\t: special formatted file with all the information on the final graph".as_ptr(),
+    );
+    puts!(c"\tdirectory/velvet_asm.afg\t: (if requested) AMOS compatible assembly file".as_ptr(),);
 }
 
-#[inline]
-unsafe extern "C" fn __bswap_16(mut __bsx: __uint16_t) -> __uint16_t {
-    return (__bsx as ::core::ffi::c_int >> 8 as ::core::ffi::c_int & 0xff as ::core::ffi::c_int
-        | (__bsx as ::core::ffi::c_int & 0xff as ::core::ffi::c_int) << 8 as ::core::ffi::c_int)
-        as __uint16_t;
-}
-
-#[inline]
-unsafe extern "C" fn __bswap_32(mut __bsx: __uint32_t) -> __uint32_t {
-    return (__bsx & 0xff000000 as __uint32_t) >> 24 as ::core::ffi::c_int
-        | (__bsx & 0xff0000 as __uint32_t) >> 8 as ::core::ffi::c_int
-        | (__bsx & 0xff00 as __uint32_t) << 8 as ::core::ffi::c_int
-        | (__bsx & 0xff as __uint32_t) << 24 as ::core::ffi::c_int;
-}
-
-#[inline]
-unsafe extern "C" fn __bswap_64(mut __bsx: __uint64_t) -> __uint64_t {
-    return ((__bsx as ::core::ffi::c_ulonglong & 0xff00000000000000 as ::core::ffi::c_ulonglong)
-        >> 56 as ::core::ffi::c_int
-        | (__bsx as ::core::ffi::c_ulonglong & 0xff000000000000 as ::core::ffi::c_ulonglong)
-            >> 40 as ::core::ffi::c_int
-        | (__bsx as ::core::ffi::c_ulonglong & 0xff0000000000 as ::core::ffi::c_ulonglong)
-            >> 24 as ::core::ffi::c_int
-        | (__bsx as ::core::ffi::c_ulonglong & 0xff00000000 as ::core::ffi::c_ulonglong)
-            >> 8 as ::core::ffi::c_int
-        | (__bsx as ::core::ffi::c_ulonglong & 0xff000000 as ::core::ffi::c_ulonglong)
-            << 8 as ::core::ffi::c_int
-        | (__bsx as ::core::ffi::c_ulonglong & 0xff0000 as ::core::ffi::c_ulonglong)
-            << 24 as ::core::ffi::c_int
-        | (__bsx as ::core::ffi::c_ulonglong & 0xff00 as ::core::ffi::c_ulonglong)
-            << 40 as ::core::ffi::c_int
-        | (__bsx as ::core::ffi::c_ulonglong & 0xff as ::core::ffi::c_ulonglong)
-            << 56 as ::core::ffi::c_int) as __uint64_t;
-}
-
-#[inline]
-unsafe extern "C" fn __uint16_identity(mut __x: __uint16_t) -> __uint16_t {
-    return __x;
-}
-
-#[inline]
-unsafe extern "C" fn __uint32_identity(mut __x: __uint32_t) -> __uint32_t {
-    return __x;
-}
-
-#[inline]
-unsafe extern "C" fn __uint64_identity(mut __x: __uint64_t) -> __uint64_t {
-    return __x;
-}
-
-#[inline]
-unsafe extern "C" fn bsearch(
-    mut __key: *const ::core::ffi::c_void,
-    mut __base: *const ::core::ffi::c_void,
-    mut __nmemb: size_t,
-    mut __size: size_t,
-    mut __compar: __compar_fn_t,
-) -> *mut ::core::ffi::c_void {
-    let mut __l: size_t = 0;
-    let mut __u: size_t = 0;
-    let mut __idx: size_t = 0;
-    let mut __p: *const ::core::ffi::c_void = ::core::ptr::null::<::core::ffi::c_void>();
-    let mut __comparison: ::core::ffi::c_int = 0;
-    __l = 0 as size_t;
-    __u = __nmemb;
-    while __l < __u {
-        __idx = __l.wrapping_add(__u).wrapping_div(2 as size_t);
-        __p = (__base as *const ::core::ffi::c_char).offset(__idx.wrapping_mul(__size) as isize)
-            as *const ::core::ffi::c_void;
-        __comparison = Some(__compar.expect("non-null function pointer"))
-            .expect("non-null function pointer")(__key, __p);
-        if __comparison < 0 as ::core::ffi::c_int {
-            __u = __idx;
-        } else if __comparison > 0 as ::core::ffi::c_int {
-            __l = __idx.wrapping_add(1 as size_t);
-        } else {
-            return __p as *mut ::core::ffi::c_void;
+/// Reads the value of an option. Upstream ignores one that is not a number, and
+/// then uses whatever the variable held.
+macro_rules! readOption {
+    ($option:expr, $value:expr, $format:expr, $target:expr) => {
+        if sscanf!($value, $format.as_ptr(), $target) != 1 {
+            exitErrorf!(
+                EXIT_FAILURE,
+                false_0 as boolean,
+                c"Invalid value for %s: %s".as_ptr(),
+                $option,
+                $value,
+            );
         }
+    };
+}
+
+/// The number, from 1 to CATEGORIES, within the name of an option.
+unsafe fn optionCategory(arg: *mut c_char, format: *const c_char) -> Category {
+    let mut number: c_int = 0;
+    sscanf!(arg, format, &raw mut number);
+    if number < 1 || number > CATEGORIES {
+        velvetLog!(c"Unknown option: %s\n".as_ptr(), arg,);
+        crate::src::globals::exit_debug(1);
     }
-    return NULL;
+    number as Category
 }
 
-#[inline]
-unsafe extern "C" fn atof(mut __nptr: *const ::core::ffi::c_char) -> ::core::ffi::c_double {
-    return strtod(__nptr, NULL as *mut *mut ::core::ffi::c_char);
+/// The limit keeps squares and sums of lengths within range.
+fn isInsertLength(length: Coordinate) -> bool {
+    (0..=i32::MAX as Coordinate).contains(&length)
 }
 
-pub const _IO_EOF_SEEN: ::core::ffi::c_int = 0x10 as ::core::ffi::c_int;
-
-pub const _IO_ERR_SEEN: ::core::ffi::c_int = 0x20 as ::core::ffi::c_int;
-
-#[inline]
-unsafe extern "C" fn vprintf(
-    mut __fmt: *const ::core::ffi::c_char,
-    mut __arg: ::core::ffi::VaList,
-) -> ::core::ffi::c_int {
-    return vfprintf(stdout, __fmt, __arg);
+/// Files of different runs would otherwise index past each other's arrays.
+unsafe fn checkReadCount(sequences: *mut ReadSet, count: IDnum) {
+    if (*sequences).readCount != count {
+        exitErrorf!(
+            EXIT_FAILURE,
+            false_0 as boolean,
+            c"The sequence file holds %li reads instead of %li; please run velveth again".as_ptr(),
+            (*sequences).readCount as c_long,
+            count as c_long,
+        );
+    }
 }
 
-#[inline]
-unsafe extern "C" fn getchar() -> ::core::ffi::c_int {
-    return getc(stdin);
+/// Writes the graph for later runs. A file cut off at the end of a line can pass
+/// for a whole one, so an interrupted run must not leave one under this name.
+unsafe fn saveGraph(filename: *mut c_char, graph: *mut Graph, sequences: *mut TightString) {
+    let partial = mallocOrExit3(
+        strlen(filename).wrapping_add(10 as size_t),
+        size_of::<c_char>() as size_t,
+        c"char".as_ptr(),
+    ) as *mut c_char;
+    strcpy(partial, filename);
+    strcat(partial, c".part".as_ptr());
+    exportGraph(partial, graph, sequences);
+    if let Err(error) = std::fs::rename(path(partial), path(filename)) {
+        fail(format!(
+            "Could not write to {}: {error}",
+            path(filename).display()
+        ));
+    }
+    free(partial as *mut c_void);
 }
 
-#[inline]
-unsafe extern "C" fn fgetc_unlocked(mut __fp: *mut FILE) -> ::core::ffi::c_int {
-    return if ((*__fp)._IO_read_ptr >= (*__fp)._IO_read_end) as ::core::ffi::c_int
-        as ::core::ffi::c_long
-        != 0
-    {
-        __uflow(__fp)
-    } else {
-        let fresh2 = (*__fp)._IO_read_ptr;
-        (*__fp)._IO_read_ptr = (*__fp)._IO_read_ptr.offset(1);
-        *(fresh2 as *mut ::core::ffi::c_uchar) as ::core::ffi::c_int
-    };
+/// A library of -shortMatePaired joins in at the round of its own number, which
+/// can lie beyond the number of paired libraries if others are unpaired or absent.
+unsafe fn shadowRounds(sequences: *mut ReadSet, shadows: &[boolean; CATEGORIES as usize]) -> c_int {
+    let mut rounds: c_int = 0;
+    let mut index: IDnum = 0;
+    while index < (*sequences).readCount {
+        let category = *(*sequences).categories.offset(index as isize) as c_int;
+        if category & 1 != 0
+            && category / 2 < CATEGORIES
+            && category / 2 >= rounds
+            && shadows[(category / 2) as usize] != 0
+        {
+            rounds = category / 2 + 1;
+        }
+        index += 1;
+    }
+    rounds
 }
 
-#[inline]
-unsafe extern "C" fn getc_unlocked(mut __fp: *mut FILE) -> ::core::ffi::c_int {
-    return if ((*__fp)._IO_read_ptr >= (*__fp)._IO_read_end) as ::core::ffi::c_int
-        as ::core::ffi::c_long
-        != 0
-    {
-        __uflow(__fp)
-    } else {
-        let fresh0 = (*__fp)._IO_read_ptr;
-        (*__fp)._IO_read_ptr = (*__fp)._IO_read_ptr.offset(1);
-        *(fresh0 as *mut ::core::ffi::c_uchar) as ::core::ffi::c_int
-    };
-}
-
-#[inline]
-unsafe extern "C" fn getchar_unlocked() -> ::core::ffi::c_int {
-    return if ((*stdin)._IO_read_ptr >= (*stdin)._IO_read_end) as ::core::ffi::c_int
-        as ::core::ffi::c_long
-        != 0
-    {
-        __uflow(stdin)
-    } else {
-        let fresh1 = (*stdin)._IO_read_ptr;
-        (*stdin)._IO_read_ptr = (*stdin)._IO_read_ptr.offset(1);
-        *(fresh1 as *mut ::core::ffi::c_uchar) as ::core::ffi::c_int
-    };
-}
-
-#[inline]
-unsafe extern "C" fn putchar(mut __c: ::core::ffi::c_int) -> ::core::ffi::c_int {
-    return putc(__c, stdout);
-}
-
-#[inline]
-unsafe extern "C" fn fputc_unlocked(
-    mut __c: ::core::ffi::c_int,
-    mut __stream: *mut FILE,
-) -> ::core::ffi::c_int {
-    return if ((*__stream)._IO_write_ptr >= (*__stream)._IO_write_end) as ::core::ffi::c_int
-        as ::core::ffi::c_long
-        != 0
-    {
-        __overflow(__stream, __c as ::core::ffi::c_uchar as ::core::ffi::c_int)
-    } else {
-        let fresh3 = (*__stream)._IO_write_ptr;
-        (*__stream)._IO_write_ptr = (*__stream)._IO_write_ptr.offset(1);
-        *fresh3 = __c as ::core::ffi::c_char;
-        *fresh3 as ::core::ffi::c_uchar as ::core::ffi::c_int
-    };
-}
-
-#[inline]
-unsafe extern "C" fn putc_unlocked(
-    mut __c: ::core::ffi::c_int,
-    mut __stream: *mut FILE,
-) -> ::core::ffi::c_int {
-    return if ((*__stream)._IO_write_ptr >= (*__stream)._IO_write_end) as ::core::ffi::c_int
-        as ::core::ffi::c_long
-        != 0
-    {
-        __overflow(__stream, __c as ::core::ffi::c_uchar as ::core::ffi::c_int)
-    } else {
-        let fresh4 = (*__stream)._IO_write_ptr;
-        (*__stream)._IO_write_ptr = (*__stream)._IO_write_ptr.offset(1);
-        *fresh4 = __c as ::core::ffi::c_char;
-        *fresh4 as ::core::ffi::c_uchar as ::core::ffi::c_int
-    };
-}
-
-#[inline]
-unsafe extern "C" fn putchar_unlocked(mut __c: ::core::ffi::c_int) -> ::core::ffi::c_int {
-    return if ((*stdout)._IO_write_ptr >= (*stdout)._IO_write_end) as ::core::ffi::c_int
-        as ::core::ffi::c_long
-        != 0
-    {
-        __overflow(stdout, __c as ::core::ffi::c_uchar as ::core::ffi::c_int)
-    } else {
-        let fresh5 = (*stdout)._IO_write_ptr;
-        (*stdout)._IO_write_ptr = (*stdout)._IO_write_ptr.offset(1);
-        *fresh5 = __c as ::core::ffi::c_char;
-        *fresh5 as ::core::ffi::c_uchar as ::core::ffi::c_int
-    };
-}
-
-#[inline]
-unsafe extern "C" fn feof_unlocked(mut __stream: *mut FILE) -> ::core::ffi::c_int {
-    return ((*__stream)._flags & _IO_EOF_SEEN != 0 as ::core::ffi::c_int) as ::core::ffi::c_int;
-}
-
-#[inline]
-unsafe extern "C" fn ferror_unlocked(mut __stream: *mut FILE) -> ::core::ffi::c_int {
-    return ((*__stream)._flags & _IO_ERR_SEEN != 0 as ::core::ffi::c_int) as ::core::ffi::c_int;
-}
-
-pub const R_OK: ::core::ffi::c_int = 4 as ::core::ffi::c_int;
-
-pub const true_0: ::core::ffi::c_int = 1 as ::core::ffi::c_int;
-
-pub const false_0: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
-
-pub const VERSION_NUMBER: ::core::ffi::c_int = 1 as ::core::ffi::c_int;
-
-pub const RELEASE_NUMBER: ::core::ffi::c_int = 2 as ::core::ffi::c_int;
-
-pub const UPDATE_NUMBER: ::core::ffi::c_int = 10 as ::core::ffi::c_int;
-
-pub const REFERENCE: ::core::ffi::c_int =
-    2 as ::core::ffi::c_int * CATEGORIES + 2 as ::core::ffi::c_int;
-
-unsafe extern "C" fn printUsage() {
-    puts(b"Usage:\0" as *const u8 as *const ::core::ffi::c_char);
-    puts(b"./velvetg directory [options]\0" as *const u8 as *const ::core::ffi::c_char);
-    puts(b"\0" as *const u8 as *const ::core::ffi::c_char);
-    puts(b"\tdirectory\t\t\t: working directory name\0" as *const u8 as *const ::core::ffi::c_char);
-    puts(b"\0" as *const u8 as *const ::core::ffi::c_char);
-    puts(b"Standard options:\0" as *const u8 as *const ::core::ffi::c_char);
-    puts(
-        b"\t-cov_cutoff <floating-point|auto>\t: removal of low coverage nodes AFTER tour bus or allow the system to infer it\0"
-            as *const u8 as *const ::core::ffi::c_char,
-    );
-    puts(b"\t\t(default: no removal)\0" as *const u8 as *const ::core::ffi::c_char);
-    puts(
-        b"\t-ins_length <integer>\t\t: expected distance between two paired end reads (default: no read pairing)\0"
-            as *const u8 as *const ::core::ffi::c_char,
-    );
-    puts(
-        b"\t-read_trkg <yes|no>\t\t: tracking of short read positions in assembly (default: no tracking)\0"
-            as *const u8 as *const ::core::ffi::c_char,
-    );
-    puts(
-        b"\t-min_contig_lgth <integer>\t: minimum contig length exported to contigs.fa file (default: hash length * 2)\0"
-            as *const u8 as *const ::core::ffi::c_char,
-    );
-    puts(
-        b"\t-amos_file <yes|no>\t\t: export assembly to AMOS file (default: no export)\0"
-            as *const u8 as *const ::core::ffi::c_char,
-    );
-    puts(
-        b"\t-exp_cov <floating point|auto>\t: expected coverage of unique regions or allow the system to infer it\0"
-            as *const u8 as *const ::core::ffi::c_char,
-    );
-    puts(
-        b"\t\t(default: no long or paired-end read resolution)\0" as *const u8
-            as *const ::core::ffi::c_char,
-    );
-    puts(
-        b"\t-long_cov_cutoff <floating-point>: removal of nodes with low long-read coverage AFTER tour bus\0"
-            as *const u8 as *const ::core::ffi::c_char,
-    );
-    puts(b"\t\t(default: no removal)\0" as *const u8 as *const ::core::ffi::c_char);
-    puts(b"\0" as *const u8 as *const ::core::ffi::c_char);
-    puts(b"Advanced options:\0" as *const u8 as *const ::core::ffi::c_char);
-    puts(
-        b"\t-ins_length* <integer>\t\t: expected distance between two paired-end reads in the respective short-read dataset (default: no read pairing)\0"
-            as *const u8 as *const ::core::ffi::c_char,
-    );
-    puts(
-        b"\t-ins_length_long <integer>\t: expected distance between two long paired-end reads (default: no read pairing)\0"
-            as *const u8 as *const ::core::ffi::c_char,
-    );
-    puts(
-        b"\t-ins_length*_sd <integer>\t: est. standard deviation of respective dataset (default: 10% of corresponding length)\0"
-            as *const u8 as *const ::core::ffi::c_char,
-    );
-    puts(
-        b"\t\t[replace '*' by nothing, '2' or '_long' as necessary]\0" as *const u8
-            as *const ::core::ffi::c_char,
-    );
-    puts(
-        b"\t-scaffolding <yes|no>\t\t: scaffolding of contigs used paired end information (default: on)\0"
-            as *const u8 as *const ::core::ffi::c_char,
-    );
-    puts(
-        b"\t-max_branch_length <integer>\t: maximum length in base pair of bubble (default: 100)\0"
-            as *const u8 as *const ::core::ffi::c_char,
-    );
-    puts(
-        b"\t-max_divergence <floating-point>: maximum divergence rate between two branches in a bubble (default: 0.2)\0"
-            as *const u8 as *const ::core::ffi::c_char,
-    );
-    puts(
-        b"\t-max_gap_count <integer>\t: maximum number of gaps allowed in the alignment of the two branches of a bubble (default: 3)\0"
-            as *const u8 as *const ::core::ffi::c_char,
-    );
-    puts(
-        b"\t-min_pair_count <integer>\t: minimum number of paired end connections to justify the scaffolding of two long contigs (default: 5)\0"
-            as *const u8 as *const ::core::ffi::c_char,
-    );
-    puts(
-        b"\t-max_coverage <floating point>\t: removal of high coverage nodes AFTER tour bus (default: no removal)\0"
-            as *const u8 as *const ::core::ffi::c_char,
-    );
-    puts(
-        b"\t-coverage_mask <int>\t: minimum coverage required for confident regions of contigs (default: 1)\0"
-            as *const u8 as *const ::core::ffi::c_char,
-    );
-    puts(
-        b"\t-long_mult_cutoff <int>\t\t: minimum number of long reads required to merge contigs (default: 2)\0"
-            as *const u8 as *const ::core::ffi::c_char,
-    );
-    puts(
-        b"\t-unused_reads <yes|no>\t\t: export unused reads in UnusedReads.fa file (default: no)\0"
-            as *const u8 as *const ::core::ffi::c_char,
-    );
-    puts(
-        b"\t-alignments <yes|no>\t\t: export a summary of contig alignment to the reference sequences (default: no)\0"
-            as *const u8 as *const ::core::ffi::c_char,
-    );
-    puts(
-        b"\t-exportFiltered <yes|no>\t: export the long nodes which were eliminated by the coverage filters (default: no)\0"
-            as *const u8 as *const ::core::ffi::c_char,
-    );
-    puts(
-        b"\t-clean <yes|no>\t\t\t: remove all the intermediary files which are useless for recalculation (default : no)\0"
-            as *const u8 as *const ::core::ffi::c_char,
-    );
-    puts(
-        b"\t-very_clean <yes|no>\t\t: remove all the intermediary files (no recalculation possible) (default: no)\0"
-            as *const u8 as *const ::core::ffi::c_char,
-    );
-    puts(
-        b"\t-paired_exp_fraction <double>\t: remove all the paired end connections which less than the specified fraction of the expected count (default: 0.1)\0"
-            as *const u8 as *const ::core::ffi::c_char,
-    );
-    puts(
-        b"\t-shortMatePaired* <yes|no>\t: for mate-pair libraries, indicate that the library might be contaminated with paired-end reads (default no)\0"
-            as *const u8 as *const ::core::ffi::c_char,
-    );
-    puts(
-        b"\t-conserveLong <yes|no>\t\t: preserve sequences with long reads in them (default no)\0"
-            as *const u8 as *const ::core::ffi::c_char,
-    );
-    puts(b"\0" as *const u8 as *const ::core::ffi::c_char);
-    puts(b"Output:\0" as *const u8 as *const ::core::ffi::c_char);
-    puts(
-        b"\tdirectory/contigs.fa\t\t: fasta file of contigs longer than twice hash length\0"
-            as *const u8 as *const ::core::ffi::c_char,
-    );
-    puts(
-        b"\tdirectory/stats.txt\t\t: stats file (tab-spaced) useful for determining appropriate coverage cutoff\0"
-            as *const u8 as *const ::core::ffi::c_char,
-    );
-    puts(
-        b"\tdirectory/LastGraph\t\t: special formatted file with all the information on the final graph\0"
-            as *const u8 as *const ::core::ffi::c_char,
-    );
-    puts(
-        b"\tdirectory/velvet_asm.afg\t: (if requested) AMOS compatible assembly file\0" as *const u8
-            as *const ::core::ffi::c_char,
-    );
-}
-
-#[cfg(not(feature = "openmp"))]
-unsafe fn main_0(
-    mut argc: ::core::ffi::c_int,
-    mut argv: *mut *mut ::core::ffi::c_char,
-) -> ::core::ffi::c_int {
+pub(crate) unsafe fn main_0(mut argc: c_int, mut argv: *mut *mut c_char) -> c_int {
     let mut sequences: *mut ReadSet = ::core::ptr::null_mut::<ReadSet>();
     let mut rdmaps: *mut RoadMapArray = ::core::ptr::null_mut::<RoadMapArray>();
     let mut preGraph: *mut PreGraph = ::core::ptr::null_mut::<PreGraph>();
     let mut graph: *mut Graph = ::core::ptr::null_mut::<Graph>();
-    let mut directory: *mut ::core::ffi::c_char = ::core::ptr::null_mut::<::core::ffi::c_char>();
-    let mut graphFilename: *mut ::core::ffi::c_char =
-        ::core::ptr::null_mut::<::core::ffi::c_char>();
-    let mut connectedGraphFilename: *mut ::core::ffi::c_char =
-        ::core::ptr::null_mut::<::core::ffi::c_char>();
-    let mut preGraphFilename: *mut ::core::ffi::c_char =
-        ::core::ptr::null_mut::<::core::ffi::c_char>();
-    let mut seqFilename: *mut ::core::ffi::c_char = ::core::ptr::null_mut::<::core::ffi::c_char>();
-    let mut roadmapFilename: *mut ::core::ffi::c_char =
-        ::core::ptr::null_mut::<::core::ffi::c_char>();
-    let mut lowCovContigsFilename: *mut ::core::ffi::c_char =
-        ::core::ptr::null_mut::<::core::ffi::c_char>();
-    let mut highCovContigsFilename: *mut ::core::ffi::c_char =
-        ::core::ptr::null_mut::<::core::ffi::c_char>();
-    let mut coverageCutoff: ::core::ffi::c_double =
-        -(1 as ::core::ffi::c_int) as ::core::ffi::c_double;
-    let mut longCoverageCutoff: ::core::ffi::c_double =
-        -(1 as ::core::ffi::c_int) as ::core::ffi::c_double;
-    let mut maxCoverageCutoff: ::core::ffi::c_double =
-        -(1 as ::core::ffi::c_int) as ::core::ffi::c_double;
-    let mut expectedCoverage: ::core::ffi::c_double =
-        -(1 as ::core::ffi::c_int) as ::core::ffi::c_double;
-    let mut minContigLength: Coordinate = -(1 as ::core::ffi::c_int) as Coordinate;
+    let mut directory: *mut c_char = ::core::ptr::null_mut::<c_char>();
+    let mut graphFilename: *mut c_char = ::core::ptr::null_mut::<c_char>();
+    let mut connectedGraphFilename: *mut c_char = ::core::ptr::null_mut::<c_char>();
+    let mut preGraphFilename: *mut c_char = ::core::ptr::null_mut::<c_char>();
+    let mut seqFilename: *mut c_char = ::core::ptr::null_mut::<c_char>();
+    let mut roadmapFilename: *mut c_char = ::core::ptr::null_mut::<c_char>();
+    let mut lowCovContigsFilename: *mut c_char = ::core::ptr::null_mut::<c_char>();
+    let mut highCovContigsFilename: *mut c_char = ::core::ptr::null_mut::<c_char>();
+    let mut coverageCutoff: c_double = -(1) as c_double;
+    let mut longCoverageCutoff: c_double = -(1) as c_double;
+    let mut maxCoverageCutoff: c_double = -(1) as c_double;
+    let mut expectedCoverage: c_double = -(1) as c_double;
+    let mut minContigLength: Coordinate = -(1) as Coordinate;
     let mut minContigKmerLength: Coordinate = 0;
     let mut dubious: *mut boolean = ::core::ptr::null_mut::<boolean>();
     let mut insertLength: [Coordinate; CATEGORIES as usize] = [0; CATEGORIES as usize];
-    let mut insertLengthLong: Coordinate = -(1 as ::core::ffi::c_int) as Coordinate;
+    let mut insertLengthLong: Coordinate = -(1) as Coordinate;
     let mut std_dev: [Coordinate; CATEGORIES as usize] = [0; CATEGORIES as usize];
-    let mut std_dev_long: Coordinate = -(1 as ::core::ffi::c_int) as Coordinate;
-    let mut accelerationBits: ::core::ffi::c_short = 24 as ::core::ffi::c_short;
+    let mut std_dev_long: Coordinate = -(1) as Coordinate;
+    let mut accelerationBits: c_short = 24 as c_short;
     let mut readTracking: boolean = false_0 as boolean;
     let mut exportAssembly: boolean = false_0 as boolean;
     let mut unusedReads: boolean = false_0 as boolean;
@@ -790,657 +338,438 @@ unsafe fn main_0(
     let mut estimateCutoff: boolean = false_0 as boolean;
     let mut exportAlignments: boolean = false_0 as boolean;
     let mut file: *mut FILE = ::core::ptr::null_mut::<FILE>();
-    let mut arg_index: ::core::ffi::c_int = 0;
-    let mut arg_int: ::core::ffi::c_int = 0;
-    let mut arg_double: ::core::ffi::c_double = 0.;
-    let mut arg: *mut ::core::ffi::c_char = ::core::ptr::null_mut::<::core::ffi::c_char>();
+    let mut arg_index: c_int = 0;
+    let mut arg_int: c_int = 0;
+    let mut arg_double: c_double = 0.;
+    let mut arg: *mut c_char = ::core::ptr::null_mut::<c_char>();
     let mut sequenceLengths: *mut ShortLength = ::core::ptr::null_mut::<ShortLength>();
     let mut cat: Category = 0;
     let mut scaffolding: boolean = true_0 as boolean;
-    let mut pebbleRounds: ::core::ffi::c_int = 1 as ::core::ffi::c_int;
-    let mut longlong_var: ::core::ffi::c_longlong = 0;
-    let mut short_var: ::core::ffi::c_short = 0;
+    let mut pebbleRounds: c_int = 1;
+    let mut longlong_var: c_longlong = 0;
     let mut exportFilteredNodes: boolean = false_0 as boolean;
-    let mut clean: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
+    let mut clean: c_int = 0;
     let mut conserveLong: boolean = false_0 as boolean;
     let mut shadows: [boolean; CATEGORIES as usize] = [0; CATEGORIES as usize];
-    let mut coverageMask: ::core::ffi::c_int = 1 as ::core::ffi::c_int;
+    let mut coverageMask: c_int = 1;
+    let mut bubbleOptions: boolean = false_0 as boolean;
+    let mut roadmapCount: IDnum = 0;
     let mut seqReadInfo: *mut SequencesReader = ::core::ptr::null_mut::<SequencesReader>();
-    setProgramName(b"velvetg\0" as *const u8 as *const ::core::ffi::c_char);
     cat = 0 as Category;
-    while (cat as ::core::ffi::c_int) < CATEGORIES {
-        insertLength[cat as usize] = -(1 as ::core::ffi::c_int) as Coordinate;
-        std_dev[cat as usize] = -(1 as ::core::ffi::c_int) as Coordinate;
+    while (cat as c_int) < CATEGORIES {
+        insertLength[cat as usize] = -(1) as Coordinate;
+        std_dev[cat as usize] = -(1) as Coordinate;
         shadows[cat as usize] = false_0 as boolean;
         cat += 1;
     }
-    if argc == 1 as ::core::ffi::c_int {
-        puts(
-            b"velvetg - de Bruijn graph construction, error removal and repeat resolution\0"
-                as *const u8 as *const ::core::ffi::c_char,
+    if argc == 1 {
+        puts!(
+            c"velvetg - de Bruijn graph construction, error removal and repeat resolution".as_ptr(),
         );
-        printf(
-            b"Version %i.%i.%2.2i\n\0" as *const u8 as *const ::core::ffi::c_char,
+        printf!(
+            c"Version %i.%i.%2.2i\n".as_ptr(),
             VERSION_NUMBER,
             RELEASE_NUMBER,
             UPDATE_NUMBER,
         );
-        puts(
-            b"Copyright 2007, 2008 Daniel Zerbino (zerbino@ebi.ac.uk)\0" as *const u8
-                as *const ::core::ffi::c_char,
+        puts!(c"Copyright 2007, 2008 Daniel Zerbino (zerbino@ebi.ac.uk)".as_ptr(),);
+        puts!(
+            c"This is free software; see the source for copying conditions.  There is NO".as_ptr(),
         );
-        puts(
-            b"This is free software; see the source for copying conditions.  There is NO\0"
-                as *const u8 as *const ::core::ffi::c_char,
+        puts!(
+            c"warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.".as_ptr(),
         );
-        puts(
-            b"warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.\0"
-                as *const u8 as *const ::core::ffi::c_char,
-        );
-        puts(b"Compilation settings:\0" as *const u8 as *const ::core::ffi::c_char);
-        printf(
-            b"CATEGORIES = %i\n\0" as *const u8 as *const ::core::ffi::c_char,
-            CATEGORIES,
-        );
-        printf(
-            b"MAXKMERLENGTH = %i\n\0" as *const u8 as *const ::core::ffi::c_char,
-            MAXKMERLENGTH,
-        );
+        puts!(c"Compilation settings:".as_ptr());
+        printf!(c"CATEGORIES = %i\n".as_ptr(), CATEGORIES,);
+        printf!(c"MAXKMERLENGTH = %i\n".as_ptr(), MAXKMERLENGTH,);
         #[cfg(feature = "openmp")]
-        puts(c"OPENMP".as_ptr());
+        puts!(c"OPENMP".as_ptr());
         #[cfg(feature = "long-sequences")]
-        puts(c"LONGSEQUENCES".as_ptr());
+        puts!(c"LONGSEQUENCES".as_ptr());
         #[cfg(feature = "big-assembly")]
-        puts(c"BIGASSEMBLY".as_ptr());
+        puts!(c"BIGASSEMBLY".as_ptr());
         #[cfg(feature = "color")]
-        puts(c"COLOR".as_ptr());
+        puts!(c"COLOR".as_ptr());
         #[cfg(feature = "debug-assembly")]
-        puts(c"DEBUG".as_ptr());
-        puts(b"\0" as *const u8 as *const ::core::ffi::c_char);
+        puts!(c"DEBUG".as_ptr());
+        puts!(c"".as_ptr());
         printUsage();
-        return 1 as ::core::ffi::c_int;
+        return 1;
     }
-    if strcmp(
-        *argv.offset(1 as ::core::ffi::c_int as isize),
-        b"--help\0" as *const u8 as *const ::core::ffi::c_char,
-    ) == 0 as ::core::ffi::c_int
-    {
+    if strcmp(*argv.offset(1 as isize), c"--help".as_ptr()) == 0 {
         printUsage();
-        return 0 as ::core::ffi::c_int;
+        return 0;
     }
-    directory = *argv.offset(1 as ::core::ffi::c_int as isize);
+    directory = *argv.offset(1 as isize);
     graphFilename = mallocOrExit3(
         strlen(directory).wrapping_add(100 as size_t),
-        ::core::mem::size_of::<::core::ffi::c_char>() as size_t,
-        b"char\0" as *const u8 as *const ::core::ffi::c_char,
-    ) as *mut ::core::ffi::c_char;
+        size_of::<c_char>() as size_t,
+        c"char".as_ptr(),
+    ) as *mut c_char;
     connectedGraphFilename = mallocOrExit3(
         strlen(directory).wrapping_add(100 as size_t),
-        ::core::mem::size_of::<::core::ffi::c_char>() as size_t,
-        b"char\0" as *const u8 as *const ::core::ffi::c_char,
-    ) as *mut ::core::ffi::c_char;
+        size_of::<c_char>() as size_t,
+        c"char".as_ptr(),
+    ) as *mut c_char;
     preGraphFilename = mallocOrExit3(
         strlen(directory).wrapping_add(100 as size_t),
-        ::core::mem::size_of::<::core::ffi::c_char>() as size_t,
-        b"char\0" as *const u8 as *const ::core::ffi::c_char,
-    ) as *mut ::core::ffi::c_char;
+        size_of::<c_char>() as size_t,
+        c"char".as_ptr(),
+    ) as *mut c_char;
     roadmapFilename = mallocOrExit3(
         strlen(directory).wrapping_add(100 as size_t),
-        ::core::mem::size_of::<::core::ffi::c_char>() as size_t,
-        b"char\0" as *const u8 as *const ::core::ffi::c_char,
-    ) as *mut ::core::ffi::c_char;
+        size_of::<c_char>() as size_t,
+        c"char".as_ptr(),
+    ) as *mut c_char;
     seqFilename = mallocOrExit3(
         strlen(directory).wrapping_add(100 as size_t),
-        ::core::mem::size_of::<::core::ffi::c_char>() as size_t,
-        b"char\0" as *const u8 as *const ::core::ffi::c_char,
-    ) as *mut ::core::ffi::c_char;
+        size_of::<c_char>() as size_t,
+        c"char".as_ptr(),
+    ) as *mut c_char;
     lowCovContigsFilename = mallocOrExit3(
         strlen(directory).wrapping_add(100 as size_t),
-        ::core::mem::size_of::<::core::ffi::c_char>() as size_t,
-        b"char\0" as *const u8 as *const ::core::ffi::c_char,
-    ) as *mut ::core::ffi::c_char;
+        size_of::<c_char>() as size_t,
+        c"char".as_ptr(),
+    ) as *mut c_char;
     highCovContigsFilename = mallocOrExit3(
         strlen(directory).wrapping_add(100 as size_t),
-        ::core::mem::size_of::<::core::ffi::c_char>() as size_t,
-        b"char\0" as *const u8 as *const ::core::ffi::c_char,
-    ) as *mut ::core::ffi::c_char;
-    arg_index = 2 as ::core::ffi::c_int;
+        size_of::<c_char>() as size_t,
+        c"char".as_ptr(),
+    ) as *mut c_char;
+    arg_index = 2;
     while arg_index < argc {
         let fresh6 = arg_index;
         arg_index = arg_index + 1;
         arg = *argv.offset(fresh6 as isize);
         if arg_index >= argc {
-            velvetLog(
-                b"Unusual number of arguments!\n\0" as *const u8 as *const ::core::ffi::c_char,
-            );
+            velvetLog!(c"Unusual number of arguments!\n".as_ptr(),);
             printUsage();
-            crate::src::globals::exit_debug(1 as ::core::ffi::c_int);
+            crate::src::globals::exit_debug(1);
         }
-        if strcmp(
-            arg,
-            b"-cov_cutoff\0" as *const u8 as *const ::core::ffi::c_char,
-        ) == 0 as ::core::ffi::c_int
-        {
-            if strcmp(
-                *argv.offset(arg_index as isize),
-                b"auto\0" as *const u8 as *const ::core::ffi::c_char,
-            ) == 0 as ::core::ffi::c_int
-            {
+        if strcmp(arg, c"-cov_cutoff".as_ptr()) == 0 {
+            if strcmp(*argv.offset(arg_index as isize), c"auto".as_ptr()) == 0 {
                 estimateCutoff = true_0 as boolean;
             } else {
-                sscanf(
+                readOption!(
+                    arg,
                     *argv.offset(arg_index as isize),
-                    b"%lf\0" as *const u8 as *const ::core::ffi::c_char,
-                    &raw mut coverageCutoff,
+                    c"%lf",
+                    &raw mut coverageCutoff
                 );
             }
-        } else if strcmp(
-            arg,
-            b"-long_cov_cutoff\0" as *const u8 as *const ::core::ffi::c_char,
-        ) == 0 as ::core::ffi::c_int
-        {
-            sscanf(
+        } else if strcmp(arg, c"-long_cov_cutoff".as_ptr()) == 0 {
+            readOption!(
+                arg,
                 *argv.offset(arg_index as isize),
-                b"%lf\0" as *const u8 as *const ::core::ffi::c_char,
-                &raw mut longCoverageCutoff,
+                c"%lf",
+                &raw mut longCoverageCutoff
             );
-        } else if strcmp(
-            arg,
-            b"-exp_cov\0" as *const u8 as *const ::core::ffi::c_char,
-        ) == 0 as ::core::ffi::c_int
-        {
-            if strcmp(
-                *argv.offset(arg_index as isize),
-                b"auto\0" as *const u8 as *const ::core::ffi::c_char,
-            ) == 0 as ::core::ffi::c_int
-            {
+        } else if strcmp(arg, c"-exp_cov".as_ptr()) == 0 {
+            if strcmp(*argv.offset(arg_index as isize), c"auto".as_ptr()) == 0 {
                 estimateCoverage = true_0 as boolean;
                 readTracking = true_0 as boolean;
             } else {
-                sscanf(
+                readOption!(
+                    arg,
                     *argv.offset(arg_index as isize),
-                    b"%lf\0" as *const u8 as *const ::core::ffi::c_char,
-                    &raw mut expectedCoverage,
+                    c"%lf",
+                    &raw mut expectedCoverage
                 );
-                if expectedCoverage > 0 as ::core::ffi::c_int as ::core::ffi::c_double {
+                if expectedCoverage > 0 as c_double {
                     readTracking = true_0 as boolean;
                 }
             }
-        } else if strcmp(
-            arg,
-            b"-ins_length\0" as *const u8 as *const ::core::ffi::c_char,
-        ) == 0 as ::core::ffi::c_int
-        {
-            sscanf(
+        } else if strcmp(arg, c"-ins_length".as_ptr()) == 0 {
+            readOption!(
+                arg,
                 *argv.offset(arg_index as isize),
-                b"%lli\0" as *const u8 as *const ::core::ffi::c_char,
-                &raw mut longlong_var,
+                c"%lli",
+                &raw mut longlong_var
             );
-            insertLength[0 as ::core::ffi::c_int as usize] = longlong_var as Coordinate;
-            if insertLength[0 as ::core::ffi::c_int as usize] < 0 as Coordinate {
-                velvetLog(
-                    b"Invalid insert length: %lli\n\0" as *const u8 as *const ::core::ffi::c_char,
-                    insertLength[0 as ::core::ffi::c_int as usize] as ::core::ffi::c_longlong,
+            insertLength[0 as usize] = longlong_var as Coordinate;
+            if !isInsertLength(insertLength[0 as usize]) {
+                velvetLog!(
+                    c"Invalid insert length: %lli\n".as_ptr(),
+                    insertLength[0 as usize] as c_longlong,
                 );
-                crate::src::globals::exit_debug(1 as ::core::ffi::c_int);
+                crate::src::globals::exit_debug(1);
             }
-        } else if strcmp(
-            arg,
-            b"-ins_length_sd\0" as *const u8 as *const ::core::ffi::c_char,
-        ) == 0 as ::core::ffi::c_int
-        {
-            sscanf(
+        } else if strcmp(arg, c"-ins_length_sd".as_ptr()) == 0 {
+            readOption!(
+                arg,
                 *argv.offset(arg_index as isize),
-                b"%lli\0" as *const u8 as *const ::core::ffi::c_char,
-                &raw mut longlong_var,
+                c"%lli",
+                &raw mut longlong_var
             );
-            std_dev[0 as ::core::ffi::c_int as usize] = longlong_var as Coordinate;
-            if std_dev[0 as ::core::ffi::c_int as usize] < 0 as Coordinate {
-                velvetLog(
-                    b"Invalid std deviation: %lli\n\0" as *const u8 as *const ::core::ffi::c_char,
-                    std_dev[0 as ::core::ffi::c_int as usize] as ::core::ffi::c_longlong,
+            std_dev[0 as usize] = longlong_var as Coordinate;
+            if !isInsertLength(std_dev[0 as usize]) {
+                velvetLog!(
+                    c"Invalid std deviation: %lli\n".as_ptr(),
+                    std_dev[0 as usize] as c_longlong,
                 );
-                crate::src::globals::exit_debug(1 as ::core::ffi::c_int);
+                crate::src::globals::exit_debug(1);
             }
-        } else if strcmp(
-            arg,
-            b"-ins_length_long\0" as *const u8 as *const ::core::ffi::c_char,
-        ) == 0 as ::core::ffi::c_int
-        {
-            sscanf(
+        } else if strcmp(arg, c"-ins_length_long".as_ptr()) == 0 {
+            readOption!(
+                arg,
                 *argv.offset(arg_index as isize),
-                b"%lli\0" as *const u8 as *const ::core::ffi::c_char,
-                &raw mut longlong_var,
+                c"%lli",
+                &raw mut longlong_var
             );
             insertLengthLong = longlong_var as Coordinate;
-        } else if strcmp(
-            arg,
-            b"-ins_length_long_sd\0" as *const u8 as *const ::core::ffi::c_char,
-        ) == 0 as ::core::ffi::c_int
-        {
-            sscanf(
+            if !isInsertLength(insertLengthLong) {
+                velvetLog!(c"Invalid insert length: %lli\n".as_ptr(), insertLengthLong);
+                crate::src::globals::exit_debug(1);
+            }
+        } else if strcmp(arg, c"-ins_length_long_sd".as_ptr()) == 0 {
+            readOption!(
+                arg,
                 *argv.offset(arg_index as isize),
-                b"%lli\0" as *const u8 as *const ::core::ffi::c_char,
-                &raw mut longlong_var,
+                c"%lli",
+                &raw mut longlong_var
             );
             std_dev_long = longlong_var as Coordinate;
-        } else if strncmp(
-            arg,
-            b"-ins_length\0" as *const u8 as *const ::core::ffi::c_char,
-            11 as size_t,
-        ) == 0 as ::core::ffi::c_int
+            if !isInsertLength(std_dev_long) {
+                velvetLog!(c"Invalid std deviation: %lli\n".as_ptr(), std_dev_long);
+                crate::src::globals::exit_debug(1);
+            }
+        } else if strncmp(arg, c"-ins_length".as_ptr(), 11 as size_t) == 0
             && strchr(arg, 'd' as i32).is_null()
         {
-            sscanf(
+            cat = optionCategory(arg, c"-ins_length%hi".as_ptr());
+            readOption!(
                 arg,
-                b"-ins_length%hi\0" as *const u8 as *const ::core::ffi::c_char,
-                &raw mut short_var,
-            );
-            cat = short_var as Category;
-            if (cat as ::core::ffi::c_int) < 1 as ::core::ffi::c_int
-                || cat as ::core::ffi::c_int > CATEGORIES
-            {
-                velvetLog(
-                    b"Unknown option: %s\n\0" as *const u8 as *const ::core::ffi::c_char,
-                    arg,
-                );
-                crate::src::globals::exit_debug(1 as ::core::ffi::c_int);
-            }
-            sscanf(
                 *argv.offset(arg_index as isize),
-                b"%lli\0" as *const u8 as *const ::core::ffi::c_char,
-                &raw mut longlong_var,
+                c"%lli",
+                &raw mut longlong_var
             );
-            insertLength[(cat as ::core::ffi::c_int - 1 as ::core::ffi::c_int) as usize] =
-                longlong_var as Coordinate;
-            if insertLength[(cat as ::core::ffi::c_int - 1 as ::core::ffi::c_int) as usize]
-                < 0 as Coordinate
-            {
-                velvetLog(
-                    b"Invalid insert length: %lli\n\0" as *const u8 as *const ::core::ffi::c_char,
-                    insertLength[(cat as ::core::ffi::c_int - 1 as ::core::ffi::c_int) as usize]
-                        as ::core::ffi::c_longlong,
+            insertLength[(cat as c_int - 1) as usize] = longlong_var as Coordinate;
+            if !isInsertLength(insertLength[(cat as c_int - 1) as usize]) {
+                velvetLog!(
+                    c"Invalid insert length: %lli\n".as_ptr(),
+                    insertLength[(cat as c_int - 1) as usize] as c_longlong,
                 );
-                crate::src::globals::exit_debug(1 as ::core::ffi::c_int);
+                crate::src::globals::exit_debug(1);
             }
-        } else if strncmp(
-            arg,
-            b"-ins_length\0" as *const u8 as *const ::core::ffi::c_char,
-            11 as size_t,
-        ) == 0 as ::core::ffi::c_int
-        {
-            sscanf(
+        } else if strncmp(arg, c"-ins_length".as_ptr(), 11 as size_t) == 0 {
+            cat = optionCategory(arg, c"-ins_length%hi_sd".as_ptr());
+            readOption!(
                 arg,
-                b"-ins_length%hi_sd\0" as *const u8 as *const ::core::ffi::c_char,
-                &raw mut short_var,
+                *argv.offset(arg_index as isize),
+                c"%lli",
+                &raw mut longlong_var
             );
-            cat = short_var as Category;
-            if (cat as ::core::ffi::c_int) < 1 as ::core::ffi::c_int
-                || cat as ::core::ffi::c_int > CATEGORIES
-            {
-                velvetLog(
-                    b"Unknown option: %s\n\0" as *const u8 as *const ::core::ffi::c_char,
-                    arg,
+            std_dev[(cat as c_int - 1) as usize] = longlong_var as Coordinate;
+            if !isInsertLength(std_dev[(cat as c_int - 1) as usize]) {
+                velvetLog!(
+                    c"Invalid std deviation: %lli\n".as_ptr(),
+                    std_dev[(cat as c_int - 1) as usize] as c_longlong,
                 );
-                crate::src::globals::exit_debug(1 as ::core::ffi::c_int);
+                crate::src::globals::exit_debug(1);
             }
-            sscanf(
-                *argv.offset(arg_index as isize),
-                b"%lli\0" as *const u8 as *const ::core::ffi::c_char,
-                &raw mut longlong_var,
-            );
-            std_dev[(cat as ::core::ffi::c_int - 1 as ::core::ffi::c_int) as usize] =
-                longlong_var as Coordinate;
-            if std_dev[(cat as ::core::ffi::c_int - 1 as ::core::ffi::c_int) as usize]
-                < 0 as Coordinate
-            {
-                velvetLog(
-                    b"Invalid std deviation: %lli\n\0" as *const u8 as *const ::core::ffi::c_char,
-                    std_dev[(cat as ::core::ffi::c_int - 1 as ::core::ffi::c_int) as usize]
-                        as ::core::ffi::c_longlong,
-                );
-                crate::src::globals::exit_debug(1 as ::core::ffi::c_int);
-            }
-        } else if strcmp(
-            arg,
-            b"-read_trkg\0" as *const u8 as *const ::core::ffi::c_char,
-        ) == 0 as ::core::ffi::c_int
-        {
-            readTracking = (strcmp(
-                *argv.offset(arg_index as isize),
-                b"yes\0" as *const u8 as *const ::core::ffi::c_char,
-            ) == 0 as ::core::ffi::c_int) as ::core::ffi::c_int
+        } else if strcmp(arg, c"-read_trkg".as_ptr()) == 0 {
+            readTracking = (strcmp(*argv.offset(arg_index as isize), c"yes".as_ptr()) == 0) as c_int
                 as boolean;
-        } else if strcmp(
-            arg,
-            b"-scaffolding\0" as *const u8 as *const ::core::ffi::c_char,
-        ) == 0 as ::core::ffi::c_int
-        {
-            scaffolding = (strcmp(
-                *argv.offset(arg_index as isize),
-                b"yes\0" as *const u8 as *const ::core::ffi::c_char,
-            ) == 0 as ::core::ffi::c_int) as ::core::ffi::c_int
+        } else if strcmp(arg, c"-scaffolding".as_ptr()) == 0 {
+            scaffolding = (strcmp(*argv.offset(arg_index as isize), c"yes".as_ptr()) == 0) as c_int
                 as boolean;
-        } else if strcmp(
-            arg,
-            b"-exportFiltered\0" as *const u8 as *const ::core::ffi::c_char,
-        ) == 0 as ::core::ffi::c_int
-        {
-            exportFilteredNodes = (strcmp(
+        } else if strcmp(arg, c"-exportFiltered".as_ptr()) == 0 {
+            exportFilteredNodes = (strcmp(*argv.offset(arg_index as isize), c"yes".as_ptr()) == 0)
+                as c_int as boolean;
+        } else if strcmp(arg, c"-amos_file".as_ptr()) == 0 {
+            exportAssembly = (strcmp(*argv.offset(arg_index as isize), c"yes".as_ptr()) == 0)
+                as c_int as boolean;
+        } else if strcmp(arg, c"-alignments".as_ptr()) == 0 {
+            exportAlignments = (strcmp(*argv.offset(arg_index as isize), c"yes".as_ptr()) == 0)
+                as c_int as boolean;
+        } else if strcmp(arg, c"-min_contig_lgth".as_ptr()) == 0 {
+            readOption!(
+                arg,
                 *argv.offset(arg_index as isize),
-                b"yes\0" as *const u8 as *const ::core::ffi::c_char,
-            ) == 0 as ::core::ffi::c_int) as ::core::ffi::c_int
-                as boolean;
-        } else if strcmp(
-            arg,
-            b"-amos_file\0" as *const u8 as *const ::core::ffi::c_char,
-        ) == 0 as ::core::ffi::c_int
-        {
-            exportAssembly = (strcmp(
-                *argv.offset(arg_index as isize),
-                b"yes\0" as *const u8 as *const ::core::ffi::c_char,
-            ) == 0 as ::core::ffi::c_int) as ::core::ffi::c_int
-                as boolean;
-        } else if strcmp(
-            arg,
-            b"-alignments\0" as *const u8 as *const ::core::ffi::c_char,
-        ) == 0 as ::core::ffi::c_int
-        {
-            exportAlignments = (strcmp(
-                *argv.offset(arg_index as isize),
-                b"yes\0" as *const u8 as *const ::core::ffi::c_char,
-            ) == 0 as ::core::ffi::c_int) as ::core::ffi::c_int
-                as boolean;
-        } else if strcmp(
-            arg,
-            b"-min_contig_lgth\0" as *const u8 as *const ::core::ffi::c_char,
-        ) == 0 as ::core::ffi::c_int
-        {
-            sscanf(
-                *argv.offset(arg_index as isize),
-                b"%lli\0" as *const u8 as *const ::core::ffi::c_char,
-                &raw mut longlong_var,
+                c"%lli",
+                &raw mut longlong_var
             );
             minContigLength = longlong_var as Coordinate;
-        } else if strcmp(
-            arg,
-            b"-coverage_mask\0" as *const u8 as *const ::core::ffi::c_char,
-        ) == 0 as ::core::ffi::c_int
-        {
-            sscanf(
+        } else if strcmp(arg, c"-coverage_mask".as_ptr()) == 0 {
+            readOption!(
+                arg,
                 *argv.offset(arg_index as isize),
-                b"%lli\0" as *const u8 as *const ::core::ffi::c_char,
-                &raw mut longlong_var,
+                c"%lli",
+                &raw mut longlong_var
             );
-            coverageMask = longlong_var as IDnum as ::core::ffi::c_int;
-        } else if strcmp(
-            arg,
-            b"-accel_bits\0" as *const u8 as *const ::core::ffi::c_char,
-        ) == 0 as ::core::ffi::c_int
-        {
-            sscanf(
+            coverageMask = longlong_var as IDnum as c_int;
+        } else if strcmp(arg, c"-accel_bits".as_ptr()) == 0 {
+            readOption!(
+                arg,
                 *argv.offset(arg_index as isize),
-                b"%hi\0" as *const u8 as *const ::core::ffi::c_char,
-                &raw mut accelerationBits,
+                c"%hi",
+                &raw mut accelerationBits
             );
-            if (accelerationBits as ::core::ffi::c_int) < 0 as ::core::ffi::c_int {
-                velvetLog(
-                    b"Illegal acceleration parameter: %s\n\0" as *const u8
-                        as *const ::core::ffi::c_char,
+            if (accelerationBits as c_int) <= 0 {
+                velvetLog!(
+                    c"Illegal acceleration parameter: %s\n".as_ptr(),
                     *argv.offset(arg_index as isize),
                 );
                 printUsage();
-                return -(1 as ::core::ffi::c_int);
+                return 1;
             }
-        } else if strcmp(
-            arg,
-            b"-max_branch_length\0" as *const u8 as *const ::core::ffi::c_char,
-        ) == 0 as ::core::ffi::c_int
-        {
-            sscanf(
+        } else if strcmp(arg, c"-max_branch_length".as_ptr()) == 0 {
+            readOption!(
+                arg,
                 *argv.offset(arg_index as isize),
-                b"%i\0" as *const u8 as *const ::core::ffi::c_char,
-                &raw mut arg_int,
+                c"%i",
+                &raw mut arg_int
             );
             setMaxReadLength(arg_int);
             setLocalMaxReadLength(arg_int);
-        } else if strcmp(
-            arg,
-            b"-max_divergence\0" as *const u8 as *const ::core::ffi::c_char,
-        ) == 0 as ::core::ffi::c_int
-        {
-            sscanf(
+            bubbleOptions = true_0 as boolean;
+        } else if strcmp(arg, c"-max_divergence".as_ptr()) == 0 {
+            readOption!(
+                arg,
                 *argv.offset(arg_index as isize),
-                b"%lf\0" as *const u8 as *const ::core::ffi::c_char,
-                &raw mut arg_double,
+                c"%lf",
+                &raw mut arg_double
             );
             setMaxDivergence(arg_double);
             setLocalMaxDivergence(arg_double);
-        } else if strcmp(
-            arg,
-            b"-max_gap_count\0" as *const u8 as *const ::core::ffi::c_char,
-        ) == 0 as ::core::ffi::c_int
-        {
-            sscanf(
+            bubbleOptions = true_0 as boolean;
+        } else if strcmp(arg, c"-max_gap_count".as_ptr()) == 0 {
+            readOption!(
+                arg,
                 *argv.offset(arg_index as isize),
-                b"%i\0" as *const u8 as *const ::core::ffi::c_char,
-                &raw mut arg_int,
+                c"%i",
+                &raw mut arg_int
             );
             setMaxGaps(arg_int);
             setLocalMaxGaps(arg_int);
-        } else if strcmp(
-            arg,
-            b"-min_pair_count\0" as *const u8 as *const ::core::ffi::c_char,
-        ) == 0 as ::core::ffi::c_int
-        {
-            sscanf(
+            bubbleOptions = true_0 as boolean;
+        } else if strcmp(arg, c"-min_pair_count".as_ptr()) == 0 {
+            readOption!(
+                arg,
                 *argv.offset(arg_index as isize),
-                b"%i\0" as *const u8 as *const ::core::ffi::c_char,
-                &raw mut arg_int,
+                c"%i",
+                &raw mut arg_int
             );
             setUnreliableConnectionCutoff(arg_int);
-        } else if strcmp(
-            arg,
-            b"-max_coverage\0" as *const u8 as *const ::core::ffi::c_char,
-        ) == 0 as ::core::ffi::c_int
-        {
-            sscanf(
+        } else if strcmp(arg, c"-max_coverage".as_ptr()) == 0 {
+            readOption!(
+                arg,
                 *argv.offset(arg_index as isize),
-                b"%lf\0" as *const u8 as *const ::core::ffi::c_char,
-                &raw mut maxCoverageCutoff,
+                c"%lf",
+                &raw mut maxCoverageCutoff
             );
-        } else if strcmp(
-            arg,
-            b"-long_mult_cutoff\0" as *const u8 as *const ::core::ffi::c_char,
-        ) == 0 as ::core::ffi::c_int
-        {
-            sscanf(
+        } else if strcmp(arg, c"-long_mult_cutoff".as_ptr()) == 0 {
+            readOption!(
+                arg,
                 *argv.offset(arg_index as isize),
-                b"%i\0" as *const u8 as *const ::core::ffi::c_char,
-                &raw mut arg_int,
+                c"%i",
+                &raw mut arg_int
             );
             setMultiplicityCutoff(arg_int);
-        } else if strcmp(
-            arg,
-            b"-paired_exp_fraction\0" as *const u8 as *const ::core::ffi::c_char,
-        ) == 0 as ::core::ffi::c_int
-        {
-            sscanf(
+        } else if strcmp(arg, c"-paired_exp_fraction".as_ptr()) == 0 {
+            readOption!(
+                arg,
                 *argv.offset(arg_index as isize),
-                b"%lf\0" as *const u8 as *const ::core::ffi::c_char,
-                &raw mut arg_double,
+                c"%lf",
+                &raw mut arg_double
             );
             setPairedExpFraction(arg_double);
-        } else if strcmp(arg, b"-clean\0" as *const u8 as *const ::core::ffi::c_char)
-            == 0 as ::core::ffi::c_int
-        {
-            if strcmp(
-                *argv.offset(arg_index as isize),
-                b"yes\0" as *const u8 as *const ::core::ffi::c_char,
-            ) == 0 as ::core::ffi::c_int
-            {
-                clean = 1 as ::core::ffi::c_int;
+        } else if strcmp(arg, c"-clean".as_ptr()) == 0 {
+            if strcmp(*argv.offset(arg_index as isize), c"yes".as_ptr()) == 0 {
+                clean = clean.max(1);
             }
-        } else if strcmp(
-            arg,
-            b"-very_clean\0" as *const u8 as *const ::core::ffi::c_char,
-        ) == 0 as ::core::ffi::c_int
-        {
-            if strcmp(
-                *argv.offset(arg_index as isize),
-                b"yes\0" as *const u8 as *const ::core::ffi::c_char,
-            ) == 0 as ::core::ffi::c_int
-            {
-                clean = 2 as ::core::ffi::c_int;
+        } else if strcmp(arg, c"-very_clean".as_ptr()) == 0 {
+            if strcmp(*argv.offset(arg_index as isize), c"yes".as_ptr()) == 0 {
+                clean = 2;
             }
-        } else if strcmp(
-            arg,
-            b"-conserveLong\0" as *const u8 as *const ::core::ffi::c_char,
-        ) == 0 as ::core::ffi::c_int
-        {
-            if strcmp(
-                *argv.offset(arg_index as isize),
-                b"yes\0" as *const u8 as *const ::core::ffi::c_char,
-            ) == 0 as ::core::ffi::c_int
-            {
+        } else if strcmp(arg, c"-conserveLong".as_ptr()) == 0 {
+            if strcmp(*argv.offset(arg_index as isize), c"yes".as_ptr()) == 0 {
                 conserveLong = 2 as boolean;
             }
-        } else if strcmp(
-            arg,
-            b"-unused_reads\0" as *const u8 as *const ::core::ffi::c_char,
-        ) == 0 as ::core::ffi::c_int
-        {
-            unusedReads = (strcmp(
-                *argv.offset(arg_index as isize),
-                b"yes\0" as *const u8 as *const ::core::ffi::c_char,
-            ) == 0 as ::core::ffi::c_int) as ::core::ffi::c_int
+        } else if strcmp(arg, c"-unused_reads".as_ptr()) == 0 {
+            unusedReads = (strcmp(*argv.offset(arg_index as isize), c"yes".as_ptr()) == 0) as c_int
                 as boolean;
             if unusedReads != 0 {
                 readTracking = true_0 as boolean;
             }
-        } else if strcmp(
-            arg,
-            b"-shortMatePaired\0" as *const u8 as *const ::core::ffi::c_char,
-        ) == 0 as ::core::ffi::c_int
-        {
-            shadows[0 as ::core::ffi::c_int as usize] =
-                (strcmp(
-                    *argv.offset(arg_index as isize),
-                    b"yes\0" as *const u8 as *const ::core::ffi::c_char,
-                ) == 0 as ::core::ffi::c_int) as ::core::ffi::c_int as boolean;
-        } else if strncmp(
-            arg,
-            b"-shortMatePaired\0" as *const u8 as *const ::core::ffi::c_char,
-            16 as size_t,
-        ) == 0 as ::core::ffi::c_int
-        {
-            sscanf(
-                arg,
-                b"-shortMatePaired%hi\0" as *const u8 as *const ::core::ffi::c_char,
-                &raw mut short_var,
-            );
-            cat = short_var as Category;
-            if (cat as ::core::ffi::c_int) < 1 as ::core::ffi::c_int
-                || cat as ::core::ffi::c_int > CATEGORIES
-            {
-                velvetLog(
-                    b"Unknown option: %s\n\0" as *const u8 as *const ::core::ffi::c_char,
-                    arg,
-                );
-                crate::src::globals::exit_debug(1 as ::core::ffi::c_int);
-            }
-            shadows[(cat as ::core::ffi::c_int - 1 as ::core::ffi::c_int) as usize] =
-                (strcmp(
-                    *argv.offset(arg_index as isize),
-                    b"yes\0" as *const u8 as *const ::core::ffi::c_char,
-                ) == 0 as ::core::ffi::c_int) as ::core::ffi::c_int as boolean;
-        } else if strcmp(arg, b"--help\0" as *const u8 as *const ::core::ffi::c_char)
-            == 0 as ::core::ffi::c_int
-        {
+        } else if strcmp(arg, c"-shortMatePaired".as_ptr()) == 0 {
+            shadows[0 as usize] = (strcmp(*argv.offset(arg_index as isize), c"yes".as_ptr()) == 0)
+                as c_int as boolean;
+        } else if strncmp(arg, c"-shortMatePaired".as_ptr(), 16 as size_t) == 0 {
+            cat = optionCategory(arg, c"-shortMatePaired%hi".as_ptr());
+            shadows[(cat as c_int - 1) as usize] =
+                (strcmp(*argv.offset(arg_index as isize), c"yes".as_ptr()) == 0) as c_int
+                    as boolean;
+        } else if strcmp(arg, c"--help".as_ptr()) == 0 {
             printUsage();
-            return 0 as ::core::ffi::c_int;
+            return 0;
         } else {
-            velvetLog(
-                b"Unknown option: %s;\n\0" as *const u8 as *const ::core::ffi::c_char,
-                arg,
-            );
+            velvetLog!(c"Unknown option: %s;\n".as_ptr(), arg,);
             printUsage();
-            return 1 as ::core::ffi::c_int;
+            return 1;
         }
         arg_index += 1;
+    }
+    // Whatever the order of the options: these cannot work without
+    if unusedReads != 0 || estimateCoverage != 0 || expectedCoverage > 0 as c_double {
+        readTracking = true_0 as boolean;
     }
     logInstructions(argc, argv, directory);
     seqReadInfo = callocOrExit3(
         1 as size_t,
-        ::core::mem::size_of::<SequencesReader>() as size_t,
-        b"SequencesReader\0" as *const u8 as *const ::core::ffi::c_char,
+        size_of::<SequencesReader>() as size_t,
+        c"SequencesReader".as_ptr(),
     ) as *mut SequencesReader;
     strcpy(seqFilename, directory);
-    strcat(
-        seqFilename,
-        b"/CnyUnifiedSeq\0" as *const u8 as *const ::core::ffi::c_char,
-    );
-    if access(seqFilename, R_OK) == 0 as ::core::ffi::c_int {
+    strcat(seqFilename, c"/CnyUnifiedSeq".as_ptr());
+    if is_readable(seqFilename) {
         (*seqReadInfo).m_bIsBinary = true_0 as boolean;
     } else {
         (*seqReadInfo).m_bIsBinary = false_0 as boolean;
         strcpy(seqFilename, directory);
-        strcat(
-            seqFilename,
-            b"/Sequences\0" as *const u8 as *const ::core::ffi::c_char,
-        );
+        strcat(seqFilename, c"/Sequences".as_ptr());
     }
     (*seqReadInfo).m_seqFilename = seqFilename;
     strcpy(roadmapFilename, directory);
-    strcat(
-        roadmapFilename,
-        b"/Roadmaps\0" as *const u8 as *const ::core::ffi::c_char,
-    );
+    strcat(roadmapFilename, c"/Roadmaps".as_ptr());
     strcpy(preGraphFilename, directory);
-    strcat(
-        preGraphFilename,
-        b"/PreGraph\0" as *const u8 as *const ::core::ffi::c_char,
-    );
+    strcat(preGraphFilename, c"/PreGraph".as_ptr());
     strcpy(connectedGraphFilename, directory);
-    strcat(
-        connectedGraphFilename,
-        b"/ConnectedGraph\0" as *const u8 as *const ::core::ffi::c_char,
-    );
+    strcat(connectedGraphFilename, c"/ConnectedGraph".as_ptr());
     if readTracking == 0 {
         strcpy(graphFilename, directory);
-        strcat(
-            graphFilename,
-            b"/Graph\0" as *const u8 as *const ::core::ffi::c_char,
-        );
+        strcat(graphFilename, c"/Graph".as_ptr());
     } else {
         strcpy(graphFilename, directory);
-        strcat(
-            graphFilename,
-            b"/Graph2\0" as *const u8 as *const ::core::ffi::c_char,
-        );
+        strcat(graphFilename, c"/Graph2".as_ptr());
     }
     strcpy(lowCovContigsFilename, directory);
-    strcat(
-        lowCovContigsFilename,
-        b"/lowCoverageContigs.fa\0" as *const u8 as *const ::core::ffi::c_char,
-    );
+    strcat(lowCovContigsFilename, c"/lowCoverageContigs.fa".as_ptr());
     strcpy(highCovContigsFilename, directory);
-    strcat(
-        highCovContigsFilename,
-        b"/highCoverageContigs.fa\0" as *const u8 as *const ::core::ffi::c_char,
-    );
-    file = fopen(
-        graphFilename,
-        b"r\0" as *const u8 as *const ::core::ffi::c_char,
-    );
+    strcat(highCovContigsFilename, c"/highCoverageContigs.fa".as_ptr());
+    file = fopen(graphFilename, c"r".as_ptr());
     if !file.is_null() {
         fclose(file);
         graph = importGraph(graphFilename);
+        // The file does not tell what settings it was made with
+        if bubbleOptions != 0 || conserveLong != 0 {
+            velvetLog!(
+                c"WARNING: %s of an earlier run is used, in which bubbles and tips are already removed\n".as_ptr(),
+                graphFilename,
+            );
+            velvetLog!(
+                c"-max_branch_length, -max_divergence, -max_gap_count and -conserveLong do not apply to that step any more\n".as_ptr(),
+            );
+            velvetLog!(
+                c"To change them, remove Graph and Graph2 first, for -conserveLong also PreGraph if Roadmaps is there\n".as_ptr(),
+            );
+        }
+        // The file lists no read positions if all reads are long
+        if readTracking != 0 && readStartsAreActivated(graph) == 0 {
+            activateReadStarts(graph);
+        }
     } else {
-        file = fopen(
-            connectedGraphFilename,
-            b"r\0" as *const u8 as *const ::core::ffi::c_char,
-        );
+        file = fopen(connectedGraphFilename, c"r".as_ptr());
         if !file.is_null() {
             fclose(file);
             if (*seqReadInfo).m_bIsBinary != 0 {
@@ -1457,6 +786,7 @@ unsafe fn main_0(
                 readTracking,
                 accelerationBits,
             );
+            checkReadCount(sequences, sequenceCount(graph));
             sequenceLengths = getSequenceLengths(sequences, getWordLength(graph));
             correctGraph(
                 graph,
@@ -1464,12 +794,9 @@ unsafe fn main_0(
                 (*sequences).categories,
                 conserveLong,
             );
-            exportGraph(graphFilename, graph, (*sequences).tSequences);
+            saveGraph(graphFilename, graph, (*sequences).tSequences);
         } else {
-            file = fopen(
-                preGraphFilename,
-                b"r\0" as *const u8 as *const ::core::ffi::c_char,
-            );
+            file = fopen(preGraphFilename, c"r".as_ptr());
             if !file.is_null() {
                 fclose(file);
                 if (*seqReadInfo).m_bIsBinary != 0 {
@@ -1486,6 +813,7 @@ unsafe fn main_0(
                     readTracking,
                     accelerationBits,
                 );
+                checkReadCount(sequences, sequenceCount(graph));
                 sequenceLengths = getSequenceLengths(sequences, getWordLength(graph));
                 correctGraph(
                     graph,
@@ -1493,17 +821,16 @@ unsafe fn main_0(
                     (*sequences).categories,
                     conserveLong,
                 );
-                exportGraph(graphFilename, graph, (*sequences).tSequences);
+                saveGraph(graphFilename, graph, (*sequences).tSequences);
             } else {
-                file = fopen(
-                    roadmapFilename,
-                    b"r\0" as *const u8 as *const ::core::ffi::c_char,
-                );
+                file = fopen(roadmapFilename, c"r".as_ptr());
                 if !file.is_null() {
                     fclose(file);
                     rdmaps = importRoadMapArray(roadmapFilename);
+                    roadmapCount = (*rdmaps).length;
                     if (*seqReadInfo).m_bIsBinary != 0 {
                         sequences = importCnyReadSet(seqFilename);
+                        checkReadCount(sequences, roadmapCount);
                         (*seqReadInfo).m_sequences = sequences;
                     }
                     preGraph = newPreGraph_pg(rdmaps, seqReadInfo);
@@ -1515,6 +842,7 @@ unsafe fn main_0(
                     destroyPreGraph_pg(preGraph);
                     if (*seqReadInfo).m_bIsBinary == 0 {
                         sequences = importReadSet(seqFilename);
+                        checkReadCount(sequences, roadmapCount);
                         convertSequences(sequences);
                         (*seqReadInfo).m_sequences = sequences;
                     }
@@ -1525,6 +853,7 @@ unsafe fn main_0(
                         readTracking,
                         accelerationBits,
                     );
+                    checkReadCount(sequences, sequenceCount(graph));
                     sequenceLengths = getSequenceLengths(sequences, getWordLength(graph));
                     correctGraph(
                         graph,
@@ -1532,20 +861,20 @@ unsafe fn main_0(
                         (*sequences).categories,
                         conserveLong,
                     );
-                    exportGraph(graphFilename, graph, (*sequences).tSequences);
+                    saveGraph(graphFilename, graph, (*sequences).tSequences);
                 } else {
-                    velvetLog(
-                        b"No Roadmap file to build upon! Please run velveth (see manual)\n\0"
-                            as *const u8 as *const ::core::ffi::c_char,
+                    velvetLog!(
+                        c"No Roadmap file to build upon! Please run velveth (see manual)\n"
+                            .as_ptr(),
                     );
-                    crate::src::globals::exit_debug(1 as ::core::ffi::c_int);
+                    crate::src::globals::exit_debug(1);
                 }
             }
         }
     }
     cat = 0 as Category;
-    while (cat as ::core::ffi::c_int) < CATEGORIES {
-        if insertLength[cat as usize] > -(1 as ::core::ffi::c_int) as Coordinate
+    while (cat as c_int) < CATEGORIES {
+        if insertLength[cat as usize] > -(1) as Coordinate
             && std_dev[cat as usize] < 0 as Coordinate
         {
             std_dev[cat as usize] = insertLength[cat as usize] / 10 as Coordinate;
@@ -1558,8 +887,7 @@ unsafe fn main_0(
         );
         cat += 1;
     }
-    if insertLengthLong > -(1 as ::core::ffi::c_int) as Coordinate && std_dev_long < 0 as Coordinate
-    {
+    if insertLengthLong > -(1) as Coordinate && std_dev_long < 0 as Coordinate {
         std_dev_long = insertLengthLong / 10 as Coordinate;
     }
     setInsertLengths(
@@ -1568,36 +896,25 @@ unsafe fn main_0(
         insertLengthLong,
         std_dev_long,
     );
-    if expectedCoverage < 0 as ::core::ffi::c_int as ::core::ffi::c_double
-        && estimateCoverage as ::core::ffi::c_int == true_0
-    {
+    if expectedCoverage < 0 as c_double && estimateCoverage as c_int == true_0 {
         expectedCoverage = estimated_cov(graph, directory);
-        if coverageCutoff < 0 as ::core::ffi::c_int as ::core::ffi::c_double {
-            coverageCutoff = expectedCoverage / 2 as ::core::ffi::c_int as ::core::ffi::c_double;
+        if coverageCutoff < 0 as c_double {
+            coverageCutoff = expectedCoverage / 2 as c_double;
             estimateCutoff = true_0 as boolean;
         }
     } else {
         estimateCoverage = false_0 as boolean;
-        if coverageCutoff < 0 as ::core::ffi::c_int as ::core::ffi::c_double
-            && estimateCutoff as ::core::ffi::c_int != 0
-        {
-            coverageCutoff =
-                estimated_cov(graph, directory) / 2 as ::core::ffi::c_int as ::core::ffi::c_double;
+        if coverageCutoff < 0 as c_double && estimateCutoff as c_int != 0 {
+            coverageCutoff = estimated_cov(graph, directory) / 2 as c_double;
         } else {
             estimateCutoff = false_0 as boolean;
         }
     }
-    if coverageCutoff < 0 as ::core::ffi::c_int as ::core::ffi::c_double {
-        velvetLog(
-            b"WARNING: NO COVERAGE CUTOFF PROVIDED\n\0" as *const u8 as *const ::core::ffi::c_char,
-        );
-        velvetLog(
-            b"Velvet will probably leave behind many detectable errors\n\0" as *const u8
-                as *const ::core::ffi::c_char,
-        );
-        velvetLog(
-            b"See manual for instructions on how to set the coverage cutoff parameter\n\0"
-                as *const u8 as *const ::core::ffi::c_char,
+    if coverageCutoff < 0 as c_double {
+        velvetLog!(c"WARNING: NO COVERAGE CUTOFF PROVIDED\n".as_ptr(),);
+        velvetLog!(c"Velvet will probably leave behind many detectable errors\n".as_ptr(),);
+        velvetLog!(
+            c"See manual for instructions on how to set the coverage cutoff parameter\n".as_ptr(),
         );
     }
     if sequences.is_null() {
@@ -1607,9 +924,10 @@ unsafe fn main_0(
             sequences = importReadSet(seqFilename);
             convertSequences(sequences);
         }
+        checkReadCount(sequences, sequenceCount(graph));
         (*seqReadInfo).m_sequences = sequences;
     }
-    if minContigLength < (2 as ::core::ffi::c_int * getWordLength(graph)) as Coordinate {
+    if minContigLength < (2 * getWordLength(graph)) as Coordinate {
         minContigKmerLength = getWordLength(graph) as Coordinate;
     } else {
         minContigKmerLength =
@@ -1641,14 +959,11 @@ unsafe fn main_0(
     );
     clipTipsHard(graph, conserveLong);
     if (*sequences).readCount > 0 as IDnum
-        && *(*sequences)
-            .categories
-            .offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int
-            == REFERENCE
+        && *(*sequences).categories.offset(0 as isize) as c_int == REFERENCE
     {
         removeLowArcs(graph, coverageCutoff);
     }
-    if expectedCoverage > 0 as ::core::ffi::c_int as ::core::ffi::c_double {
+    if expectedCoverage > 0 as c_double {
         readCoherentGraph(
             graph,
             Some(isUniqueSolexa as unsafe extern "C" fn(*mut Node) -> boolean),
@@ -1657,9 +972,10 @@ unsafe fn main_0(
         );
         createReadPairingArray(sequences);
         pebbleRounds += pairedCategories(sequences);
+        pebbleRounds = pebbleRounds.max(shadowRounds(sequences, &shadows));
         detachDubiousReads(sequences, dubious);
         activateGapMarkers(graph);
-        while pebbleRounds > 0 as ::core::ffi::c_int {
+        while pebbleRounds > 0 {
             exploitShortReadPairs(
                 graph,
                 sequences,
@@ -1670,29 +986,19 @@ unsafe fn main_0(
             pebbleRounds -= 1;
         }
     } else {
-        velvetLog(
-            b"WARNING: NO EXPECTED COVERAGE PROVIDED\n\0" as *const u8
-                as *const ::core::ffi::c_char,
-        );
-        velvetLog(
-            b"Velvet will be unable to resolve any repeats\n\0" as *const u8
-                as *const ::core::ffi::c_char,
-        );
-        velvetLog(
-            b"See manual for instructions on how to set the expected coverage parameter\n\0"
-                as *const u8 as *const ::core::ffi::c_char,
+        velvetLog!(c"WARNING: NO EXPECTED COVERAGE PROVIDED\n".as_ptr(),);
+        velvetLog!(c"Velvet will be unable to resolve any repeats\n".as_ptr(),);
+        velvetLog!(
+            c"See manual for instructions on how to set the expected coverage parameter\n".as_ptr(),
         );
     }
     if !dubious.is_null() {
-        free(dubious as *mut ::core::ffi::c_void);
+        free(dubious as *mut c_void);
     }
     concatenateGraph(graph);
     removeLowCoverageReferenceNodes(graph, coverageCutoff, longCoverageCutoff, sequences);
     strcpy(graphFilename, directory);
-    strcat(
-        graphFilename,
-        b"/contigs.fa\0" as *const u8 as *const ::core::ffi::c_char,
-    );
+    strcat(graphFilename, c"/contigs.fa".as_ptr());
     sequenceLengths = getSequenceLengths(sequences, getWordLength(graph));
     exportLongNodeSequences(
         graphFilename,
@@ -1700,14 +1006,16 @@ unsafe fn main_0(
         minContigKmerLength,
         sequences,
         sequenceLengths,
-        coverageMask as IDnum,
+        // Without tracking, the coverage by short reads is not known
+        if readTracking != 0 {
+            coverageMask as IDnum
+        } else {
+            0 as IDnum
+        },
     );
     if exportAlignments != 0 {
         strcpy(graphFilename, directory);
-        strcat(
-            graphFilename,
-            b"/contig-alignments.psa\0" as *const u8 as *const ::core::ffi::c_char,
-        );
+        strcat(graphFilename, c"/contig-alignments.psa".as_ptr());
         exportLongNodeMappings(
             graphFilename,
             graph,
@@ -1717,1162 +1025,72 @@ unsafe fn main_0(
         );
     }
     strcpy(graphFilename, directory);
-    strcat(
-        graphFilename,
-        b"/stats.txt\0" as *const u8 as *const ::core::ffi::c_char,
-    );
+    strcat(graphFilename, c"/stats.txt".as_ptr());
     displayGeneralStatistics(graph, graphFilename, sequences);
-    if clean == 0 as ::core::ffi::c_int {
+    if clean == 0 {
         strcpy(graphFilename, directory);
-        strcat(
-            graphFilename,
-            b"/LastGraph\0" as *const u8 as *const ::core::ffi::c_char,
-        );
+        strcat(graphFilename, c"/LastGraph".as_ptr());
         exportGraph(graphFilename, graph, (*sequences).tSequences);
     }
     if exportAssembly != 0 {
         strcpy(graphFilename, directory);
-        strcat(
-            graphFilename,
-            b"/velvet_asm.afg\0" as *const u8 as *const ::core::ffi::c_char,
-        );
+        strcat(graphFilename, c"/velvet_asm.afg".as_ptr());
         exportAMOSContigs(graphFilename, graph, minContigKmerLength, sequences);
     }
     if unusedReads != 0 {
         exportUnusedReads(graph, sequences, minContigKmerLength, directory);
     }
     if estimateCoverage != 0 {
-        velvetLog(
-            b"Estimated Coverage = %f\n\0" as *const u8 as *const ::core::ffi::c_char,
-            expectedCoverage,
-        );
+        velvetLog!(c"Estimated Coverage = %f\n".as_ptr(), expectedCoverage,);
     }
     if estimateCutoff != 0 {
-        velvetLog(
-            b"Estimated Coverage cutoff = %f\n\0" as *const u8 as *const ::core::ffi::c_char,
-            coverageCutoff,
-        );
+        velvetLog!(c"Estimated Coverage cutoff = %f\n".as_ptr(), coverageCutoff,);
     }
     logFinalStats(graph, minContigKmerLength, directory);
-    if clean > 0 as ::core::ffi::c_int {
+    if clean > 0 {
+        // With references, a run that switches read tracking needs the roadmaps again
+        if clean > 1
+            || (*sequences).readCount == 0 as IDnum
+            || *(*sequences).categories.offset(0 as isize) as c_int != REFERENCE
+        {
+            strcpy(graphFilename, directory);
+            strcat(graphFilename, c"/Roadmaps".as_ptr());
+            remove(graphFilename);
+        }
         strcpy(graphFilename, directory);
-        strcat(
-            graphFilename,
-            b"/Roadmaps\0" as *const u8 as *const ::core::ffi::c_char,
-        );
-        remove(graphFilename);
-        strcpy(graphFilename, directory);
-        strcat(
-            graphFilename,
-            b"/LastGraph\0" as *const u8 as *const ::core::ffi::c_char,
-        );
-        remove(graphFilename);
-    }
-    if clean > 1 as ::core::ffi::c_int {
-        strcpy(graphFilename, directory);
-        strcat(
-            graphFilename,
-            b"/Sequences\0" as *const u8 as *const ::core::ffi::c_char,
-        );
-        remove(graphFilename);
-        strcpy(graphFilename, directory);
-        strcat(
-            graphFilename,
-            b"/Graph2\0" as *const u8 as *const ::core::ffi::c_char,
-        );
-        remove(graphFilename);
-        strcpy(graphFilename, directory);
-        strcat(
-            graphFilename,
-            b"/Graph\0" as *const u8 as *const ::core::ffi::c_char,
-        );
+        strcat(graphFilename, c"/LastGraph".as_ptr());
         remove(graphFilename);
     }
-    free(sequenceLengths as *mut ::core::ffi::c_void);
+    if clean > 1 {
+        strcpy(graphFilename, directory);
+        strcat(graphFilename, c"/Sequences".as_ptr());
+        remove(graphFilename);
+        strcpy(graphFilename, directory);
+        strcat(graphFilename, c"/Graph2".as_ptr());
+        remove(graphFilename);
+        strcpy(graphFilename, directory);
+        strcat(graphFilename, c"/Graph".as_ptr());
+        remove(graphFilename);
+    }
+    free(sequenceLengths as *mut c_void);
     destroyGraph(graph);
-    free(graphFilename as *mut ::core::ffi::c_void);
-    free(connectedGraphFilename as *mut ::core::ffi::c_void);
-    free(preGraphFilename as *mut ::core::ffi::c_void);
-    free(seqFilename as *mut ::core::ffi::c_void);
-    free(roadmapFilename as *mut ::core::ffi::c_void);
-    free(lowCovContigsFilename as *mut ::core::ffi::c_void);
-    free(highCovContigsFilename as *mut ::core::ffi::c_void);
+    free(graphFilename as *mut c_void);
+    free(connectedGraphFilename as *mut c_void);
+    free(preGraphFilename as *mut c_void);
+    free(seqFilename as *mut c_void);
+    free(roadmapFilename as *mut c_void);
+    free(lowCovContigsFilename as *mut c_void);
+    free(highCovContigsFilename as *mut c_void);
     destroyReadSet(sequences);
     if !seqReadInfo.is_null() {
-        free(seqReadInfo as *mut ::core::ffi::c_void);
+        free(seqReadInfo as *mut c_void);
     }
-    return 0 as ::core::ffi::c_int;
-}
-
-#[cfg(feature = "openmp")]
-unsafe fn main_0(
-    mut argc: ::core::ffi::c_int,
-    mut argv: *mut *mut ::core::ffi::c_char,
-) -> ::core::ffi::c_int {
-    let mut sequences: *mut ReadSet = ::core::ptr::null_mut::<ReadSet>();
-    let mut rdmaps: *mut RoadMapArray = ::core::ptr::null_mut::<RoadMapArray>();
-    let mut preGraph: *mut PreGraph = ::core::ptr::null_mut::<PreGraph>();
-    let mut graph: *mut Graph = ::core::ptr::null_mut::<Graph>();
-    let mut directory: *mut ::core::ffi::c_char = ::core::ptr::null_mut::<::core::ffi::c_char>();
-    let mut graphFilename: *mut ::core::ffi::c_char =
-        ::core::ptr::null_mut::<::core::ffi::c_char>();
-    let mut connectedGraphFilename: *mut ::core::ffi::c_char =
-        ::core::ptr::null_mut::<::core::ffi::c_char>();
-    let mut preGraphFilename: *mut ::core::ffi::c_char =
-        ::core::ptr::null_mut::<::core::ffi::c_char>();
-    let mut seqFilename: *mut ::core::ffi::c_char = ::core::ptr::null_mut::<::core::ffi::c_char>();
-    let mut roadmapFilename: *mut ::core::ffi::c_char =
-        ::core::ptr::null_mut::<::core::ffi::c_char>();
-    let mut lowCovContigsFilename: *mut ::core::ffi::c_char =
-        ::core::ptr::null_mut::<::core::ffi::c_char>();
-    let mut highCovContigsFilename: *mut ::core::ffi::c_char =
-        ::core::ptr::null_mut::<::core::ffi::c_char>();
-    let mut coverageCutoff: ::core::ffi::c_double =
-        -(1 as ::core::ffi::c_int) as ::core::ffi::c_double;
-    let mut longCoverageCutoff: ::core::ffi::c_double =
-        -(1 as ::core::ffi::c_int) as ::core::ffi::c_double;
-    let mut maxCoverageCutoff: ::core::ffi::c_double =
-        -(1 as ::core::ffi::c_int) as ::core::ffi::c_double;
-    let mut expectedCoverage: ::core::ffi::c_double =
-        -(1 as ::core::ffi::c_int) as ::core::ffi::c_double;
-    let mut minContigLength: Coordinate = -(1 as ::core::ffi::c_int) as Coordinate;
-    let mut minContigKmerLength: Coordinate = 0;
-    let mut dubious: *mut boolean = ::core::ptr::null_mut::<boolean>();
-    let mut insertLength: [Coordinate; CATEGORIES as usize] = [0; CATEGORIES as usize];
-    let mut insertLengthLong: Coordinate = -(1 as ::core::ffi::c_int) as Coordinate;
-    let mut std_dev: [Coordinate; CATEGORIES as usize] = [0; CATEGORIES as usize];
-    let mut std_dev_long: Coordinate = -(1 as ::core::ffi::c_int) as Coordinate;
-    let mut accelerationBits: ::core::ffi::c_short = 24 as ::core::ffi::c_short;
-    let mut readTracking: boolean = false_0 as boolean;
-    let mut exportAssembly: boolean = false_0 as boolean;
-    let mut unusedReads: boolean = false_0 as boolean;
-    let mut estimateCoverage: boolean = false_0 as boolean;
-    let mut estimateCutoff: boolean = false_0 as boolean;
-    let mut exportAlignments: boolean = false_0 as boolean;
-    let mut file: *mut FILE = ::core::ptr::null_mut::<FILE>();
-    let mut arg_index: ::core::ffi::c_int = 0;
-    let mut arg_int: ::core::ffi::c_int = 0;
-    let mut arg_double: ::core::ffi::c_double = 0.;
-    let mut arg: *mut ::core::ffi::c_char = ::core::ptr::null_mut::<::core::ffi::c_char>();
-    let mut sequenceLengths: *mut ShortLength = ::core::ptr::null_mut::<ShortLength>();
-    let mut cat: Category = 0;
-    let mut scaffolding: boolean = true_0 as boolean;
-    let mut pebbleRounds: ::core::ffi::c_int = 1 as ::core::ffi::c_int;
-    let mut longlong_var: ::core::ffi::c_longlong = 0;
-    let mut short_var: ::core::ffi::c_short = 0;
-    let mut exportFilteredNodes: boolean = false_0 as boolean;
-    let mut clean: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
-    let mut conserveLong: boolean = false_0 as boolean;
-    let mut shadows: [boolean; CATEGORIES as usize] = [0; CATEGORIES as usize];
-    let mut coverageMask: ::core::ffi::c_int = 1 as ::core::ffi::c_int;
-    let mut seqReadInfo: *mut SequencesReader = ::core::ptr::null_mut::<SequencesReader>();
-    setProgramName(b"velvetg\0" as *const u8 as *const ::core::ffi::c_char);
-    cat = 0 as Category;
-    while (cat as ::core::ffi::c_int) < CATEGORIES {
-        insertLength[cat as usize] = -(1 as ::core::ffi::c_int) as Coordinate;
-        std_dev[cat as usize] = -(1 as ::core::ffi::c_int) as Coordinate;
-        shadows[cat as usize] = false_0 as boolean;
-        cat += 1;
-    }
-    if argc == 1 as ::core::ffi::c_int {
-        puts(
-            b"velvetg - de Bruijn graph construction, error removal and repeat resolution\0"
-                as *const u8 as *const ::core::ffi::c_char,
-        );
-        printf(
-            b"Version %i.%i.%2.2i\n\0" as *const u8 as *const ::core::ffi::c_char,
-            VERSION_NUMBER,
-            RELEASE_NUMBER,
-            UPDATE_NUMBER,
-        );
-        puts(
-            b"Copyright 2007, 2008 Daniel Zerbino (zerbino@ebi.ac.uk)\0" as *const u8
-                as *const ::core::ffi::c_char,
-        );
-        puts(
-            b"This is free software; see the source for copying conditions.  There is NO\0"
-                as *const u8 as *const ::core::ffi::c_char,
-        );
-        puts(
-            b"warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.\0"
-                as *const u8 as *const ::core::ffi::c_char,
-        );
-        puts(b"Compilation settings:\0" as *const u8 as *const ::core::ffi::c_char);
-        printf(
-            b"CATEGORIES = %i\n\0" as *const u8 as *const ::core::ffi::c_char,
-            CATEGORIES,
-        );
-        printf(
-            b"MAXKMERLENGTH = %i\n\0" as *const u8 as *const ::core::ffi::c_char,
-            MAXKMERLENGTH,
-        );
-        #[cfg(feature = "openmp")]
-        puts(c"OPENMP".as_ptr());
-        #[cfg(feature = "long-sequences")]
-        puts(c"LONGSEQUENCES".as_ptr());
-        #[cfg(feature = "big-assembly")]
-        puts(c"BIGASSEMBLY".as_ptr());
-        #[cfg(feature = "color")]
-        puts(c"COLOR".as_ptr());
-        #[cfg(feature = "debug-assembly")]
-        puts(c"DEBUG".as_ptr());
-        puts(b"\0" as *const u8 as *const ::core::ffi::c_char);
-        printUsage();
-        return 1 as ::core::ffi::c_int;
-    }
-    if strcmp(
-        *argv.offset(1 as ::core::ffi::c_int as isize),
-        b"--help\0" as *const u8 as *const ::core::ffi::c_char,
-    ) == 0 as ::core::ffi::c_int
-    {
-        printUsage();
-        return 0 as ::core::ffi::c_int;
-    }
-    directory = *argv.offset(1 as ::core::ffi::c_int as isize);
-    graphFilename = mallocOrExit3(
-        strlen(directory).wrapping_add(100 as size_t),
-        ::core::mem::size_of::<::core::ffi::c_char>() as size_t,
-        b"char\0" as *const u8 as *const ::core::ffi::c_char,
-    ) as *mut ::core::ffi::c_char;
-    connectedGraphFilename = mallocOrExit3(
-        strlen(directory).wrapping_add(100 as size_t),
-        ::core::mem::size_of::<::core::ffi::c_char>() as size_t,
-        b"char\0" as *const u8 as *const ::core::ffi::c_char,
-    ) as *mut ::core::ffi::c_char;
-    preGraphFilename = mallocOrExit3(
-        strlen(directory).wrapping_add(100 as size_t),
-        ::core::mem::size_of::<::core::ffi::c_char>() as size_t,
-        b"char\0" as *const u8 as *const ::core::ffi::c_char,
-    ) as *mut ::core::ffi::c_char;
-    roadmapFilename = mallocOrExit3(
-        strlen(directory).wrapping_add(100 as size_t),
-        ::core::mem::size_of::<::core::ffi::c_char>() as size_t,
-        b"char\0" as *const u8 as *const ::core::ffi::c_char,
-    ) as *mut ::core::ffi::c_char;
-    seqFilename = mallocOrExit3(
-        strlen(directory).wrapping_add(100 as size_t),
-        ::core::mem::size_of::<::core::ffi::c_char>() as size_t,
-        b"char\0" as *const u8 as *const ::core::ffi::c_char,
-    ) as *mut ::core::ffi::c_char;
-    lowCovContigsFilename = mallocOrExit3(
-        strlen(directory).wrapping_add(100 as size_t),
-        ::core::mem::size_of::<::core::ffi::c_char>() as size_t,
-        b"char\0" as *const u8 as *const ::core::ffi::c_char,
-    ) as *mut ::core::ffi::c_char;
-    highCovContigsFilename = mallocOrExit3(
-        strlen(directory).wrapping_add(100 as size_t),
-        ::core::mem::size_of::<::core::ffi::c_char>() as size_t,
-        b"char\0" as *const u8 as *const ::core::ffi::c_char,
-    ) as *mut ::core::ffi::c_char;
-    arg_index = 2 as ::core::ffi::c_int;
-    while arg_index < argc {
-        let fresh6 = arg_index;
-        arg_index = arg_index + 1;
-        arg = *argv.offset(fresh6 as isize);
-        if arg_index >= argc {
-            velvetLog(
-                b"Unusual number of arguments!\n\0" as *const u8 as *const ::core::ffi::c_char,
-            );
-            printUsage();
-            crate::src::globals::exit_debug(1 as ::core::ffi::c_int);
-        }
-        if strcmp(
-            arg,
-            b"-cov_cutoff\0" as *const u8 as *const ::core::ffi::c_char,
-        ) == 0 as ::core::ffi::c_int
-        {
-            if strcmp(
-                *argv.offset(arg_index as isize),
-                b"auto\0" as *const u8 as *const ::core::ffi::c_char,
-            ) == 0 as ::core::ffi::c_int
-            {
-                estimateCutoff = true_0 as boolean;
-            } else {
-                sscanf(
-                    *argv.offset(arg_index as isize),
-                    b"%lf\0" as *const u8 as *const ::core::ffi::c_char,
-                    &raw mut coverageCutoff,
-                );
-            }
-        } else if strcmp(
-            arg,
-            b"-long_cov_cutoff\0" as *const u8 as *const ::core::ffi::c_char,
-        ) == 0 as ::core::ffi::c_int
-        {
-            sscanf(
-                *argv.offset(arg_index as isize),
-                b"%lf\0" as *const u8 as *const ::core::ffi::c_char,
-                &raw mut longCoverageCutoff,
-            );
-        } else if strcmp(
-            arg,
-            b"-exp_cov\0" as *const u8 as *const ::core::ffi::c_char,
-        ) == 0 as ::core::ffi::c_int
-        {
-            if strcmp(
-                *argv.offset(arg_index as isize),
-                b"auto\0" as *const u8 as *const ::core::ffi::c_char,
-            ) == 0 as ::core::ffi::c_int
-            {
-                estimateCoverage = true_0 as boolean;
-                readTracking = true_0 as boolean;
-            } else {
-                sscanf(
-                    *argv.offset(arg_index as isize),
-                    b"%lf\0" as *const u8 as *const ::core::ffi::c_char,
-                    &raw mut expectedCoverage,
-                );
-                if expectedCoverage > 0 as ::core::ffi::c_int as ::core::ffi::c_double {
-                    readTracking = true_0 as boolean;
-                }
-            }
-        } else if strcmp(
-            arg,
-            b"-ins_length\0" as *const u8 as *const ::core::ffi::c_char,
-        ) == 0 as ::core::ffi::c_int
-        {
-            sscanf(
-                *argv.offset(arg_index as isize),
-                b"%lli\0" as *const u8 as *const ::core::ffi::c_char,
-                &raw mut longlong_var,
-            );
-            insertLength[0 as ::core::ffi::c_int as usize] = longlong_var as Coordinate;
-            if insertLength[0 as ::core::ffi::c_int as usize] < 0 as Coordinate {
-                velvetLog(
-                    b"Invalid insert length: %lli\n\0" as *const u8 as *const ::core::ffi::c_char,
-                    insertLength[0 as ::core::ffi::c_int as usize] as ::core::ffi::c_longlong,
-                );
-                crate::src::globals::exit_debug(1 as ::core::ffi::c_int);
-            }
-        } else if strcmp(
-            arg,
-            b"-ins_length_sd\0" as *const u8 as *const ::core::ffi::c_char,
-        ) == 0 as ::core::ffi::c_int
-        {
-            sscanf(
-                *argv.offset(arg_index as isize),
-                b"%lli\0" as *const u8 as *const ::core::ffi::c_char,
-                &raw mut longlong_var,
-            );
-            std_dev[0 as ::core::ffi::c_int as usize] = longlong_var as Coordinate;
-            if std_dev[0 as ::core::ffi::c_int as usize] < 0 as Coordinate {
-                velvetLog(
-                    b"Invalid std deviation: %lli\n\0" as *const u8 as *const ::core::ffi::c_char,
-                    std_dev[0 as ::core::ffi::c_int as usize] as ::core::ffi::c_longlong,
-                );
-                crate::src::globals::exit_debug(1 as ::core::ffi::c_int);
-            }
-        } else if strcmp(
-            arg,
-            b"-ins_length_long\0" as *const u8 as *const ::core::ffi::c_char,
-        ) == 0 as ::core::ffi::c_int
-        {
-            sscanf(
-                *argv.offset(arg_index as isize),
-                b"%lli\0" as *const u8 as *const ::core::ffi::c_char,
-                &raw mut longlong_var,
-            );
-            insertLengthLong = longlong_var as Coordinate;
-        } else if strcmp(
-            arg,
-            b"-ins_length_long_sd\0" as *const u8 as *const ::core::ffi::c_char,
-        ) == 0 as ::core::ffi::c_int
-        {
-            sscanf(
-                *argv.offset(arg_index as isize),
-                b"%lli\0" as *const u8 as *const ::core::ffi::c_char,
-                &raw mut longlong_var,
-            );
-            std_dev_long = longlong_var as Coordinate;
-        } else if strncmp(
-            arg,
-            b"-ins_length\0" as *const u8 as *const ::core::ffi::c_char,
-            11 as size_t,
-        ) == 0 as ::core::ffi::c_int
-            && strchr(arg, 'd' as i32).is_null()
-        {
-            sscanf(
-                arg,
-                b"-ins_length%hi\0" as *const u8 as *const ::core::ffi::c_char,
-                &raw mut short_var,
-            );
-            cat = short_var as Category;
-            if (cat as ::core::ffi::c_int) < 1 as ::core::ffi::c_int
-                || cat as ::core::ffi::c_int > CATEGORIES
-            {
-                velvetLog(
-                    b"Unknown option: %s\n\0" as *const u8 as *const ::core::ffi::c_char,
-                    arg,
-                );
-                crate::src::globals::exit_debug(1 as ::core::ffi::c_int);
-            }
-            sscanf(
-                *argv.offset(arg_index as isize),
-                b"%lli\0" as *const u8 as *const ::core::ffi::c_char,
-                &raw mut longlong_var,
-            );
-            insertLength[(cat as ::core::ffi::c_int - 1 as ::core::ffi::c_int) as usize] =
-                longlong_var as Coordinate;
-            if insertLength[(cat as ::core::ffi::c_int - 1 as ::core::ffi::c_int) as usize]
-                < 0 as Coordinate
-            {
-                velvetLog(
-                    b"Invalid insert length: %lli\n\0" as *const u8 as *const ::core::ffi::c_char,
-                    insertLength[(cat as ::core::ffi::c_int - 1 as ::core::ffi::c_int) as usize]
-                        as ::core::ffi::c_longlong,
-                );
-                crate::src::globals::exit_debug(1 as ::core::ffi::c_int);
-            }
-        } else if strncmp(
-            arg,
-            b"-ins_length\0" as *const u8 as *const ::core::ffi::c_char,
-            11 as size_t,
-        ) == 0 as ::core::ffi::c_int
-        {
-            sscanf(
-                arg,
-                b"-ins_length%hi_sd\0" as *const u8 as *const ::core::ffi::c_char,
-                &raw mut short_var,
-            );
-            cat = short_var as Category;
-            if (cat as ::core::ffi::c_int) < 1 as ::core::ffi::c_int
-                || cat as ::core::ffi::c_int > CATEGORIES
-            {
-                velvetLog(
-                    b"Unknown option: %s\n\0" as *const u8 as *const ::core::ffi::c_char,
-                    arg,
-                );
-                crate::src::globals::exit_debug(1 as ::core::ffi::c_int);
-            }
-            sscanf(
-                *argv.offset(arg_index as isize),
-                b"%lli\0" as *const u8 as *const ::core::ffi::c_char,
-                &raw mut longlong_var,
-            );
-            std_dev[(cat as ::core::ffi::c_int - 1 as ::core::ffi::c_int) as usize] =
-                longlong_var as Coordinate;
-            if std_dev[(cat as ::core::ffi::c_int - 1 as ::core::ffi::c_int) as usize]
-                < 0 as Coordinate
-            {
-                velvetLog(
-                    b"Invalid std deviation: %lli\n\0" as *const u8 as *const ::core::ffi::c_char,
-                    std_dev[(cat as ::core::ffi::c_int - 1 as ::core::ffi::c_int) as usize]
-                        as ::core::ffi::c_longlong,
-                );
-                crate::src::globals::exit_debug(1 as ::core::ffi::c_int);
-            }
-        } else if strcmp(
-            arg,
-            b"-read_trkg\0" as *const u8 as *const ::core::ffi::c_char,
-        ) == 0 as ::core::ffi::c_int
-        {
-            readTracking = (strcmp(
-                *argv.offset(arg_index as isize),
-                b"yes\0" as *const u8 as *const ::core::ffi::c_char,
-            ) == 0 as ::core::ffi::c_int) as ::core::ffi::c_int
-                as boolean;
-        } else if strcmp(
-            arg,
-            b"-scaffolding\0" as *const u8 as *const ::core::ffi::c_char,
-        ) == 0 as ::core::ffi::c_int
-        {
-            scaffolding = (strcmp(
-                *argv.offset(arg_index as isize),
-                b"yes\0" as *const u8 as *const ::core::ffi::c_char,
-            ) == 0 as ::core::ffi::c_int) as ::core::ffi::c_int
-                as boolean;
-        } else if strcmp(
-            arg,
-            b"-exportFiltered\0" as *const u8 as *const ::core::ffi::c_char,
-        ) == 0 as ::core::ffi::c_int
-        {
-            exportFilteredNodes = (strcmp(
-                *argv.offset(arg_index as isize),
-                b"yes\0" as *const u8 as *const ::core::ffi::c_char,
-            ) == 0 as ::core::ffi::c_int) as ::core::ffi::c_int
-                as boolean;
-        } else if strcmp(
-            arg,
-            b"-amos_file\0" as *const u8 as *const ::core::ffi::c_char,
-        ) == 0 as ::core::ffi::c_int
-        {
-            exportAssembly = (strcmp(
-                *argv.offset(arg_index as isize),
-                b"yes\0" as *const u8 as *const ::core::ffi::c_char,
-            ) == 0 as ::core::ffi::c_int) as ::core::ffi::c_int
-                as boolean;
-        } else if strcmp(
-            arg,
-            b"-alignments\0" as *const u8 as *const ::core::ffi::c_char,
-        ) == 0 as ::core::ffi::c_int
-        {
-            exportAlignments = (strcmp(
-                *argv.offset(arg_index as isize),
-                b"yes\0" as *const u8 as *const ::core::ffi::c_char,
-            ) == 0 as ::core::ffi::c_int) as ::core::ffi::c_int
-                as boolean;
-        } else if strcmp(
-            arg,
-            b"-min_contig_lgth\0" as *const u8 as *const ::core::ffi::c_char,
-        ) == 0 as ::core::ffi::c_int
-        {
-            sscanf(
-                *argv.offset(arg_index as isize),
-                b"%lli\0" as *const u8 as *const ::core::ffi::c_char,
-                &raw mut longlong_var,
-            );
-            minContigLength = longlong_var as Coordinate;
-        } else if strcmp(
-            arg,
-            b"-coverage_mask\0" as *const u8 as *const ::core::ffi::c_char,
-        ) == 0 as ::core::ffi::c_int
-        {
-            sscanf(
-                *argv.offset(arg_index as isize),
-                b"%lli\0" as *const u8 as *const ::core::ffi::c_char,
-                &raw mut longlong_var,
-            );
-            coverageMask = longlong_var as IDnum as ::core::ffi::c_int;
-        } else if strcmp(
-            arg,
-            b"-accel_bits\0" as *const u8 as *const ::core::ffi::c_char,
-        ) == 0 as ::core::ffi::c_int
-        {
-            sscanf(
-                *argv.offset(arg_index as isize),
-                b"%hi\0" as *const u8 as *const ::core::ffi::c_char,
-                &raw mut accelerationBits,
-            );
-            if (accelerationBits as ::core::ffi::c_int) < 0 as ::core::ffi::c_int {
-                velvetLog(
-                    b"Illegal acceleration parameter: %s\n\0" as *const u8
-                        as *const ::core::ffi::c_char,
-                    *argv.offset(arg_index as isize),
-                );
-                printUsage();
-                return -(1 as ::core::ffi::c_int);
-            }
-        } else if strcmp(
-            arg,
-            b"-max_branch_length\0" as *const u8 as *const ::core::ffi::c_char,
-        ) == 0 as ::core::ffi::c_int
-        {
-            sscanf(
-                *argv.offset(arg_index as isize),
-                b"%i\0" as *const u8 as *const ::core::ffi::c_char,
-                &raw mut arg_int,
-            );
-            setMaxReadLength(arg_int);
-            setLocalMaxReadLength(arg_int);
-        } else if strcmp(
-            arg,
-            b"-max_divergence\0" as *const u8 as *const ::core::ffi::c_char,
-        ) == 0 as ::core::ffi::c_int
-        {
-            sscanf(
-                *argv.offset(arg_index as isize),
-                b"%lf\0" as *const u8 as *const ::core::ffi::c_char,
-                &raw mut arg_double,
-            );
-            setMaxDivergence(arg_double);
-            setLocalMaxDivergence(arg_double);
-        } else if strcmp(
-            arg,
-            b"-max_gap_count\0" as *const u8 as *const ::core::ffi::c_char,
-        ) == 0 as ::core::ffi::c_int
-        {
-            sscanf(
-                *argv.offset(arg_index as isize),
-                b"%i\0" as *const u8 as *const ::core::ffi::c_char,
-                &raw mut arg_int,
-            );
-            setMaxGaps(arg_int);
-            setLocalMaxGaps(arg_int);
-        } else if strcmp(
-            arg,
-            b"-min_pair_count\0" as *const u8 as *const ::core::ffi::c_char,
-        ) == 0 as ::core::ffi::c_int
-        {
-            sscanf(
-                *argv.offset(arg_index as isize),
-                b"%i\0" as *const u8 as *const ::core::ffi::c_char,
-                &raw mut arg_int,
-            );
-            setUnreliableConnectionCutoff(arg_int);
-        } else if strcmp(
-            arg,
-            b"-max_coverage\0" as *const u8 as *const ::core::ffi::c_char,
-        ) == 0 as ::core::ffi::c_int
-        {
-            sscanf(
-                *argv.offset(arg_index as isize),
-                b"%lf\0" as *const u8 as *const ::core::ffi::c_char,
-                &raw mut maxCoverageCutoff,
-            );
-        } else if strcmp(
-            arg,
-            b"-long_mult_cutoff\0" as *const u8 as *const ::core::ffi::c_char,
-        ) == 0 as ::core::ffi::c_int
-        {
-            sscanf(
-                *argv.offset(arg_index as isize),
-                b"%i\0" as *const u8 as *const ::core::ffi::c_char,
-                &raw mut arg_int,
-            );
-            setMultiplicityCutoff(arg_int);
-        } else if strcmp(
-            arg,
-            b"-paired_exp_fraction\0" as *const u8 as *const ::core::ffi::c_char,
-        ) == 0 as ::core::ffi::c_int
-        {
-            sscanf(
-                *argv.offset(arg_index as isize),
-                b"%lf\0" as *const u8 as *const ::core::ffi::c_char,
-                &raw mut arg_double,
-            );
-            setPairedExpFraction(arg_double);
-        } else if strcmp(arg, b"-clean\0" as *const u8 as *const ::core::ffi::c_char)
-            == 0 as ::core::ffi::c_int
-        {
-            if strcmp(
-                *argv.offset(arg_index as isize),
-                b"yes\0" as *const u8 as *const ::core::ffi::c_char,
-            ) == 0 as ::core::ffi::c_int
-            {
-                clean = 1 as ::core::ffi::c_int;
-            }
-        } else if strcmp(
-            arg,
-            b"-very_clean\0" as *const u8 as *const ::core::ffi::c_char,
-        ) == 0 as ::core::ffi::c_int
-        {
-            if strcmp(
-                *argv.offset(arg_index as isize),
-                b"yes\0" as *const u8 as *const ::core::ffi::c_char,
-            ) == 0 as ::core::ffi::c_int
-            {
-                clean = 2 as ::core::ffi::c_int;
-            }
-        } else if strcmp(
-            arg,
-            b"-conserveLong\0" as *const u8 as *const ::core::ffi::c_char,
-        ) == 0 as ::core::ffi::c_int
-        {
-            if strcmp(
-                *argv.offset(arg_index as isize),
-                b"yes\0" as *const u8 as *const ::core::ffi::c_char,
-            ) == 0 as ::core::ffi::c_int
-            {
-                conserveLong = 2 as boolean;
-            }
-        } else if strcmp(
-            arg,
-            b"-unused_reads\0" as *const u8 as *const ::core::ffi::c_char,
-        ) == 0 as ::core::ffi::c_int
-        {
-            unusedReads = (strcmp(
-                *argv.offset(arg_index as isize),
-                b"yes\0" as *const u8 as *const ::core::ffi::c_char,
-            ) == 0 as ::core::ffi::c_int) as ::core::ffi::c_int
-                as boolean;
-            if unusedReads != 0 {
-                readTracking = true_0 as boolean;
-            }
-        } else if strcmp(
-            arg,
-            b"-shortMatePaired\0" as *const u8 as *const ::core::ffi::c_char,
-        ) == 0 as ::core::ffi::c_int
-        {
-            shadows[0 as ::core::ffi::c_int as usize] =
-                (strcmp(
-                    *argv.offset(arg_index as isize),
-                    b"yes\0" as *const u8 as *const ::core::ffi::c_char,
-                ) == 0 as ::core::ffi::c_int) as ::core::ffi::c_int as boolean;
-        } else if strncmp(
-            arg,
-            b"-shortMatePaired\0" as *const u8 as *const ::core::ffi::c_char,
-            16 as size_t,
-        ) == 0 as ::core::ffi::c_int
-        {
-            sscanf(
-                arg,
-                b"-shortMatePaired%hi\0" as *const u8 as *const ::core::ffi::c_char,
-                &raw mut short_var,
-            );
-            cat = short_var as Category;
-            if (cat as ::core::ffi::c_int) < 1 as ::core::ffi::c_int
-                || cat as ::core::ffi::c_int > CATEGORIES
-            {
-                velvetLog(
-                    b"Unknown option: %s\n\0" as *const u8 as *const ::core::ffi::c_char,
-                    arg,
-                );
-                crate::src::globals::exit_debug(1 as ::core::ffi::c_int);
-            }
-            shadows[(cat as ::core::ffi::c_int - 1 as ::core::ffi::c_int) as usize] =
-                (strcmp(
-                    *argv.offset(arg_index as isize),
-                    b"yes\0" as *const u8 as *const ::core::ffi::c_char,
-                ) == 0 as ::core::ffi::c_int) as ::core::ffi::c_int as boolean;
-        } else if strcmp(arg, b"--help\0" as *const u8 as *const ::core::ffi::c_char)
-            == 0 as ::core::ffi::c_int
-        {
-            printUsage();
-            return 0 as ::core::ffi::c_int;
-        } else {
-            velvetLog(
-                b"Unknown option: %s;\n\0" as *const u8 as *const ::core::ffi::c_char,
-                arg,
-            );
-            printUsage();
-            return 1 as ::core::ffi::c_int;
-        }
-        arg_index += 1;
-    }
-    logInstructions(argc, argv, directory);
-    seqReadInfo = callocOrExit3(
-        1 as size_t,
-        ::core::mem::size_of::<SequencesReader>() as size_t,
-        b"SequencesReader\0" as *const u8 as *const ::core::ffi::c_char,
-    ) as *mut SequencesReader;
-    strcpy(seqFilename, directory);
-    strcat(
-        seqFilename,
-        b"/CnyUnifiedSeq\0" as *const u8 as *const ::core::ffi::c_char,
-    );
-    if access(seqFilename, R_OK) == 0 as ::core::ffi::c_int {
-        (*seqReadInfo).m_bIsBinary = true_0 as boolean;
-    } else {
-        (*seqReadInfo).m_bIsBinary = false_0 as boolean;
-        strcpy(seqFilename, directory);
-        strcat(
-            seqFilename,
-            b"/Sequences\0" as *const u8 as *const ::core::ffi::c_char,
-        );
-    }
-    (*seqReadInfo).m_seqFilename = seqFilename;
-    strcpy(roadmapFilename, directory);
-    strcat(
-        roadmapFilename,
-        b"/Roadmaps\0" as *const u8 as *const ::core::ffi::c_char,
-    );
-    strcpy(preGraphFilename, directory);
-    strcat(
-        preGraphFilename,
-        b"/PreGraph\0" as *const u8 as *const ::core::ffi::c_char,
-    );
-    strcpy(connectedGraphFilename, directory);
-    strcat(
-        connectedGraphFilename,
-        b"/ConnectedGraph\0" as *const u8 as *const ::core::ffi::c_char,
-    );
-    if readTracking == 0 {
-        strcpy(graphFilename, directory);
-        strcat(
-            graphFilename,
-            b"/Graph\0" as *const u8 as *const ::core::ffi::c_char,
-        );
-    } else {
-        strcpy(graphFilename, directory);
-        strcat(
-            graphFilename,
-            b"/Graph2\0" as *const u8 as *const ::core::ffi::c_char,
-        );
-    }
-    strcpy(lowCovContigsFilename, directory);
-    strcat(
-        lowCovContigsFilename,
-        b"/lowCoverageContigs.fa\0" as *const u8 as *const ::core::ffi::c_char,
-    );
-    strcpy(highCovContigsFilename, directory);
-    strcat(
-        highCovContigsFilename,
-        b"/highCoverageContigs.fa\0" as *const u8 as *const ::core::ffi::c_char,
-    );
-    file = fopen(
-        graphFilename,
-        b"r\0" as *const u8 as *const ::core::ffi::c_char,
-    );
-    if !file.is_null() {
-        fclose(file);
-        graph = importGraph(graphFilename);
-    } else {
-        file = fopen(
-            connectedGraphFilename,
-            b"r\0" as *const u8 as *const ::core::ffi::c_char,
-        );
-        if !file.is_null() {
-            fclose(file);
-            if (*seqReadInfo).m_bIsBinary != 0 {
-                sequences = importCnyReadSet(seqFilename);
-            } else {
-                sequences = importReadSet(seqFilename);
-                convertSequences(sequences);
-            }
-            (*seqReadInfo).m_sequences = sequences;
-            graph = importConnectedGraph(
-                connectedGraphFilename,
-                sequences,
-                roadmapFilename,
-                readTracking,
-                accelerationBits,
-            );
-            sequenceLengths = getSequenceLengths(sequences, getWordLength(graph));
-            correctGraph(
-                graph,
-                sequenceLengths,
-                (*sequences).categories,
-                conserveLong,
-            );
-            exportGraph(graphFilename, graph, (*sequences).tSequences);
-        } else {
-            file = fopen(
-                preGraphFilename,
-                b"r\0" as *const u8 as *const ::core::ffi::c_char,
-            );
-            if !file.is_null() {
-                fclose(file);
-                if (*seqReadInfo).m_bIsBinary != 0 {
-                    sequences = importCnyReadSet(seqFilename);
-                } else {
-                    sequences = importReadSet(seqFilename);
-                    convertSequences(sequences);
-                }
-                (*seqReadInfo).m_sequences = sequences;
-                graph = importPreGraph(
-                    preGraphFilename,
-                    sequences,
-                    roadmapFilename,
-                    readTracking,
-                    accelerationBits,
-                );
-                sequenceLengths = getSequenceLengths(sequences, getWordLength(graph));
-                correctGraph(
-                    graph,
-                    sequenceLengths,
-                    (*sequences).categories,
-                    conserveLong,
-                );
-                exportGraph(graphFilename, graph, (*sequences).tSequences);
-            } else {
-                file = fopen(
-                    roadmapFilename,
-                    b"r\0" as *const u8 as *const ::core::ffi::c_char,
-                );
-                if !file.is_null() {
-                    fclose(file);
-                    rdmaps = importRoadMapArray(roadmapFilename);
-                    if (*seqReadInfo).m_bIsBinary != 0 {
-                        sequences = importCnyReadSet(seqFilename);
-                        (*seqReadInfo).m_sequences = sequences;
-                    }
-                    preGraph = newPreGraph_pg(rdmaps, seqReadInfo);
-                    concatenatePreGraph_pg(preGraph);
-                    if conserveLong == 0 {
-                        clipTips_pg(preGraph);
-                    }
-                    exportPreGraph_pg(preGraphFilename, preGraph);
-                    destroyPreGraph_pg(preGraph);
-                    if (*seqReadInfo).m_bIsBinary == 0 {
-                        sequences = importReadSet(seqFilename);
-                        convertSequences(sequences);
-                        (*seqReadInfo).m_sequences = sequences;
-                    }
-                    graph = importPreGraph(
-                        preGraphFilename,
-                        sequences,
-                        roadmapFilename,
-                        readTracking,
-                        accelerationBits,
-                    );
-                    sequenceLengths = getSequenceLengths(sequences, getWordLength(graph));
-                    correctGraph(
-                        graph,
-                        sequenceLengths,
-                        (*sequences).categories,
-                        conserveLong,
-                    );
-                    exportGraph(graphFilename, graph, (*sequences).tSequences);
-                } else {
-                    velvetLog(
-                        b"No Roadmap file to build upon! Please run velveth (see manual)\n\0"
-                            as *const u8 as *const ::core::ffi::c_char,
-                    );
-                    crate::src::globals::exit_debug(1 as ::core::ffi::c_int);
-                }
-            }
-        }
-    }
-    cat = 0 as Category;
-    while (cat as ::core::ffi::c_int) < CATEGORIES {
-        if insertLength[cat as usize] > -(1 as ::core::ffi::c_int) as Coordinate
-            && std_dev[cat as usize] < 0 as Coordinate
-        {
-            std_dev[cat as usize] = insertLength[cat as usize] / 10 as Coordinate;
-        }
-        setInsertLengths(
-            graph,
-            cat,
-            insertLength[cat as usize],
-            std_dev[cat as usize],
-        );
-        cat += 1;
-    }
-    if insertLengthLong > -(1 as ::core::ffi::c_int) as Coordinate && std_dev_long < 0 as Coordinate
-    {
-        std_dev_long = insertLengthLong / 10 as Coordinate;
-    }
-    setInsertLengths(
-        graph,
-        CATEGORIES as Category,
-        insertLengthLong,
-        std_dev_long,
-    );
-    if expectedCoverage < 0 as ::core::ffi::c_int as ::core::ffi::c_double
-        && estimateCoverage as ::core::ffi::c_int == true_0
-    {
-        expectedCoverage = estimated_cov(graph, directory);
-        if coverageCutoff < 0 as ::core::ffi::c_int as ::core::ffi::c_double {
-            coverageCutoff = expectedCoverage / 2 as ::core::ffi::c_int as ::core::ffi::c_double;
-            estimateCutoff = true_0 as boolean;
-        }
-    } else {
-        estimateCoverage = false_0 as boolean;
-        if coverageCutoff < 0 as ::core::ffi::c_int as ::core::ffi::c_double
-            && estimateCutoff as ::core::ffi::c_int != 0
-        {
-            coverageCutoff =
-                estimated_cov(graph, directory) / 2 as ::core::ffi::c_int as ::core::ffi::c_double;
-        } else {
-            estimateCutoff = false_0 as boolean;
-        }
-    }
-    if coverageCutoff < 0 as ::core::ffi::c_int as ::core::ffi::c_double {
-        velvetLog(
-            b"WARNING: NO COVERAGE CUTOFF PROVIDED\n\0" as *const u8 as *const ::core::ffi::c_char,
-        );
-        velvetLog(
-            b"Velvet will probably leave behind many detectable errors\n\0" as *const u8
-                as *const ::core::ffi::c_char,
-        );
-        velvetLog(
-            b"See manual for instructions on how to set the coverage cutoff parameter\n\0"
-                as *const u8 as *const ::core::ffi::c_char,
-        );
-    }
-    if sequences.is_null() {
-        if (*seqReadInfo).m_bIsBinary != 0 {
-            sequences = importCnyReadSet(seqFilename);
-        } else {
-            sequences = importReadSet(seqFilename);
-            convertSequences(sequences);
-        }
-        (*seqReadInfo).m_sequences = sequences;
-    }
-    if minContigLength < (2 as ::core::ffi::c_int * getWordLength(graph)) as Coordinate {
-        minContigKmerLength = getWordLength(graph) as Coordinate;
-    } else {
-        minContigKmerLength =
-            minContigLength - getWordLength(graph) as Coordinate + 1 as Coordinate;
-    }
-    dubious = removeLowCoverageNodesAndDenounceDubiousReads(
-        graph,
-        coverageCutoff,
-        sequences,
-        exportFilteredNodes,
-        minContigKmerLength,
-        lowCovContigsFilename,
-    );
-    removeLowLongCoverageNodesAndDenounceDubiousReads(
-        graph,
-        longCoverageCutoff,
-        sequences,
-        dubious,
-        exportFilteredNodes,
-        minContigKmerLength,
-        lowCovContigsFilename,
-    );
-    removeHighCoverageNodes(
-        graph,
-        maxCoverageCutoff,
-        exportFilteredNodes,
-        minContigKmerLength,
-        highCovContigsFilename,
-    );
-    clipTipsHard(graph, conserveLong);
-    if (*sequences).readCount > 0 as IDnum
-        && *(*sequences)
-            .categories
-            .offset(0 as ::core::ffi::c_int as isize) as ::core::ffi::c_int
-            == REFERENCE
-    {
-        removeLowArcs(graph, coverageCutoff);
-    }
-    if expectedCoverage > 0 as ::core::ffi::c_int as ::core::ffi::c_double {
-        readCoherentGraph(
-            graph,
-            Some(isUniqueSolexa as unsafe extern "C" fn(*mut Node) -> boolean),
-            expectedCoverage,
-            sequences,
-        );
-        createReadPairingArray(sequences);
-        pebbleRounds += pairedCategories(sequences);
-        detachDubiousReads(sequences, dubious);
-        activateGapMarkers(graph);
-        while pebbleRounds > 0 as ::core::ffi::c_int {
-            exploitShortReadPairs(
-                graph,
-                sequences,
-                dubious,
-                &raw mut shadows as *mut boolean,
-                scaffolding,
-            );
-            pebbleRounds -= 1;
-        }
-    } else {
-        velvetLog(
-            b"WARNING: NO EXPECTED COVERAGE PROVIDED\n\0" as *const u8
-                as *const ::core::ffi::c_char,
-        );
-        velvetLog(
-            b"Velvet will be unable to resolve any repeats\n\0" as *const u8
-                as *const ::core::ffi::c_char,
-        );
-        velvetLog(
-            b"See manual for instructions on how to set the expected coverage parameter\n\0"
-                as *const u8 as *const ::core::ffi::c_char,
-        );
-    }
-    if !dubious.is_null() {
-        free(dubious as *mut ::core::ffi::c_void);
-    }
-    concatenateGraph(graph);
-    removeLowCoverageReferenceNodes(graph, coverageCutoff, longCoverageCutoff, sequences);
-    strcpy(graphFilename, directory);
-    strcat(
-        graphFilename,
-        b"/contigs.fa\0" as *const u8 as *const ::core::ffi::c_char,
-    );
-    sequenceLengths = getSequenceLengths(sequences, getWordLength(graph));
-    exportLongNodeSequences(
-        graphFilename,
-        graph,
-        minContigKmerLength,
-        sequences,
-        sequenceLengths,
-        coverageMask as IDnum,
-    );
-    if exportAlignments != 0 {
-        strcpy(graphFilename, directory);
-        strcat(
-            graphFilename,
-            b"/contig-alignments.psa\0" as *const u8 as *const ::core::ffi::c_char,
-        );
-        exportLongNodeMappings(
-            graphFilename,
-            graph,
-            sequences,
-            minContigKmerLength,
-            seqReadInfo,
-        );
-    }
-    strcpy(graphFilename, directory);
-    strcat(
-        graphFilename,
-        b"/stats.txt\0" as *const u8 as *const ::core::ffi::c_char,
-    );
-    displayGeneralStatistics(graph, graphFilename, sequences);
-    if clean == 0 as ::core::ffi::c_int {
-        strcpy(graphFilename, directory);
-        strcat(
-            graphFilename,
-            b"/LastGraph\0" as *const u8 as *const ::core::ffi::c_char,
-        );
-        exportGraph(graphFilename, graph, (*sequences).tSequences);
-    }
-    if exportAssembly != 0 {
-        strcpy(graphFilename, directory);
-        strcat(
-            graphFilename,
-            b"/velvet_asm.afg\0" as *const u8 as *const ::core::ffi::c_char,
-        );
-        exportAMOSContigs(graphFilename, graph, minContigKmerLength, sequences);
-    }
-    if unusedReads != 0 {
-        exportUnusedReads(graph, sequences, minContigKmerLength, directory);
-    }
-    if estimateCoverage != 0 {
-        velvetLog(
-            b"Estimated Coverage = %f\n\0" as *const u8 as *const ::core::ffi::c_char,
-            expectedCoverage,
-        );
-    }
-    if estimateCutoff != 0 {
-        velvetLog(
-            b"Estimated Coverage cutoff = %f\n\0" as *const u8 as *const ::core::ffi::c_char,
-            coverageCutoff,
-        );
-    }
-    logFinalStats(graph, minContigKmerLength, directory);
-    if clean > 0 as ::core::ffi::c_int {
-        strcpy(graphFilename, directory);
-        strcat(
-            graphFilename,
-            b"/Roadmaps\0" as *const u8 as *const ::core::ffi::c_char,
-        );
-        remove(graphFilename);
-        strcpy(graphFilename, directory);
-        strcat(
-            graphFilename,
-            b"/LastGraph\0" as *const u8 as *const ::core::ffi::c_char,
-        );
-        remove(graphFilename);
-    }
-    if clean > 1 as ::core::ffi::c_int {
-        strcpy(graphFilename, directory);
-        strcat(
-            graphFilename,
-            b"/Sequences\0" as *const u8 as *const ::core::ffi::c_char,
-        );
-        remove(graphFilename);
-        strcpy(graphFilename, directory);
-        strcat(
-            graphFilename,
-            b"/Graph2\0" as *const u8 as *const ::core::ffi::c_char,
-        );
-        remove(graphFilename);
-        strcpy(graphFilename, directory);
-        strcat(
-            graphFilename,
-            b"/Graph\0" as *const u8 as *const ::core::ffi::c_char,
-        );
-        remove(graphFilename);
-    }
-    free(sequenceLengths as *mut ::core::ffi::c_void);
-    destroyGraph(graph);
-    free(graphFilename as *mut ::core::ffi::c_void);
-    free(connectedGraphFilename as *mut ::core::ffi::c_void);
-    free(preGraphFilename as *mut ::core::ffi::c_void);
-    free(seqFilename as *mut ::core::ffi::c_void);
-    free(roadmapFilename as *mut ::core::ffi::c_void);
-    free(lowCovContigsFilename as *mut ::core::ffi::c_void);
-    free(highCovContigsFilename as *mut ::core::ffi::c_void);
-    destroyReadSet(sequences);
-    if !seqReadInfo.is_null() {
-        free(seqReadInfo as *mut ::core::ffi::c_void);
-    }
-    return 0 as ::core::ffi::c_int;
+    return 0;
 }
 
 pub use crate::src::kmer_h::MAXKMERLENGTH;
 
 pub use crate::src::globals::CATEGORIES;
-
-pub fn main() {
-    crate::argv::run(main_0);
-}
-
-pub use crate::c_abi::_IO_FILE;
 
 pub use crate::src::graph::graph_st;
 pub use crate::src::graph::node_st;

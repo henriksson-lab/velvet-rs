@@ -37,11 +37,7 @@ pub type AtomicIDnum = std::sync::atomic::AtomicI64;
 #[cfg(not(feature = "big-assembly"))]
 pub type AtomicIDnum = std::sync::atomic::AtomicI32;
 
-#[inline]
+/// Ends the run after an error that has already been logged.
 pub fn exit_debug(status: i32) -> ! {
-    if cfg!(feature = "debug-assembly") {
-        std::process::abort()
-    } else {
-        std::process::exit(status)
-    }
+    crate::platform::exit(status)
 }

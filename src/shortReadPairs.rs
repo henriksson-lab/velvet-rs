@@ -20,175 +20,47 @@ Copyright 2007, 2008 Daniel Zerbino (zerbino@ebi.ac.uk)
 
 */
 
-extern "C" {
-    fn strtod(
-        __nptr: *const ::core::ffi::c_char,
-        __endptr: *mut *mut ::core::ffi::c_char,
-    ) -> ::core::ffi::c_double;
-    fn strtol(
-        __nptr: *const ::core::ffi::c_char,
-        __endptr: *mut *mut ::core::ffi::c_char,
-        __base: ::core::ffi::c_int,
-    ) -> ::core::ffi::c_long;
-    fn strtoll(
-        __nptr: *const ::core::ffi::c_char,
-        __endptr: *mut *mut ::core::ffi::c_char,
-        __base: ::core::ffi::c_int,
-    ) -> ::core::ffi::c_longlong;
-    fn free(__ptr: *mut ::core::ffi::c_void);
-    fn abort() -> !;
-    static mut stdin: *mut FILE;
-    static mut stdout: *mut FILE;
-    fn printf(__format: *const ::core::ffi::c_char, ...) -> ::core::ffi::c_int;
-    fn vfprintf(
-        __s: *mut FILE,
-        __format: *const ::core::ffi::c_char,
-        __arg: ::core::ffi::VaList,
-    ) -> ::core::ffi::c_int;
-    fn getc(__stream: *mut FILE) -> ::core::ffi::c_int;
-    fn putc(__c: ::core::ffi::c_int, __stream: *mut FILE) -> ::core::ffi::c_int;
-    fn __uflow(_: *mut FILE) -> ::core::ffi::c_int;
-    fn __overflow(_: *mut FILE, _: ::core::ffi::c_int) -> ::core::ffi::c_int;
-    fn destroyPassageMarker(marker: PassageMarkerI);
-    fn getNode(marker: PassageMarkerI) -> *mut Node;
-    fn extractPassageMarker(marker: PassageMarkerI);
-    fn transposePassageMarker(marker: PassageMarkerI, destination: *mut Node);
-    fn readPassageMarker(marker: PassageMarkerI) -> *mut ::core::ffi::c_char;
-    fn getPassageMarkerLength(marker: PassageMarkerI) -> Coordinate;
-    fn getStartOffset(marker: PassageMarkerI) -> Coordinate;
-    fn incrementStartOffset(marker: PassageMarkerI, offset: Coordinate);
-    fn getFinishOffset(marker: PassageMarkerI) -> Coordinate;
-    fn incrementFinishOffset(marker: PassageMarkerI, offset: Coordinate);
-    fn getTwinMarker(marker: PassageMarkerI) -> PassageMarkerI;
-    fn getNextInNode(marker: PassageMarkerI) -> PassageMarkerI;
-    fn getNextInSequence(marker: PassageMarkerI) -> PassageMarkerI;
-    fn setNextInSequence(previous: PassageMarkerI, next: PassageMarkerI);
-    fn getPreviousInSequence(marker: PassageMarkerI) -> PassageMarkerI;
-    fn setPreviousInSequence(previous: PassageMarkerI, next: PassageMarkerI);
-    fn concatenatePassageMarkers(marker: PassageMarkerI, nextMarker: PassageMarkerI);
-    fn prepareGraphForLocalCorrections(graph_0: *mut Graph);
-    fn correctGraphLocally(start: *mut Node);
-    fn deactivateLocalCorrectionSettings();
-    fn destroyNode(node: *mut Node, graph_0: *mut Graph);
-    fn getNodeID(node: *mut Node) -> IDnum;
-    fn getNodeInGraph(graph_0: *mut Graph, nodeID: IDnum) -> *mut Node;
-    fn getTwinNode(node: *mut Node) -> *mut Node;
-    fn getArc(node: *mut Node) -> *mut Arc;
-    fn getNodeLength(node: *mut Node) -> Coordinate;
-    fn appendDescriptors(target: *mut Node, source: *mut Node);
-    fn getMarker(node: *mut Node) -> PassageMarkerI;
-    fn getNodeReads(node: *mut Node, graph_0: *mut Graph) -> *mut ShortReadMarker;
-    fn getNodeReadCount(node: *mut Node, graph_0: *mut Graph) -> IDnum;
-    #[cfg(not(feature = "single-coverage"))]
-    fn incrementVirtualCoverage(node: *mut Node, category: Category, coverage: Coordinate);
-    #[cfg(feature = "single-coverage")]
-    fn incrementVirtualCoverage(node: *mut Node, coverage: Coordinate);
-    #[cfg(not(feature = "single-coverage"))]
-    fn getVirtualCoverage(node: *mut Node, category: Category) -> Coordinate;
-    #[cfg(feature = "single-coverage")]
-    fn getVirtualCoverage(node: *mut Node) -> Coordinate;
-    #[cfg(not(feature = "single-coverage"))]
-    fn incrementOriginalVirtualCoverage(node: *mut Node, category: Category, coverage: Coordinate);
-    #[cfg(not(feature = "single-coverage"))]
-    fn getOriginalVirtualCoverage(node: *mut Node, category: Category) -> Coordinate;
-    fn setSingleNodeStatus(node: *mut Node, status: boolean);
-    fn getNodeStatus(node: *mut Node) -> boolean;
-    fn getUniqueness(node: *mut Node) -> boolean;
-    fn appendGap(node: *mut Node, length: Coordinate, graph_0: *mut Graph);
-    fn appendNodeGaps(destination: *mut Node, source: *mut Node, graph_0: *mut Graph);
-    fn createAnalogousArc(
-        origin: *mut Node,
-        destination: *mut Node,
-        refArc: *mut Arc,
-        graph_0: *mut Graph,
-    );
-    fn destroyArc(arc: *mut Arc, graph_0: *mut Graph);
-    fn getDestination(arc: *mut Arc) -> *mut Node;
-    fn getNextArc(arc: *mut Arc) -> *mut Arc;
-    fn getShortReadMarkerAtIndex(array: *mut ShortReadMarker, index: IDnum)
-        -> *mut ShortReadMarker;
-    fn getShortReadMarkerPosition(marker: *mut ShortReadMarker) -> Coordinate;
-    fn setShortReadMarkerPosition(marker: *mut ShortReadMarker, position: Coordinate);
-    fn nodeCount(graph_0: *mut Graph) -> IDnum;
-    fn resetNodeStatus(graph_0: *mut Graph);
-    fn readStartsAreActivated(graph_0: *mut Graph) -> boolean;
-    fn sortGapMarkers(graph_0: *mut Graph);
-    fn buildScaffold(
-        graph_0: *mut Graph,
-        reads: *mut ReadSet,
-        dubious: *mut boolean,
-        shadows: *mut boolean,
-    );
-    fn createNewConnection(
-        nodeID: IDnum,
-        node2ID: IDnum,
-        direct_count: IDnum,
-        paired_count: IDnum,
-        distance: Coordinate,
-        variance: ::core::ffi::c_double,
-    ) -> *mut Connection;
-    fn readjustConnection(
-        connect: *mut Connection,
-        distance: Coordinate,
-        variance: ::core::ffi::c_double,
-        direct_count: IDnum,
-        paired_count: IDnum,
-    );
-    fn destroyConnection(connect: *mut Connection, nodeID: IDnum);
-    fn cleanScaffoldMemory();
-    fn getConnection(node: *mut Node) -> *mut Connection;
-    fn getConnectionDestination(connect: *mut Connection) -> *mut Node;
-    fn getConnectionDistance(connect: *mut Connection) -> Coordinate;
-    fn getNextConnection(connect: *mut Connection) -> *mut Connection;
-    fn getTwinConnection(connect: *mut Connection) -> *mut Connection;
-    fn getConnectionVariance(connect: *mut Connection) -> ::core::ffi::c_double;
-    fn getConnectionDirectCount(connect: *mut Connection) -> IDnum;
-    fn getConnectionPairedCount(connect: *mut Connection) -> IDnum;
-    fn incrementConnectionDistance(connect: *mut Connection, increment: Coordinate);
-    fn callocOrExit3(
-        count: size_t,
-        size: size_t,
-        name: *const ::core::ffi::c_char,
-    ) -> *mut ::core::ffi::c_void;
-    fn velvetLog(format: *const ::core::ffi::c_char, ...);
-    fn newRecycleBin(node_size: size_t, nodes_per_chunk: ::core::ffi::c_int) -> *mut RecycleBin;
-    fn destroyRecycleBin(recycle_bin: *mut RecycleBin);
-    fn allocatePointer(recycle_bin: *mut RecycleBin) -> *mut ::core::ffi::c_void;
-    fn deallocatePointer(recycle_bin: *mut RecycleBin, data: *mut ::core::ffi::c_void);
-    fn concatenateReadStarts(nodeA: *mut Node, nodeB: *mut Node, graph_0: *mut Graph);
-}
-#[derive(Copy, Clone)]
-#[repr(C)]
-pub struct __va_list_tag {
-    pub gp_offset: ::core::ffi::c_uint,
-    pub fp_offset: ::core::ffi::c_uint,
-    pub overflow_arg_area: *mut ::core::ffi::c_void,
-    pub reg_save_area: *mut ::core::ffi::c_void,
-}
-pub type size_t = usize;
-pub type __int8_t = i8;
-pub type __uint8_t = u8;
-pub type __uint16_t = u16;
-pub type __int32_t = i32;
-pub type __uint32_t = u32;
-pub type __int64_t = i64;
-pub type __uint64_t = u64;
-pub type __off_t = ::core::ffi::c_long;
-pub type __off64_t = ::core::ffi::c_long;
-pub type int8_t = __int8_t;
-pub type int32_t = __int32_t;
-pub type int64_t = __int64_t;
-pub type __compar_fn_t = Option<
-    unsafe extern "C" fn(
-        *const ::core::ffi::c_void,
-        *const ::core::ffi::c_void,
-    ) -> ::core::ffi::c_int,
->;
+#[allow(unused_imports)]
+use crate::platform::*;
+#[allow(unused_imports)]
+use crate::src::concatenatedGraph::concatenateReadStarts;
+#[allow(unused_imports)]
+use crate::src::graph::{
+    appendDescriptors, appendGap, appendNodeGaps, createAnalogousArc, destroyArc, destroyNode,
+    getArc, getDestination, getMarker, getNextArc, getNodeID, getNodeInGraph, getNodeLength,
+    getNodeReadCount, getNodeReads, getNodeStatus, getShortReadMarkerAtIndex,
+    getShortReadMarkerPosition, getTwinNode, getUniqueness, getVirtualCoverage,
+    incrementVirtualCoverage, nodeCount, readStartsAreActivated, resetNodeStatus,
+    setShortReadMarkerPosition, setSingleNodeStatus, sortGapMarkers,
+};
+#[cfg(not(feature = "single-coverage"))]
+#[allow(unused_imports)]
+use crate::src::graph::{getOriginalVirtualCoverage, incrementOriginalVirtualCoverage};
+#[allow(unused_imports)]
+use crate::src::locallyCorrectedGraph::{
+    correctGraphLocally, deactivateLocalCorrectionSettings, prepareGraphForLocalCorrections,
+};
+#[allow(unused_imports)]
+use crate::src::passageMarker::{
+    concatenatePassageMarkers, destroyPassageMarker, extractPassageMarker, getFinishOffset,
+    getNextInNode, getNextInSequence, getNode, getPassageMarkerLength, getPreviousInSequence,
+    getStartOffset, getTwinMarker, incrementFinishOffset, incrementStartOffset, readPassageMarker,
+    setNextInSequence, setPreviousInSequence, transposePassageMarker,
+};
+#[allow(unused_imports)]
+use crate::src::recycleBin::{
+    allocatePointer, deallocatePointer, destroyRecycleBin, newRecycleBin,
+};
+#[allow(unused_imports)]
+use crate::src::scaffold::{
+    buildScaffold, cleanScaffoldMemory, createNewConnection, destroyConnection, getConnection,
+    getConnectionDestination, getConnectionDirectCount, getConnectionDistance,
+    getConnectionPairedCount, getConnectionVariance, getNextConnection, getTwinConnection,
+    incrementConnectionDistance, readjustConnection,
+};
+#[allow(unused_imports)]
+use crate::src::utility::callocOrExit3;
 
-pub type _IO_lock_t = ();
-pub type FILE = _IO_FILE;
-pub type uint8_t = __uint8_t;
-pub type uint32_t = __uint32_t;
 pub use crate::src::globals::boolean;
 pub use crate::src::globals::ArrayIdx;
 pub use crate::src::globals::Category;
@@ -214,247 +86,28 @@ pub struct miniConnection_st {
     pub frontReference: *mut Connection,
     pub backReference: *mut Connection,
     pub nodeList: *mut NodeList,
-    pub variance: ::core::ffi::c_float,
+    pub variance: c_float,
     pub distance: IDnum,
 }
 pub type MiniConnection = miniConnection_st;
-pub const NULL: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<::core::ffi::c_void>();
-pub const NULL_0: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<::core::ffi::c_void>();
-#[inline]
-unsafe extern "C" fn atoi(mut __nptr: *const ::core::ffi::c_char) -> ::core::ffi::c_int {
-    return strtol(
-        __nptr,
-        NULL as *mut *mut ::core::ffi::c_char,
-        10 as ::core::ffi::c_int,
-    ) as ::core::ffi::c_int;
-}
-#[inline]
-unsafe extern "C" fn atol(mut __nptr: *const ::core::ffi::c_char) -> ::core::ffi::c_long {
-    return strtol(
-        __nptr,
-        NULL as *mut *mut ::core::ffi::c_char,
-        10 as ::core::ffi::c_int,
-    );
-}
-#[inline]
-unsafe extern "C" fn atoll(mut __nptr: *const ::core::ffi::c_char) -> ::core::ffi::c_longlong {
-    return strtoll(
-        __nptr,
-        NULL as *mut *mut ::core::ffi::c_char,
-        10 as ::core::ffi::c_int,
-    );
-}
-#[inline]
-unsafe extern "C" fn __bswap_16(mut __bsx: __uint16_t) -> __uint16_t {
-    return (__bsx as ::core::ffi::c_int >> 8 as ::core::ffi::c_int & 0xff as ::core::ffi::c_int
-        | (__bsx as ::core::ffi::c_int & 0xff as ::core::ffi::c_int) << 8 as ::core::ffi::c_int)
-        as __uint16_t;
-}
-#[inline]
-unsafe extern "C" fn __bswap_32(mut __bsx: __uint32_t) -> __uint32_t {
-    return (__bsx & 0xff000000 as __uint32_t) >> 24 as ::core::ffi::c_int
-        | (__bsx & 0xff0000 as __uint32_t) >> 8 as ::core::ffi::c_int
-        | (__bsx & 0xff00 as __uint32_t) << 8 as ::core::ffi::c_int
-        | (__bsx & 0xff as __uint32_t) << 24 as ::core::ffi::c_int;
-}
-#[inline]
-unsafe extern "C" fn __bswap_64(mut __bsx: __uint64_t) -> __uint64_t {
-    return ((__bsx as ::core::ffi::c_ulonglong & 0xff00000000000000 as ::core::ffi::c_ulonglong)
-        >> 56 as ::core::ffi::c_int
-        | (__bsx as ::core::ffi::c_ulonglong & 0xff000000000000 as ::core::ffi::c_ulonglong)
-            >> 40 as ::core::ffi::c_int
-        | (__bsx as ::core::ffi::c_ulonglong & 0xff0000000000 as ::core::ffi::c_ulonglong)
-            >> 24 as ::core::ffi::c_int
-        | (__bsx as ::core::ffi::c_ulonglong & 0xff00000000 as ::core::ffi::c_ulonglong)
-            >> 8 as ::core::ffi::c_int
-        | (__bsx as ::core::ffi::c_ulonglong & 0xff000000 as ::core::ffi::c_ulonglong)
-            << 8 as ::core::ffi::c_int
-        | (__bsx as ::core::ffi::c_ulonglong & 0xff0000 as ::core::ffi::c_ulonglong)
-            << 24 as ::core::ffi::c_int
-        | (__bsx as ::core::ffi::c_ulonglong & 0xff00 as ::core::ffi::c_ulonglong)
-            << 40 as ::core::ffi::c_int
-        | (__bsx as ::core::ffi::c_ulonglong & 0xff as ::core::ffi::c_ulonglong)
-            << 56 as ::core::ffi::c_int) as __uint64_t;
-}
-#[inline]
-unsafe extern "C" fn __uint16_identity(mut __x: __uint16_t) -> __uint16_t {
-    return __x;
-}
-#[inline]
-unsafe extern "C" fn __uint32_identity(mut __x: __uint32_t) -> __uint32_t {
-    return __x;
-}
-#[inline]
-unsafe extern "C" fn __uint64_identity(mut __x: __uint64_t) -> __uint64_t {
-    return __x;
-}
-#[inline]
-unsafe extern "C" fn bsearch(
-    mut __key: *const ::core::ffi::c_void,
-    mut __base: *const ::core::ffi::c_void,
-    mut __nmemb: size_t,
-    mut __size: size_t,
-    mut __compar: __compar_fn_t,
-) -> *mut ::core::ffi::c_void {
-    let mut __l: size_t = 0;
-    let mut __u: size_t = 0;
-    let mut __idx: size_t = 0;
-    let mut __p: *const ::core::ffi::c_void = ::core::ptr::null::<::core::ffi::c_void>();
-    let mut __comparison: ::core::ffi::c_int = 0;
-    __l = 0 as size_t;
-    __u = __nmemb;
-    while __l < __u {
-        __idx = __l.wrapping_add(__u).wrapping_div(2 as size_t);
-        __p = (__base as *const ::core::ffi::c_char).offset(__idx.wrapping_mul(__size) as isize)
-            as *const ::core::ffi::c_void;
-        __comparison = Some(__compar.expect("non-null function pointer"))
-            .expect("non-null function pointer")(__key, __p);
-        if __comparison < 0 as ::core::ffi::c_int {
-            __u = __idx;
-        } else if __comparison > 0 as ::core::ffi::c_int {
-            __l = __idx.wrapping_add(1 as size_t);
-        } else {
-            return __p as *mut ::core::ffi::c_void;
-        }
-    }
-    return NULL;
-}
-#[inline]
-unsafe extern "C" fn atof(mut __nptr: *const ::core::ffi::c_char) -> ::core::ffi::c_double {
-    return strtod(__nptr, NULL as *mut *mut ::core::ffi::c_char);
-}
-pub const _IO_EOF_SEEN: ::core::ffi::c_int = 0x10 as ::core::ffi::c_int;
-pub const _IO_ERR_SEEN: ::core::ffi::c_int = 0x20 as ::core::ffi::c_int;
-#[inline]
-unsafe extern "C" fn vprintf(
-    mut __fmt: *const ::core::ffi::c_char,
-    mut __arg: ::core::ffi::VaList,
-) -> ::core::ffi::c_int {
-    return vfprintf(stdout, __fmt, __arg);
-}
-#[inline]
-unsafe extern "C" fn getchar() -> ::core::ffi::c_int {
-    return getc(stdin);
-}
-#[inline]
-unsafe extern "C" fn fgetc_unlocked(mut __fp: *mut FILE) -> ::core::ffi::c_int {
-    return if ((*__fp)._IO_read_ptr >= (*__fp)._IO_read_end) as ::core::ffi::c_int
-        as ::core::ffi::c_long
-        != 0
-    {
-        __uflow(__fp)
-    } else {
-        let fresh2 = (*__fp)._IO_read_ptr;
-        (*__fp)._IO_read_ptr = (*__fp)._IO_read_ptr.offset(1);
-        *(fresh2 as *mut ::core::ffi::c_uchar) as ::core::ffi::c_int
-    };
-}
-#[inline]
-unsafe extern "C" fn getc_unlocked(mut __fp: *mut FILE) -> ::core::ffi::c_int {
-    return if ((*__fp)._IO_read_ptr >= (*__fp)._IO_read_end) as ::core::ffi::c_int
-        as ::core::ffi::c_long
-        != 0
-    {
-        __uflow(__fp)
-    } else {
-        let fresh0 = (*__fp)._IO_read_ptr;
-        (*__fp)._IO_read_ptr = (*__fp)._IO_read_ptr.offset(1);
-        *(fresh0 as *mut ::core::ffi::c_uchar) as ::core::ffi::c_int
-    };
-}
-#[inline]
-unsafe extern "C" fn getchar_unlocked() -> ::core::ffi::c_int {
-    return if ((*stdin)._IO_read_ptr >= (*stdin)._IO_read_end) as ::core::ffi::c_int
-        as ::core::ffi::c_long
-        != 0
-    {
-        __uflow(stdin)
-    } else {
-        let fresh1 = (*stdin)._IO_read_ptr;
-        (*stdin)._IO_read_ptr = (*stdin)._IO_read_ptr.offset(1);
-        *(fresh1 as *mut ::core::ffi::c_uchar) as ::core::ffi::c_int
-    };
-}
-#[inline]
-unsafe extern "C" fn putchar(mut __c: ::core::ffi::c_int) -> ::core::ffi::c_int {
-    return putc(__c, stdout);
-}
-#[inline]
-unsafe extern "C" fn fputc_unlocked(
-    mut __c: ::core::ffi::c_int,
-    mut __stream: *mut FILE,
-) -> ::core::ffi::c_int {
-    return if ((*__stream)._IO_write_ptr >= (*__stream)._IO_write_end) as ::core::ffi::c_int
-        as ::core::ffi::c_long
-        != 0
-    {
-        __overflow(__stream, __c as ::core::ffi::c_uchar as ::core::ffi::c_int)
-    } else {
-        let fresh3 = (*__stream)._IO_write_ptr;
-        (*__stream)._IO_write_ptr = (*__stream)._IO_write_ptr.offset(1);
-        *fresh3 = __c as ::core::ffi::c_char;
-        *fresh3 as ::core::ffi::c_uchar as ::core::ffi::c_int
-    };
-}
-#[inline]
-unsafe extern "C" fn putc_unlocked(
-    mut __c: ::core::ffi::c_int,
-    mut __stream: *mut FILE,
-) -> ::core::ffi::c_int {
-    return if ((*__stream)._IO_write_ptr >= (*__stream)._IO_write_end) as ::core::ffi::c_int
-        as ::core::ffi::c_long
-        != 0
-    {
-        __overflow(__stream, __c as ::core::ffi::c_uchar as ::core::ffi::c_int)
-    } else {
-        let fresh4 = (*__stream)._IO_write_ptr;
-        (*__stream)._IO_write_ptr = (*__stream)._IO_write_ptr.offset(1);
-        *fresh4 = __c as ::core::ffi::c_char;
-        *fresh4 as ::core::ffi::c_uchar as ::core::ffi::c_int
-    };
-}
-#[inline]
-unsafe extern "C" fn putchar_unlocked(mut __c: ::core::ffi::c_int) -> ::core::ffi::c_int {
-    return if ((*stdout)._IO_write_ptr >= (*stdout)._IO_write_end) as ::core::ffi::c_int
-        as ::core::ffi::c_long
-        != 0
-    {
-        __overflow(stdout, __c as ::core::ffi::c_uchar as ::core::ffi::c_int)
-    } else {
-        let fresh5 = (*stdout)._IO_write_ptr;
-        (*stdout)._IO_write_ptr = (*stdout)._IO_write_ptr.offset(1);
-        *fresh5 = __c as ::core::ffi::c_char;
-        *fresh5 as ::core::ffi::c_uchar as ::core::ffi::c_int
-    };
-}
-#[inline]
-unsafe extern "C" fn feof_unlocked(mut __stream: *mut FILE) -> ::core::ffi::c_int {
-    return ((*__stream)._flags & _IO_EOF_SEEN != 0 as ::core::ffi::c_int) as ::core::ffi::c_int;
-}
-#[inline]
-unsafe extern "C" fn ferror_unlocked(mut __stream: *mut FILE) -> ::core::ffi::c_int {
-    return ((*__stream)._flags & _IO_ERR_SEEN != 0 as ::core::ffi::c_int) as ::core::ffi::c_int;
-}
-pub const true_0: ::core::ffi::c_int = 1 as ::core::ffi::c_int;
-pub const false_0: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
-pub const NULL_IDX: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
-pub const BLOCK_SIZE: ::core::ffi::c_int = 100000 as ::core::ffi::c_int;
-pub const BACKTRACK_CUTOFF: ::core::ffi::c_int = 100 as ::core::ffi::c_int;
+pub const NULL_IDX: c_int = 0;
+pub const BLOCK_SIZE: c_int = 100000;
+pub const BACKTRACK_CUTOFF: c_int = 100;
 static mut graph: *mut Graph = ::core::ptr::null::<Graph>() as *mut Graph;
 static mut markedNodes: *mut NodeList = ::core::ptr::null::<NodeList>() as *mut NodeList;
 static mut nodeListMemory: *mut RecycleBin = ::core::ptr::null::<RecycleBin>() as *mut RecycleBin;
 static mut localScaffold: *mut MiniConnection =
     ::core::ptr::null::<MiniConnection>() as *mut MiniConnection;
-unsafe extern "C" fn allocateNodeList() -> *mut NodeList {
+unsafe fn allocateNodeList() -> *mut NodeList {
     if nodeListMemory.is_null() {
-        nodeListMemory = newRecycleBin(::core::mem::size_of::<NodeList>() as size_t, BLOCK_SIZE);
+        nodeListMemory = newRecycleBin(size_of::<NodeList>() as size_t, BLOCK_SIZE);
     }
     return allocatePointer(nodeListMemory) as *mut NodeList;
 }
-unsafe extern "C" fn deallocateNodeList(mut nodeList: *mut NodeList) {
-    deallocatePointer(nodeListMemory, nodeList as *mut ::core::ffi::c_void);
+unsafe fn deallocateNodeList(mut nodeList: *mut NodeList) {
+    deallocatePointer(nodeListMemory, nodeList as *mut c_void);
 }
-unsafe extern "C" fn recordNode(mut node: *mut Node) -> *mut NodeList {
+unsafe fn recordNode(mut node: *mut Node) -> *mut NodeList {
     let mut nodeList: *mut NodeList = allocateNodeList();
     (*nodeList).node = node;
     (*nodeList).next = markedNodes;
@@ -465,7 +118,7 @@ unsafe extern "C" fn recordNode(mut node: *mut Node) -> *mut NodeList {
     markedNodes = nodeList;
     return nodeList;
 }
-unsafe extern "C" fn destroyNodeList(mut nodeList: *mut NodeList) {
+unsafe fn destroyNodeList(mut nodeList: *mut NodeList) {
     if !(*nodeList).previous.is_null() {
         (*(*nodeList).previous).next = (*nodeList).next;
     } else {
@@ -478,7 +131,7 @@ unsafe extern "C" fn destroyNodeList(mut nodeList: *mut NodeList) {
     (*nodeList).previous = (*nodeList).next;
     deallocateNodeList(nodeList);
 }
-unsafe extern "C" fn popNodeRecord() -> *mut Node {
+unsafe fn popNodeRecord() -> *mut Node {
     let mut localConnect: *mut MiniConnection = ::core::ptr::null_mut::<MiniConnection>();
     let mut nodeList: *mut NodeList = markedNodes;
     let mut node: *mut Node = ::core::ptr::null_mut::<Node>();
@@ -498,50 +151,50 @@ unsafe extern "C" fn popNodeRecord() -> *mut Node {
     deallocateNodeList(nodeList);
     return node;
 }
-unsafe extern "C" fn resetMiniConnection(
+unsafe fn resetMiniConnection(
     mut node: *mut Node,
     mut localConnect: *mut MiniConnection,
     mut distance: Coordinate,
-    mut variance: ::core::ffi::c_double,
+    mut variance: c_double,
     mut frontReference: *mut Connection,
     mut backReference: *mut Connection,
     mut status: boolean,
 ) {
     setSingleNodeStatus(node, status);
     (*localConnect).distance = distance as IDnum;
-    (*localConnect).variance = variance as ::core::ffi::c_float;
+    (*localConnect).variance = variance as c_float;
     (*localConnect).frontReference = frontReference;
     (*localConnect).backReference = backReference;
     (*localConnect).nodeList = recordNode(node);
 }
-unsafe extern "C" fn setEmptyMiniConnection(mut node: *mut Node) {
+unsafe fn setEmptyMiniConnection(mut node: *mut Node) {
     let mut localConnect: *mut MiniConnection = localScaffold.offset(
         ((getNodeID as unsafe extern "C" fn(*mut Node) -> IDnum)(node)
             + (nodeCount as unsafe extern "C" fn(*mut Graph) -> IDnum)(graph)) as isize,
     ) as *mut MiniConnection;
-    (*localConnect).distance = 0 as ::core::ffi::c_int as IDnum;
-    (*localConnect).variance = 1 as ::core::ffi::c_int as ::core::ffi::c_float;
+    (*localConnect).distance = 0 as IDnum;
+    (*localConnect).variance = 1 as c_float;
     (*localConnect).frontReference = ::core::ptr::null_mut::<Connection>();
     (*localConnect).backReference = ::core::ptr::null_mut::<Connection>();
     (*localConnect).nodeList = recordNode(node);
     setSingleNodeStatus(node, true_0 as boolean);
 }
-unsafe extern "C" fn readjustMiniConnection(
+unsafe fn readjustMiniConnection(
     mut node: *mut Node,
     mut localConnect: *mut MiniConnection,
     mut distance: Coordinate,
     mut min_distance: Coordinate,
-    mut variance: ::core::ffi::c_double,
+    mut variance: c_double,
     mut frontReference: *mut Connection,
     mut backReference: *mut Connection,
 ) {
-    (*localConnect).distance = ((variance * (*localConnect).distance as ::core::ffi::c_double
-        + (distance as ::core::ffi::c_float * (*localConnect).variance) as ::core::ffi::c_double)
-        / (variance + (*localConnect).variance as ::core::ffi::c_double))
+    (*localConnect).distance = ((variance * (*localConnect).distance as c_double
+        + (distance as c_float * (*localConnect).variance) as c_double)
+        / (variance + (*localConnect).variance as c_double))
         as IDnum;
-    (*localConnect).variance = (variance * (*localConnect).variance as ::core::ffi::c_double
-        / (variance + (*localConnect).variance as ::core::ffi::c_double))
-        as ::core::ffi::c_float;
+    (*localConnect).variance = (variance * (*localConnect).variance as c_double
+        / (variance + (*localConnect).variance as c_double))
+        as c_float;
     if !frontReference.is_null() {
         (*localConnect).frontReference = frontReference;
     }
@@ -551,10 +204,10 @@ unsafe extern "C" fn readjustMiniConnection(
     if (*localConnect).distance as Coordinate > min_distance {
         setSingleNodeStatus(node, 1 as boolean);
     } else {
-        setSingleNodeStatus(node, -(1 as ::core::ffi::c_int) as boolean);
+        setSingleNodeStatus(node, -(1) as boolean);
     };
 }
-unsafe extern "C" fn integrateDerivativeDistances(
+unsafe fn integrateDerivativeDistances(
     mut connect: *mut Connection,
     mut min_distance: Coordinate,
     mut direction: boolean,
@@ -564,8 +217,8 @@ unsafe extern "C" fn integrateDerivativeDistances(
     let mut destinationID: IDnum = 0;
     let mut distance: Coordinate = 0;
     let mut baseDistance: Coordinate = 0;
-    let mut variance: ::core::ffi::c_double = 0.;
-    let mut baseVariance: ::core::ffi::c_double = 0.;
+    let mut variance: c_double = 0.;
+    let mut baseVariance: c_double = 0.;
     let mut connect2: *mut Connection = ::core::ptr::null_mut::<Connection>();
     let mut localConnect: *mut MiniConnection = ::core::ptr::null_mut::<MiniConnection>();
     let mut counter: IDnum = 0 as IDnum;
@@ -620,7 +273,7 @@ unsafe extern "C" fn integrateDerivativeDistances(
         connect2 = getNextConnection(connect2);
     }
 }
-unsafe extern "C" fn markInterestingNodes(mut node: *mut Node) {
+unsafe fn markInterestingNodes(mut node: *mut Node) {
     let mut connect: *mut Connection = ::core::ptr::null_mut::<Connection>();
     let mut destination: *mut Node = ::core::ptr::null_mut::<Node>();
     let mut localConnect: *mut MiniConnection = ::core::ptr::null_mut::<MiniConnection>();
@@ -686,38 +339,38 @@ unsafe extern "C" fn markInterestingNodes(mut node: *mut Node) {
                 getConnectionVariance(connect),
                 ::core::ptr::null_mut::<Connection>(),
                 connect,
-                -(1 as ::core::ffi::c_int) as boolean,
+                -(1) as boolean,
             );
         }
         integrateDerivativeDistances(connect, min_distance, false_0 as boolean);
         connect = getNextConnection(connect);
     }
 }
-#[no_mangle]
-pub unsafe extern "C" fn unmarkNode(mut node: *mut Node, mut localConnect: *mut MiniConnection) {
+pub unsafe fn unmarkNode(mut node: *mut Node, mut localConnect: *mut MiniConnection) {
     if !(*localConnect).frontReference.is_null() || !(*localConnect).backReference.is_null() {
-        if getNodeStatus(node) as ::core::ffi::c_int > 0 as ::core::ffi::c_int {
+        if getNodeStatus(node) as c_int > 0 {
             setSingleNodeStatus(node, 10 as boolean);
         } else {
-            setSingleNodeStatus(node, -(10 as ::core::ffi::c_int) as boolean);
+            setSingleNodeStatus(node, -(10) as boolean);
         }
     } else {
         setSingleNodeStatus(node, false_0 as boolean);
-        destroyNodeList((*localConnect).nodeList);
+        if !(*localConnect).nodeList.is_null() {
+            destroyNodeList((*localConnect).nodeList);
+        }
         (*localConnect).frontReference = ::core::ptr::null_mut::<Connection>();
         (*localConnect).backReference = ::core::ptr::null_mut::<Connection>();
         (*localConnect).nodeList = ::core::ptr::null_mut::<NodeList>();
     };
 }
-#[no_mangle]
-pub unsafe extern "C" fn handicapNode(mut node: *mut Node) {
-    if getNodeStatus(node) as ::core::ffi::c_int > 0 as ::core::ffi::c_int {
+pub unsafe fn handicapNode(mut node: *mut Node) {
+    if getNodeStatus(node) as c_int > 0 {
         setSingleNodeStatus(node, 10 as boolean);
     } else {
-        setSingleNodeStatus(node, -(10 as ::core::ffi::c_int) as boolean);
+        setSingleNodeStatus(node, -(10) as boolean);
     };
 }
-unsafe extern "C" fn absorbExtension(mut node: *mut Node, mut extension: *mut Node) {
+unsafe fn absorbExtension(mut node: *mut Node, mut extension: *mut Node) {
     let mut arc: *mut Arc = ::core::ptr::null_mut::<Arc>();
     appendNodeGaps(node, extension, graph);
     appendDescriptors(node, extension);
@@ -730,11 +383,10 @@ unsafe extern "C" fn absorbExtension(mut node: *mut Node, mut extension: *mut No
         arc = getNextArc(arc);
     }
 }
-#[no_mangle]
-pub unsafe extern "C" fn getMarkedNodeList() -> *mut NodeList {
+pub unsafe fn getMarkedNodeList() -> *mut NodeList {
     return markedNodes;
 }
-unsafe extern "C" fn absorbExtensionInScaffold(mut node: *mut Node, mut source: *mut Node) {
+unsafe fn absorbExtensionInScaffold(mut node: *mut Node, mut source: *mut Node) {
     let mut nodeID: IDnum = getNodeID(node);
     let mut sourceID: IDnum = getNodeID(source);
     let mut sourceIndex: IDnum = sourceID + nodeCount(graph);
@@ -750,7 +402,7 @@ unsafe extern "C" fn absorbExtensionInScaffold(mut node: *mut Node, mut source: 
         getNodeLength(node) / 2 as Coordinate - BACKTRACK_CUTOFF as Coordinate;
     let mut localConnect: *mut MiniConnection = ::core::ptr::null_mut::<MiniConnection>();
     let mut distance: Coordinate = 0;
-    let mut variance: ::core::ffi::c_double = 0.;
+    let mut variance: c_double = 0.;
     let mut direct_count: IDnum = 0;
     let mut paired_count: IDnum = 0;
     loop {
@@ -852,9 +504,7 @@ unsafe extern "C" fn absorbExtensionInScaffold(mut node: *mut Node, mut source: 
             variance = getConnectionVariance(connect);
             direct_count = getConnectionDirectCount(connect);
             paired_count = getConnectionPairedCount(connect);
-            if distance > min_distance
-                && (getNodeStatus(destination) as ::core::ffi::c_int) < 0 as ::core::ffi::c_int
-            {
+            if distance > min_distance && (getNodeStatus(destination) as c_int) < 0 {
                 readjustMiniConnection(
                     destination,
                     localConnect,
@@ -868,14 +518,14 @@ unsafe extern "C" fn absorbExtensionInScaffold(mut node: *mut Node, mut source: 
                 if !original.is_null() {
                     readjustConnection(original, distance, variance, direct_count, paired_count);
                 }
-            } else if (getNodeStatus(destination) as ::core::ffi::c_int) < 0 as ::core::ffi::c_int {
+            } else if (getNodeStatus(destination) as c_int) < 0 {
                 original = (*localConnect).backReference;
                 if !original.is_null() {
                     destroyConnection(original, -nodeID);
                     (*localConnect).backReference = ::core::ptr::null_mut::<Connection>();
                 }
                 unmarkNode(destination, localConnect);
-            } else if getNodeStatus(destination) as ::core::ffi::c_int > 0 as ::core::ffi::c_int {
+            } else if getNodeStatus(destination) as c_int > 0 {
                 original = (*localConnect).frontReference;
                 if !original.is_null() {
                     destroyConnection(original, nodeID);
@@ -897,15 +547,15 @@ unsafe extern "C" fn absorbExtensionInScaffold(mut node: *mut Node, mut source: 
                         distance,
                         variance,
                     ),
-                    -(1 as ::core::ffi::c_int) as boolean,
+                    -(1) as boolean,
                 );
-                integrateDerivativeDistances(connect, min_distance, true_0 as boolean);
+                integrateDerivativeDistances(connect, min_distance, false_0 as boolean);
             }
             destroyConnection(connect, -sourceID);
         }
     }
 }
-unsafe extern "C" fn recenterNode(mut node: *mut Node, mut oldLength: Coordinate) {
+unsafe fn recenterNode(mut node: *mut Node, mut oldLength: Coordinate) {
     let mut nodeID: IDnum = getNodeID(node);
     let mut connect: *mut Connection = ::core::ptr::null_mut::<Connection>();
     let mut next: *mut Connection = ::core::ptr::null_mut::<Connection>();
@@ -945,7 +595,7 @@ unsafe extern "C" fn recenterNode(mut node: *mut Node, mut oldLength: Coordinate
         connect = next;
     }
 }
-unsafe extern "C" fn recenterLocalScaffold(mut node: *mut Node, mut oldLength: Coordinate) {
+unsafe fn recenterLocalScaffold(mut node: *mut Node, mut oldLength: Coordinate) {
     let mut localConnect: *mut MiniConnection = ::core::ptr::null_mut::<MiniConnection>();
     let mut distance_shift: Coordinate = (getNodeLength(node) - oldLength) / 2 as Coordinate;
     let mut min_distance: Coordinate =
@@ -966,24 +616,23 @@ unsafe extern "C" fn recenterLocalScaffold(mut node: *mut Node, mut oldLength: C
                 (node2ID + (nodeCount as unsafe extern "C" fn(*mut Graph) -> IDnum)(graph))
                     as isize,
             ) as *mut MiniConnection;
-            (*localConnect).distance = ((*localConnect).distance as ::core::ffi::c_long
-                - distance_shift as ::core::ffi::c_long)
-                as IDnum;
+            (*localConnect).distance =
+                ((*localConnect).distance as c_long - distance_shift as c_long) as IDnum;
             if ((*localConnect).distance as Coordinate) < min_distance
                 && (*localConnect).backReference.is_null()
                 && (*localConnect).frontReference.is_null()
             {
                 unmarkNode(node2, localConnect);
-            } else if getNodeStatus(node2) as ::core::ffi::c_int > 0 as ::core::ffi::c_int {
+            } else if getNodeStatus(node2) as c_int > 0 {
                 setSingleNodeStatus(node2, 1 as boolean);
-            } else if (getNodeStatus(node2) as ::core::ffi::c_int) < 0 as ::core::ffi::c_int {
-                setSingleNodeStatus(node2, -(1 as ::core::ffi::c_int) as boolean);
+            } else if (getNodeStatus(node2) as c_int) < 0 {
+                setSingleNodeStatus(node2, -(1) as boolean);
             }
         }
         nodeList = next;
     }
 }
-unsafe extern "C" fn adjustShortReads(mut target: *mut Node, mut source: *mut Node) {
+unsafe fn adjustShortReads(mut target: *mut Node, mut source: *mut Node) {
     let mut targetArray: *mut ShortReadMarker = ::core::ptr::null_mut::<ShortReadMarker>();
     let mut marker: *mut ShortReadMarker = ::core::ptr::null_mut::<ShortReadMarker>();
     let mut targetLength: IDnum = 0;
@@ -996,19 +645,18 @@ unsafe extern "C" fn adjustShortReads(mut target: *mut Node, mut source: *mut No
     targetArray = getNodeReads(getTwinNode(target), graph);
     targetLength = getNodeReadCount(getTwinNode(target), graph);
     nodeLength = getNodeLength(source);
-    index = 0 as ::core::ffi::c_int as IDnum;
+    index = 0 as IDnum;
     while index < targetLength {
         marker = getShortReadMarkerAtIndex(targetArray, index);
         position = getShortReadMarkerPosition(marker);
-        if position != -(1 as ::core::ffi::c_int) as Coordinate {
-            position =
-                (position as ::core::ffi::c_long + nodeLength as ::core::ffi::c_long) as Coordinate;
+        if position != -(1) as Coordinate {
+            position = (position as c_long + nodeLength as c_long) as Coordinate;
             setShortReadMarkerPosition(marker, position);
         }
         index += 1;
     }
 }
-unsafe extern "C" fn adjustLongReads(mut target: *mut Node, mut nodeLength: Coordinate) {
+unsafe fn adjustLongReads(mut target: *mut Node, mut nodeLength: Coordinate) {
     let mut marker: PassageMarkerI = 0;
     marker = getMarker(target);
     while marker != NULL_IDX as PassageMarkerI {
@@ -1016,25 +664,22 @@ unsafe extern "C" fn adjustLongReads(mut target: *mut Node, mut nodeLength: Coor
         marker = getNextInNode(marker);
     }
 }
-unsafe extern "C" fn goesToNode(mut marker: PassageMarkerI, mut node: *mut Node) -> boolean {
+unsafe fn goesToNode(mut marker: PassageMarkerI, mut node: *mut Node) -> boolean {
     let mut current: PassageMarkerI = 0;
     let mut start: *mut Node = getNode(marker);
     current = getNextInSequence(marker);
     while current != NULL_IDX as PassageMarkerI {
         if getNode(current) == node {
             return true_0 as boolean;
-        } else {
-            if !(getNode(current) == start) {
-                if getUniqueness(getNode(current)) != 0 {
-                    return false_0 as boolean;
-                }
-            }
-            current = getNextInSequence(current);
+        } else if getNode(current) == start || getUniqueness(getNode(current)) != 0 {
+            // From start on, a later marker of the read is the one that leads there.
+            return false_0 as boolean;
         }
+        current = getNextInSequence(current);
     }
     return false_0 as boolean;
 }
-unsafe extern "C" fn comesFromNode(mut marker: PassageMarkerI, mut node: *mut Node) -> boolean {
+unsafe fn comesFromNode(mut marker: PassageMarkerI, mut node: *mut Node) -> boolean {
     let mut source: *mut Node = getNode(getTwinMarker(marker));
     let mut target: *mut Node = getTwinNode(node);
     let mut current: PassageMarkerI = 0;
@@ -1053,7 +698,7 @@ unsafe extern "C" fn comesFromNode(mut marker: PassageMarkerI, mut node: *mut No
     }
     return false_0 as boolean;
 }
-unsafe extern "C" fn reconnectPassageMarker(
+unsafe fn reconnectPassageMarker(
     mut marker: PassageMarkerI,
     mut node: *mut Node,
     mut ptr: *mut PassageMarkerI,
@@ -1078,8 +723,7 @@ unsafe extern "C" fn reconnectPassageMarker(
         marker = tmpMarker;
     }
 }
-#[no_mangle]
-pub unsafe extern "C" fn checkNode(mut node: *mut Node) {
+pub unsafe fn checkNode(mut node: *mut Node) {
     let mut marker1: PassageMarkerI = getMarker(node);
     if marker1 == NULL_IDX as PassageMarkerI {
         return;
@@ -1094,36 +738,27 @@ pub unsafe extern "C" fn checkNode(mut node: *mut Node) {
     if getFinishOffset(marker1) == getFinishOffset(marker2) {
         abort();
     }
-    printf(
-        b">>>> Node %li\n\0" as *const u8 as *const ::core::ffi::c_char,
-        getNodeID(node) as ::core::ffi::c_long,
+    printf!(c">>>> Node %li\n".as_ptr(), getNodeID(node) as c_long,);
+    printf!(
+        c"Marker1: %li - %li > %li (%li) \n".as_ptr(),
+        getStartOffset(marker1) as c_long,
+        getPassageMarkerLength(marker1) as c_long,
+        (getNodeLength(node) - getFinishOffset(marker1)) as c_long,
+        getFinishOffset(marker1) as c_long,
     );
-    printf(
-        b"Marker1: %li - %li > %li (%li) \n\0" as *const u8 as *const ::core::ffi::c_char,
-        getStartOffset(marker1) as ::core::ffi::c_long,
-        getPassageMarkerLength(marker1) as ::core::ffi::c_long,
-        (getNodeLength(node) - getFinishOffset(marker1)) as ::core::ffi::c_long,
-        getFinishOffset(marker1) as ::core::ffi::c_long,
+    printf!(c"%s\n".as_ptr(), readPassageMarker(marker1),);
+    printf!(
+        c"Marker2: %li - %li > %li (%li) \n".as_ptr(),
+        getStartOffset(marker2) as c_long,
+        getPassageMarkerLength(marker2) as c_long,
+        (getNodeLength(node) - getFinishOffset(marker2)) as c_long,
+        getFinishOffset(marker2) as c_long,
     );
-    printf(
-        b"%s\n\0" as *const u8 as *const ::core::ffi::c_char,
-        readPassageMarker(marker1),
-    );
-    printf(
-        b"Marker2: %li - %li > %li (%li) \n\0" as *const u8 as *const ::core::ffi::c_char,
-        getStartOffset(marker2) as ::core::ffi::c_long,
-        getPassageMarkerLength(marker2) as ::core::ffi::c_long,
-        (getNodeLength(node) - getFinishOffset(marker2)) as ::core::ffi::c_long,
-        getFinishOffset(marker2) as ::core::ffi::c_long,
-    );
-    printf(
-        b"%s\n\0" as *const u8 as *const ::core::ffi::c_char,
-        readPassageMarker(marker2),
-    );
+    printf!(c"%s\n".as_ptr(), readPassageMarker(marker2),);
     let _ = getStartOffset(marker1) < getNodeLength(node) - getFinishOffset(marker2)
         && getStartOffset(marker2) < getNodeLength(node) - getFinishOffset(marker1);
 }
-unsafe extern "C" fn concatenateLongReads(
+unsafe fn concatenateLongReads(
     mut node: *mut Node,
     mut candidate: *mut Node,
     mut graph_0: *mut Graph,
@@ -1140,18 +775,23 @@ unsafe extern "C" fn concatenateLongReads(
     marker = getMarker(candidate);
     while marker != NULL_IDX as PassageMarkerI {
         tmpMarker = getNextInNode(marker);
-        if comesFromNode(marker, node) == 0 {
-            extractPassageMarker(marker);
-            incrementStartOffset(marker, getNodeLength(node));
-            transposePassageMarker(marker, node);
-            incrementFinishOffset(getTwinMarker(marker), getNodeLength(node));
-        } else {
+        if comesFromNode(marker, node) != 0 {
             reconnectPassageMarker(marker, node, &raw mut tmpMarker);
         }
         marker = tmpMarker;
     }
+    // Only now, or the next marker of a read that passes the candidate twice
+    // would seem to come from node.
+    marker = getMarker(candidate);
+    while marker != NULL_IDX as PassageMarkerI {
+        tmpMarker = getNextInNode(marker);
+        extractPassageMarker(marker);
+        incrementStartOffset(marker, getNodeLength(node));
+        transposePassageMarker(marker, node);
+        marker = tmpMarker;
+    }
 }
-unsafe extern "C" fn adjustShortReadsByLength(mut target: *mut Node, mut nodeLength: Coordinate) {
+unsafe fn adjustShortReadsByLength(mut target: *mut Node, mut nodeLength: Coordinate) {
     let mut targetArray: *mut ShortReadMarker = ::core::ptr::null_mut::<ShortReadMarker>();
     let mut marker: *mut ShortReadMarker = ::core::ptr::null_mut::<ShortReadMarker>();
     let mut targetLength: IDnum = 0;
@@ -1162,29 +802,28 @@ unsafe extern "C" fn adjustShortReadsByLength(mut target: *mut Node, mut nodeLen
     }
     targetArray = getNodeReads(getTwinNode(target), graph);
     targetLength = getNodeReadCount(getTwinNode(target), graph);
-    index = 0 as ::core::ffi::c_int as IDnum;
+    index = 0 as IDnum;
     while index < targetLength {
         marker = getShortReadMarkerAtIndex(targetArray, index);
         position = getShortReadMarkerPosition(marker);
-        if position != -(1 as ::core::ffi::c_int) as Coordinate {
-            position =
-                (position as ::core::ffi::c_long + nodeLength as ::core::ffi::c_long) as Coordinate;
+        if position != -(1) as Coordinate {
+            position = (position as c_long + nodeLength as c_long) as Coordinate;
             setShortReadMarkerPosition(marker, position);
         }
         index += 1;
     }
 }
-unsafe extern "C" fn abs_bool(mut val: boolean) -> boolean {
-    return (if val as ::core::ffi::c_int >= 0 as ::core::ffi::c_int {
-        val as ::core::ffi::c_int
+unsafe fn abs_bool(mut val: boolean) -> boolean {
+    return (if val as c_int >= 0 {
+        val as c_int
     } else {
-        -(val as ::core::ffi::c_int)
+        -(val as c_int)
     }) as boolean;
 }
-unsafe extern "C" fn abs_ID(mut val: IDnum) -> IDnum {
+unsafe fn abs_ID(mut val: IDnum) -> IDnum {
     return if val >= 0 as IDnum { val } else { -val };
 }
-unsafe extern "C" fn pathIsClear(
+unsafe fn pathIsClear(
     mut node: *mut Node,
     mut oppositeNode: *mut Node,
     mut distance: Coordinate,
@@ -1207,12 +846,10 @@ unsafe extern "C" fn pathIsClear(
         while !arc.is_null() {
             dest = getDestination(arc);
             if !(dest == node || dest == getTwinNode(node)) {
-                if !(getNodeStatus(dest) as ::core::ffi::c_int <= 0 as ::core::ffi::c_int) {
+                if !(getNodeStatus(dest) as c_int <= 0) {
                     if candidate.is_null()
-                        || getNodeStatus(candidate) as ::core::ffi::c_int
-                            > getNodeStatus(dest) as ::core::ffi::c_int
-                        || getNodeStatus(candidate) as ::core::ffi::c_int
-                            == getNodeStatus(dest) as ::core::ffi::c_int
+                        || getNodeStatus(candidate) as c_int > getNodeStatus(dest) as c_int
+                        || getNodeStatus(candidate) as c_int == getNodeStatus(dest) as c_int
                             && extension_distance
                                 > (*localScaffold
                                     .offset((getNodeID(dest) + nodeCount(graph)) as isize))
@@ -1233,13 +870,11 @@ unsafe extern "C" fn pathIsClear(
             arc = getArc(current);
             while !arc.is_null() {
                 dest = getDestination(arc);
-                if !(getNodeStatus(dest) as ::core::ffi::c_int == 0 as ::core::ffi::c_int) {
+                if !(getNodeStatus(dest) as c_int == 0) {
                     if !(dest == node || dest == getTwinNode(node)) {
                         if candidate.is_null()
-                            || (getNodeStatus(candidate) as ::core::ffi::c_int)
-                                < getNodeStatus(dest) as ::core::ffi::c_int
-                            || getNodeStatus(candidate) as ::core::ffi::c_int
-                                == getNodeStatus(dest) as ::core::ffi::c_int
+                            || (getNodeStatus(candidate) as c_int) < getNodeStatus(dest) as c_int
+                            || getNodeStatus(candidate) as c_int == getNodeStatus(dest) as c_int
                                 && extension_distance
                                     < (*localScaffold
                                         .offset((getNodeID(dest) + nodeCount(graph)) as isize))
@@ -1267,8 +902,7 @@ unsafe extern "C" fn pathIsClear(
             return ::core::ptr::null_mut::<NodeList>();
         }
         if candidate == repeatEntrance
-            && abs_bool(getNodeStatus(candidate)) as ::core::ffi::c_int
-                == maxRepeat as ::core::ffi::c_int + 1 as ::core::ffi::c_int
+            && abs_bool(getNodeStatus(candidate)) as c_int == maxRepeat as c_int + 1
         {
             while !path.is_null() {
                 tail = (*path).next;
@@ -1276,33 +910,25 @@ unsafe extern "C" fn pathIsClear(
                 path = tail;
             }
             return ::core::ptr::null_mut::<NodeList>();
-        } else if abs_bool(getNodeStatus(candidate)) as ::core::ffi::c_int
-            > maxRepeat as ::core::ffi::c_int
-        {
+        } else if abs_bool(getNodeStatus(candidate)) as c_int > maxRepeat as c_int {
             maxRepeat = abs_bool(getNodeStatus(candidate));
             repeatEntrance = candidate;
-        } else if abs_bool(getNodeStatus(candidate)) as ::core::ffi::c_int
-            == 1 as ::core::ffi::c_int
-        {
+        } else if abs_bool(getNodeStatus(candidate)) as c_int == 1 {
             maxRepeat = 1 as boolean;
             repeatEntrance = ::core::ptr::null_mut::<Node>();
         }
-        if getNodeStatus(candidate) as ::core::ffi::c_int > 0 as ::core::ffi::c_int {
+        if getNodeStatus(candidate) as c_int > 0 {
             setSingleNodeStatus(
                 candidate,
-                (getNodeStatus(candidate) as ::core::ffi::c_int + 1 as ::core::ffi::c_int)
-                    as boolean,
+                (getNodeStatus(candidate) as c_int + 1) as boolean,
             );
         } else {
             setSingleNodeStatus(
                 candidate,
-                (getNodeStatus(candidate) as ::core::ffi::c_int - 1 as ::core::ffi::c_int)
-                    as boolean,
+                (getNodeStatus(candidate) as c_int - 1) as boolean,
             );
         }
-        if abs_bool(getNodeStatus(candidate)) as ::core::ffi::c_int > 100 as ::core::ffi::c_int
-            || counter > nodeCount(graph)
-        {
+        if abs_bool(getNodeStatus(candidate)) as c_int > 100 || counter > nodeCount(graph) {
             while !path.is_null() {
                 tail = (*path).next;
                 deallocateNodeList(path);
@@ -1310,7 +936,7 @@ unsafe extern "C" fn pathIsClear(
             }
             return ::core::ptr::null_mut::<NodeList>();
         }
-        if getUniqueness(candidate) as ::core::ffi::c_int != 0
+        if getUniqueness(candidate) as c_int != 0
             && !oppositeNode.is_null()
             && candidate != oppositeNode
             && extension_distance > distance
@@ -1340,7 +966,7 @@ unsafe extern "C" fn pathIsClear(
     }
 }
 #[cfg(not(feature = "single-coverage"))]
-unsafe extern "C" fn pushNeighbours(
+unsafe fn pushNeighbours(
     mut node: *mut Node,
     mut oppositeNode: *mut Node,
     mut distance: Coordinate,
@@ -1367,7 +993,7 @@ unsafe extern "C" fn pushNeighbours(
                 absorbExtensionInScaffold(node, candidate);
                 let mut cat: Category = 0;
                 cat = 0 as Category;
-                while (cat as ::core::ffi::c_int) < CATEGORIES {
+                while (cat as c_int) < CATEGORIES {
                     incrementVirtualCoverage(node, cat, getVirtualCoverage(candidate, cat));
                     incrementOriginalVirtualCoverage(
                         node,
@@ -1417,16 +1043,22 @@ unsafe extern "C" fn pushNeighbours(
             }
         }
     }
-    if force_jumps as ::core::ffi::c_int != 0
+    if force_jumps as c_int != 0
         && !oppositeNode.is_null()
         && abs_ID(getNodeID(oppositeNode)) < abs_ID(getNodeID(node))
     {
-        distance = (distance as ::core::ffi::c_long
-            - (getNodeLength(node) / 2 as Coordinate) as ::core::ffi::c_long)
+        distance =
+            (distance as c_long - (getNodeLength(node) / 2 as Coordinate) as c_long) as Coordinate;
+        distance = (distance as c_long - (getNodeLength(oppositeNode) / 2 as Coordinate) as c_long)
             as Coordinate;
-        distance = (distance as ::core::ffi::c_long
-            - (getNodeLength(oppositeNode) / 2 as Coordinate) as ::core::ffi::c_long)
-            as Coordinate;
+        if distance > IDnum::MAX as Coordinate - getNodeLength(node) - getNodeLength(oppositeNode) {
+            exitErrorf!(
+                EXIT_FAILURE,
+                false_0 as boolean,
+                c"Scaffolding gap of %lli is too long, please check the insert lengths".as_ptr(),
+                distance as c_longlong,
+            );
+        }
         if distance > 10 as Coordinate {
             adjustShortReadsByLength(node, distance);
             adjustLongReads(node, distance);
@@ -1444,8 +1076,13 @@ unsafe extern "C" fn pushNeighbours(
         absorbExtensionInScaffold(node, oppositeNode);
         let mut cat_0: Category = 0;
         cat_0 = 0 as Category;
-        while (cat_0 as ::core::ffi::c_int) < CATEGORIES {
+        while (cat_0 as c_int) < CATEGORIES {
             incrementVirtualCoverage(node, cat_0, getVirtualCoverage(oppositeNode, cat_0));
+            incrementOriginalVirtualCoverage(
+                node,
+                cat_0,
+                getOriginalVirtualCoverage(oppositeNode, cat_0),
+            );
             cat_0 += 1;
         }
         if getNodeStatus(oppositeNode) != 0 {
@@ -1486,7 +1123,7 @@ unsafe extern "C" fn pushNeighbours(
 }
 
 #[cfg(feature = "single-coverage")]
-unsafe extern "C" fn pushNeighbours(
+unsafe fn pushNeighbours(
     mut node: *mut Node,
     mut oppositeNode: *mut Node,
     mut distance: Coordinate,
@@ -1553,16 +1190,22 @@ unsafe extern "C" fn pushNeighbours(
             }
         }
     }
-    if force_jumps as ::core::ffi::c_int != 0
+    if force_jumps as c_int != 0
         && !oppositeNode.is_null()
         && abs_ID(getNodeID(oppositeNode)) < abs_ID(getNodeID(node))
     {
-        distance = (distance as ::core::ffi::c_long
-            - (getNodeLength(node) / 2 as Coordinate) as ::core::ffi::c_long)
+        distance =
+            (distance as c_long - (getNodeLength(node) / 2 as Coordinate) as c_long) as Coordinate;
+        distance = (distance as c_long - (getNodeLength(oppositeNode) / 2 as Coordinate) as c_long)
             as Coordinate;
-        distance = (distance as ::core::ffi::c_long
-            - (getNodeLength(oppositeNode) / 2 as Coordinate) as ::core::ffi::c_long)
-            as Coordinate;
+        if distance > IDnum::MAX as Coordinate - getNodeLength(node) - getNodeLength(oppositeNode) {
+            exitErrorf!(
+                EXIT_FAILURE,
+                false_0 as boolean,
+                c"Scaffolding gap of %lli is too long, please check the insert lengths".as_ptr(),
+                distance as c_longlong,
+            );
+        }
         if distance > 10 as Coordinate {
             adjustShortReadsByLength(node, distance);
             adjustLongReads(node, distance);
@@ -1615,7 +1258,7 @@ unsafe extern "C" fn pushNeighbours(
     }
     return false_0 as boolean;
 }
-unsafe extern "C" fn unmarkInterestingNodes() {
+unsafe fn unmarkInterestingNodes() {
     let mut node: *mut Node = ::core::ptr::null_mut::<Node>();
     let mut localConnect: *mut MiniConnection = ::core::ptr::null_mut::<MiniConnection>();
     loop {
@@ -1634,7 +1277,7 @@ unsafe extern "C" fn unmarkInterestingNodes() {
         (*localConnect).nodeList = ::core::ptr::null_mut::<NodeList>();
     }
 }
-unsafe extern "C" fn findOppositeNode(
+unsafe fn findOppositeNode(
     mut node: *mut Node,
     mut oppositeNode: *mut *mut Node,
     mut distance: *mut Coordinate,
@@ -1667,7 +1310,7 @@ unsafe extern "C" fn findOppositeNode(
         nodeList = (*nodeList).next;
     }
 }
-unsafe extern "C" fn expandLongNode(mut node: *mut Node, mut force_jumps: boolean) -> boolean {
+unsafe fn expandLongNode(mut node: *mut Node, mut force_jumps: boolean) -> boolean {
     let mut hit: boolean = true_0 as boolean;
     let mut modified: boolean = false_0 as boolean;
     let mut oppositeNode: *mut Node = ::core::ptr::null_mut::<Node>();
@@ -1677,40 +1320,36 @@ unsafe extern "C" fn expandLongNode(mut node: *mut Node, mut force_jumps: boolea
         correctGraphLocally(node);
         findOppositeNode(node, &raw mut oppositeNode, &raw mut distance);
         hit = pushNeighbours(node, oppositeNode, distance, force_jumps);
-        modified = (modified as ::core::ffi::c_int != 0 || hit as ::core::ffi::c_int != 0)
-            as ::core::ffi::c_int as boolean;
+        modified = (modified as c_int != 0 || hit as c_int != 0) as c_int as boolean;
     }
     unmarkInterestingNodes();
     return modified;
 }
-unsafe extern "C" fn expandLongNodes(mut force_jumps: boolean) -> boolean {
+unsafe fn expandLongNodes(mut force_jumps: boolean) -> boolean {
     let mut nodeID: IDnum = 0;
     let mut node: *mut Node = ::core::ptr::null_mut::<Node>();
     let mut modified: boolean = false_0 as boolean;
-    nodeID = 1 as ::core::ffi::c_int as IDnum;
+    nodeID = 1 as IDnum;
     while nodeID <= nodeCount(graph) {
         node = getNodeInGraph(graph, nodeID);
-        if !node.is_null() && getUniqueness(node) as ::core::ffi::c_int != 0 {
-            modified = (expandLongNode(node, force_jumps) as ::core::ffi::c_int != 0
-                || modified as ::core::ffi::c_int != 0) as ::core::ffi::c_int
-                as boolean;
-            modified = (expandLongNode(getTwinNode(node), force_jumps) as ::core::ffi::c_int != 0
-                || modified as ::core::ffi::c_int != 0) as ::core::ffi::c_int
-                as boolean;
+        if !node.is_null() && getUniqueness(node) as c_int != 0 {
+            modified = (expandLongNode(node, force_jumps) as c_int != 0 || modified as c_int != 0)
+                as c_int as boolean;
+            modified = (expandLongNode(getTwinNode(node), force_jumps) as c_int != 0
+                || modified as c_int != 0) as c_int as boolean;
         }
         nodeID += 1;
     }
     return modified;
 }
-unsafe extern "C" fn cleanMemory() {
-    velvetLog(b"Cleaning memory\n\0" as *const u8 as *const ::core::ffi::c_char);
+unsafe fn cleanMemory() {
+    velvetLog!(c"Cleaning memory\n".as_ptr());
     cleanScaffoldMemory();
     destroyRecycleBin(nodeListMemory);
     nodeListMemory = ::core::ptr::null_mut::<RecycleBin>();
-    free(localScaffold as *mut ::core::ffi::c_void);
+    free(localScaffold as *mut c_void);
 }
-#[no_mangle]
-pub unsafe extern "C" fn exploitShortReadPairs(
+pub unsafe fn exploitShortReadPairs(
     mut argGraph: *mut Graph,
     mut reads: *mut ReadSet,
     mut dubious: *mut boolean,
@@ -1722,14 +1361,14 @@ pub unsafe extern "C" fn exploitShortReadPairs(
     if readStartsAreActivated(graph) == 0 {
         return;
     }
-    velvetLog(b"Starting pebble resolution...\n\0" as *const u8 as *const ::core::ffi::c_char);
+    velvetLog!(c"Starting pebble resolution...\n".as_ptr());
     resetNodeStatus(graph);
     buildScaffold(graph, reads, dubious, shadows);
     prepareGraphForLocalCorrections(graph);
     localScaffold = callocOrExit3(
         (2 as IDnum * nodeCount(graph) + 1 as IDnum) as size_t,
-        ::core::mem::size_of::<MiniConnection>() as size_t,
-        b"MiniConnection\0" as *const u8 as *const ::core::ffi::c_char,
+        size_of::<MiniConnection>() as size_t,
+        c"MiniConnection".as_ptr(),
     ) as *mut MiniConnection;
     while modified != 0 {
         modified = expandLongNodes(force_jumps);
@@ -1737,11 +1376,9 @@ pub unsafe extern "C" fn exploitShortReadPairs(
     cleanMemory();
     deactivateLocalCorrectionSettings();
     sortGapMarkers(graph);
-    velvetLog(b"Pebble done.\n\0" as *const u8 as *const ::core::ffi::c_char);
+    velvetLog!(c"Pebble done.\n".as_ptr());
 }
 pub use crate::src::globals::CATEGORIES;
-
-pub use crate::c_abi::_IO_FILE;
 
 pub use crate::src::graph::arc_st;
 pub use crate::src::graph::graph_st;
@@ -1752,3 +1389,11 @@ pub use crate::src::graphStats::tString_st;
 pub use crate::src::locallyCorrectedGraph::nodeList_st;
 pub use crate::src::recycleBin::recycleBin_st;
 pub use crate::src::scaffold::connection_st;
+
+/// Undoes what an earlier run in this process left behind.
+pub(crate) unsafe fn reset_globals() {
+    graph = ::core::ptr::null::<Graph>() as *mut Graph;
+    markedNodes = ::core::ptr::null::<NodeList>() as *mut NodeList;
+    nodeListMemory = ::core::ptr::null::<RecycleBin>() as *mut RecycleBin;
+    localScaffold = ::core::ptr::null::<MiniConnection>() as *mut MiniConnection;
+}

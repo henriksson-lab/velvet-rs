@@ -20,17 +20,14 @@ Copyright 2007, 2008, 2009 Daniel Zerbino (zerbino@ebi.ac.uk)
 
 */
 
+#[allow(unused_imports)]
+use crate::platform::*;
+
 pub use super::kmer_h::*;
 use std::cmp::Ordering;
 use std::ffi::c_char;
 
 type Nucleotide = i8;
-
-extern "C" {
-    fn abort() -> !;
-    fn exitErrorf(exit_status: i32, show_errno: i8, format: *const c_char, ...) -> !;
-    fn velvetLog(format: *const c_char, ...);
-}
 
 const UNDEFINED: i32 = 0;
 const CHARS: i32 = 1;
@@ -53,16 +50,26 @@ static mut keyFilterOffset: i32 = 0;
 static mut keyFilterLength: i32 = 0;
 static mut longLongKeyFilterIndex: usize = KMER_LONGLONGS.saturating_sub(1);
 
-#[no_mangle]
-pub unsafe extern "C" fn resetWordFilter(wordLength: i32) {
-    let mut bits = wordLength * 2;
+pub unsafe fn resetWordFilter(wordLength: i32) {
+    let mut bits = wordLength.wrapping_mul(2);
+    if wordLength < 1 {
+        exitErrorf!(1, 0, c"Invalid word length %i.".as_ptr(), wordLength);
+    }
     if wordLength > MAXKMERLENGTH {
-        exitErrorf(
+        exitErrorf!(
             1, 1,
             c"Word length %i greater than max allowed value (%i).\nRecompile Velvet to deal with this word length.".as_ptr(),
             wordLength, MAXKMERLENGTH,
         );
     }
+
+    // Limbs that end up full keep these; an earlier, shorter word may have
+    // narrowed them.
+    longWordFilter = u32::MAX;
+    intWordFilter = u16::MAX;
+    charWordFilter = u8::MAX;
+    longLongKmerFilterIndex = KMER_LONGLONGS.saturating_sub(1);
+    longLongKmerFilter = u64::MAX;
 
     for i in 0..KMER_LONGLONGS {
         if bits > 64 {
@@ -130,11 +137,11 @@ unsafe fn set_key_filter(index: i32, bits: i32, width: i32) {
     keyFilter = (1u64.wrapping_shl(bits as u32) - 1) << keyFilterOffset;
 }
 
-#[no_mangle]
-pub unsafe extern "C" fn resetKeyFilter(keyLength: i32) {
+pub unsafe fn resetKeyFilter(keyLength: i32) {
     let mut bits = keyLength;
-    if keyLength > MAXKMERLENGTH {
-        exitErrorf(
+    // The key length is in bits, two per nucleotide.
+    if keyLength > MAXKMERLENGTH.saturating_mul(2) {
+        exitErrorf!(
             1, 1,
             c"Key length %i greater than max allowed value (%i).\nRecompile Velvet to deal with this word length.".as_ptr(),
             keyLength, MAXKMERLENGTH,
@@ -243,8 +250,7 @@ unsafe fn shiftRight(kmer: *mut Kmer) {
     }
 }
 
-#[no_mangle]
-pub unsafe extern "C" fn copyKmers(destination: *mut Kmer, source: *mut Kmer) {
+pub unsafe fn copyKmers(destination: *mut Kmer, source: *mut Kmer) {
     for i in 0..KMER_LONGLONGS {
         wide_limb(destination, i).write_unaligned(wide_limb(source, i).read_unaligned());
     }
@@ -259,8 +265,7 @@ pub unsafe extern "C" fn copyKmers(destination: *mut Kmer, source: *mut Kmer) {
     }
 }
 
-#[no_mangle]
-pub unsafe extern "C" fn compareKmers(k1: *mut Kmer, k2: *mut Kmer) -> i32 {
+pub unsafe fn compareKmers(k1: *mut Kmer, k2: *mut Kmer) -> i32 {
     macro_rules! compare {
         ($lhs:expr, $rhs:expr) => {
             match $lhs.cmp(&$rhs) {
@@ -292,33 +297,30 @@ pub unsafe extern "C" fn compareKmers(k1: *mut Kmer, k2: *mut Kmer) -> i32 {
     0
 }
 
-#[no_mangle]
-pub unsafe extern "C" fn clearKmer(kmer: *mut Kmer) {
+pub unsafe fn clearKmer(kmer: *mut Kmer) {
     kmer.write_unaligned(Kmer::ZERO);
 }
 
-#[no_mangle]
-pub unsafe extern "C" fn printKmer(kmer: *mut Kmer) {
+pub unsafe fn printKmer(kmer: *mut Kmer) {
     if KMER_CHARS != 0 {
-        velvetLog(c"%hx\t".as_ptr(), i32::from((*kmer).chars[0]));
+        velvetLog!(c"%hx\t".as_ptr(), i32::from((*kmer).chars[0]));
     }
     if KMER_INTS != 0 {
-        velvetLog(c"%x\t".as_ptr(), i32::from((*kmer).ints[0]));
+        velvetLog!(c"%x\t".as_ptr(), i32::from((*kmer).ints[0]));
     }
     if KMER_LONGS != 0 {
-        velvetLog(c"%x\t".as_ptr(), (*kmer).longs[0]);
+        velvetLog!(c"%x\t".as_ptr(), (*kmer).longs[0]);
     }
     for i in (0..KMER_LONGLONGS).rev() {
-        velvetLog(
+        velvetLog!(
             c"%llx\t".as_ptr(),
             wide_limb(kmer, i).read_unaligned() as i64,
         );
     }
-    velvetLog(c"\n".as_ptr());
+    velvetLog!(c"\n".as_ptr());
 }
 
-#[no_mangle]
-pub unsafe extern "C" fn pushNucleotide(kmer: *mut Kmer, nucleotide: Nucleotide) {
+pub unsafe fn pushNucleotide(kmer: *mut Kmer, nucleotide: Nucleotide) {
     let mut carry = 0u64;
     if KMER_LONGLONGS != 0 {
         for i in 0..longLongKmerFilterIndex {
@@ -406,8 +408,7 @@ pub unsafe extern "C" fn pushNucleotide(kmer: *mut Kmer, nucleotide: Nucleotide)
     }
 }
 
-#[no_mangle]
-pub unsafe extern "C" fn popNucleotide(kmer: *mut Kmer) -> Nucleotide {
+pub unsafe fn popNucleotide(kmer: *mut Kmer) -> Nucleotide {
     let low = if KMER_LONGLONGS != 0 {
         wide_limb(kmer, 0).read_unaligned() as u8
     } else if KMER_LONGS != 0 {
@@ -421,8 +422,7 @@ pub unsafe extern "C" fn popNucleotide(kmer: *mut Kmer) -> Nucleotide {
     (low & 3) as Nucleotide
 }
 
-#[no_mangle]
-pub unsafe extern "C" fn reversePushNucleotide(kmer: *mut Kmer, nucleotide: Nucleotide) {
+pub unsafe fn reversePushNucleotide(kmer: *mut Kmer, nucleotide: Nucleotide) {
     shiftRight(kmer);
     let high = (nucleotide as u64) << kmerFilterOffset;
     match kmerFilterIndex {
@@ -434,12 +434,11 @@ pub unsafe extern "C" fn reversePushNucleotide(kmer: *mut Kmer, nucleotide: Nucl
         LONGS if KMER_LONGS != 0 => (*kmer).longs[0] = (*kmer).longs[0].wrapping_add(high as u32),
         INTS if KMER_INTS != 0 => (*kmer).ints[0] = (*kmer).ints[0].wrapping_add(high as u16),
         CHARS if KMER_CHARS != 0 => (*kmer).chars[0] = (*kmer).chars[0].wrapping_add(high as u8),
-        _ => exitErrorf(1, 1, c"Anomaly in k-mer filering".as_ptr()),
+        _ => exitErrorf!(1, 1, c"Anomaly in k-mer filering".as_ptr()),
     }
 }
 
-#[no_mangle]
-pub unsafe extern "C" fn getKmerKey(kmer: *mut Kmer) -> KmerKey {
+pub unsafe fn getKmerKey(kmer: *mut Kmer) -> KmerKey {
     let mut key = 0u64;
     if KMER_CHARS != 0 {
         let chars = u64::from((*kmer).chars[0]);
@@ -474,4 +473,21 @@ pub unsafe extern "C" fn getKmerKey(kmer: *mut Kmer) -> KmerKey {
         );
     }
     abort();
+}
+
+/// Undoes what an earlier run in this process left behind.
+pub(crate) unsafe fn reset_globals() {
+    longWordFilter = u32::MAX;
+    intWordFilter = u16::MAX;
+    charWordFilter = u8::MAX;
+    kmerFilterIndex = UNDEFINED;
+    kmerFilterOffset = 0;
+    kmerFilterLength = 0;
+    longLongKmerFilterIndex = KMER_LONGLONGS.saturating_sub(1);
+    longLongKmerFilter = u64::MAX;
+    keyFilter = 0;
+    keyFilterIndex = UNDEFINED;
+    keyFilterOffset = 0;
+    keyFilterLength = 0;
+    longLongKeyFilterIndex = KMER_LONGLONGS.saturating_sub(1);
 }

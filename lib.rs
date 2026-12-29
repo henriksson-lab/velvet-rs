@@ -1,15 +1,22 @@
+//! Rust translation of the Velvet short-read assembler.
+//!
+//! [`velveth`] and [`velvetg`] run the two programs with the arguments their
+//! command lines take, and return errors instead of ending the process.
 #![allow(dead_code)]
 #![allow(non_camel_case_types)]
 #![allow(non_snake_case)]
 #![allow(non_upper_case_globals)]
+#![allow(static_mut_refs)]
 #![allow(unused_assignments)]
+#![allow(unused_imports)]
 #![allow(unused_mut)]
 #![allow(unused_variables)]
-#![feature(c_variadic)]
-#![feature(extern_types)]
-#![feature(linkage)]
 
-pub mod src {
+#[macro_use]
+#[path = "src/platform.rs"]
+mod platform;
+
+mod src {
     pub mod allocArray;
     pub mod allocArray_h;
     pub mod autoOpen;
@@ -80,11 +87,9 @@ pub mod src {
 #[path = "src/omp.rs"]
 mod omp;
 
-#[link(name = "z")]
-extern "C" {}
-
-#[path = "src/argv.rs"]
-mod argv;
-
-#[path = "src/c_abi.rs"]
-mod c_abi;
+#[path = "src/api.rs"]
+mod api;
+#[cfg(feature = "cli")]
+#[doc(hidden)]
+pub use api::command;
+pub use api::{velvetg, velveth, Error};

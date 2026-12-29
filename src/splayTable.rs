@@ -20,357 +20,37 @@ Copyright 2007, 2008 Daniel Zerbino (zerbino@ebi.ac.uk)
 
 */
 
-#[cfg(not(feature = "openmp"))]
-extern "C" {
-    fn strtod(
-        __nptr: *const ::core::ffi::c_char,
-        __endptr: *mut *mut ::core::ffi::c_char,
-    ) -> ::core::ffi::c_double;
-    fn strtol(
-        __nptr: *const ::core::ffi::c_char,
-        __endptr: *mut *mut ::core::ffi::c_char,
-        __base: ::core::ffi::c_int,
-    ) -> ::core::ffi::c_long;
-    fn strtoll(
-        __nptr: *const ::core::ffi::c_char,
-        __endptr: *mut *mut ::core::ffi::c_char,
-        __base: ::core::ffi::c_int,
-    ) -> ::core::ffi::c_longlong;
-    fn free(__ptr: *mut ::core::ffi::c_void);
-    fn abort() -> !;
-    fn exit(__status: ::core::ffi::c_int) -> !;
-    static mut stdin: *mut FILE;
-    static mut stdout: *mut FILE;
-    fn fclose(__stream: *mut FILE) -> ::core::ffi::c_int;
-    fn fflush(__stream: *mut FILE) -> ::core::ffi::c_int;
-    fn fopen(
-        __filename: *const ::core::ffi::c_char,
-        __modes: *const ::core::ffi::c_char,
-    ) -> *mut FILE;
-    fn sprintf(
-        __s: *mut ::core::ffi::c_char,
-        __format: *const ::core::ffi::c_char,
-        ...
-    ) -> ::core::ffi::c_int;
-    fn vfprintf(
-        __s: *mut FILE,
-        __format: *const ::core::ffi::c_char,
-        __arg: ::core::ffi::VaList,
-    ) -> ::core::ffi::c_int;
-    fn sscanf(
-        __s: *const ::core::ffi::c_char,
-        __format: *const ::core::ffi::c_char,
-        ...
-    ) -> ::core::ffi::c_int;
-    fn getc(__stream: *mut FILE) -> ::core::ffi::c_int;
-    fn putc(__c: ::core::ffi::c_int, __stream: *mut FILE) -> ::core::ffi::c_int;
-    fn fgets(
-        __s: *mut ::core::ffi::c_char,
-        __n: ::core::ffi::c_int,
-        __stream: *mut FILE,
-    ) -> *mut ::core::ffi::c_char;
-    fn ungetc(__c: ::core::ffi::c_int, __stream: *mut FILE) -> ::core::ffi::c_int;
-    fn __uflow(_: *mut FILE) -> ::core::ffi::c_int;
-    fn __overflow(_: *mut FILE, _: ::core::ffi::c_int) -> ::core::ffi::c_int;
-    fn memset(
-        __s: *mut ::core::ffi::c_void,
-        __c: ::core::ffi::c_int,
-        __n: size_t,
-    ) -> *mut ::core::ffi::c_void;
-    fn strlen(__s: *const ::core::ffi::c_char) -> size_t;
-    fn gettimeofday(__tv: *mut timeval, __tz: *mut ::core::ffi::c_void) -> ::core::ffi::c_int;
-    fn convertSequences(rs: *mut ReadSet);
-    fn isSecondInPair(reads: *mut ReadSet, index: IDnum) -> boolean;
-    fn isCreateBinary() -> boolean;
-    fn destroyAllSplayTrees();
-    fn findOrInsertOccurenceInSplayTree(
-        kmer: *mut Kmer,
-        seqID: *mut IDnum,
-        position: *mut Coordinate,
-        T: *mut *mut SplayTree,
-    ) -> boolean;
-    fn getLength(tString: *mut TightString) -> IDnum;
-    fn getNucleotide(nucleotideIndex: Coordinate, tString: *mut TightString) -> Nucleotide;
-    fn getTightStringInArray(tString: *mut TightString, position: IDnum) -> *mut TightString;
-    fn mallocOrExit3(
-        count: size_t,
-        size: size_t,
-        name: *const ::core::ffi::c_char,
-    ) -> *mut ::core::ffi::c_void;
-    fn callocOrExit3(
-        count: size_t,
-        size: size_t,
-        name: *const ::core::ffi::c_char,
-    ) -> *mut ::core::ffi::c_void;
-    fn reallocOrExit4(
-        ptr: *mut ::core::ffi::c_void,
-        count: size_t,
-        size: size_t,
-        name: *const ::core::ffi::c_char,
-    ) -> *mut ::core::ffi::c_void;
-    fn exitErrorf(
-        exitStatus: ::core::ffi::c_int,
-        showErrno: boolean,
-        format: *const ::core::ffi::c_char,
-        ...
-    ) -> !;
-    fn velvetLog(format: *const ::core::ffi::c_char, ...);
-    fn velvetFprintf(file: *mut FILE, format: *const ::core::ffi::c_char, ...);
-    fn newStringBuffer(size: size_t) -> *mut StringBuffer;
-    fn destroyStringBuffer(buffer: *mut StringBuffer, freeString: boolean);
-    fn appendStringBuffer(buffer: *mut StringBuffer, str: *mut ::core::ffi::c_char);
-    fn resetStringBuffer(buffer: *mut StringBuffer);
-    fn pushNucleotide(kmer: *mut Kmer, nucleotide: Nucleotide);
-    fn compareKmers(k1: *mut Kmer, k2: *mut Kmer) -> ::core::ffi::c_int;
-    fn reversePushNucleotide(kmer: *mut Kmer, nucleotide: Nucleotide);
-    fn clearKmer(kmer: *mut Kmer);
-    fn newKmerOccurenceTable(
-        accelerationBits: ::core::ffi::c_short,
-        wordLength: ::core::ffi::c_int,
-    ) -> *mut KmerOccurenceTable;
-    fn allocateKmerOccurences(kmerCount: IDnum, table: *mut KmerOccurenceTable);
-    fn recordKmerOccurence(
-        kmer: *mut Kmer,
-        nodeID: IDnum,
-        position: Coordinate,
-        table: *mut KmerOccurenceTable,
-    );
-    fn sortKmerOccurenceTable(table: *mut KmerOccurenceTable);
-    fn findKmerInKmerOccurenceTable(
-        kmer: *mut Kmer,
-        table: *mut KmerOccurenceTable,
-    ) -> *mut KmerOccurence;
-    fn destroyKmerOccurenceTable(kmerTable: *mut KmerOccurenceTable);
-    fn getNextKmerOccurence(current: *mut KmerOccurence) -> *mut KmerOccurence;
-    fn getKmerOccurenceNodeID(occurence: *mut KmerOccurence) -> IDnum;
-    fn getKmerOccurencePosition(occurence: *mut KmerOccurence) -> Coordinate;
-    fn newRecycleBin(node_size: size_t, nodes_per_chunk: ::core::ffi::c_int) -> *mut RecycleBin;
-    fn destroyRecycleBin(recycle_bin: *mut RecycleBin);
-    fn allocatePointer(recycle_bin: *mut RecycleBin) -> *mut ::core::ffi::c_void;
-    fn getCnySeqNucl(seqReadInfo: *mut SequencesReader, sequence: *mut uint8_t);
-    fn readCnySeqUint32(seqReadInfo: *mut SequencesReader) -> uint32_t;
-    fn advanceCnySeqCurrentRead(seqReadInfo: *mut SequencesReader) -> boolean;
-    fn openCnySeqForRead(
-        fileName: *const ::core::ffi::c_char,
-        seqFileHeader: *mut CnyUnifiedSeqFileHeader,
-    ) -> *mut FILE;
-    fn resetCnySeqCurrentRead(seqReadInfo: *mut SequencesReader);
-}
-
+#[allow(unused_imports)]
+use crate::platform::*;
+#[allow(unused_imports)]
+use crate::src::binarySequences::{
+    advanceCnySeqCurrentRead, getCnySeqNucl, openCnySeqForRead, readCnySeqUint32,
+    resetCnySeqCurrentRead,
+};
+#[allow(unused_imports)]
+use crate::src::kmer::{clearKmer, compareKmers, pushNucleotide, reversePushNucleotide};
+#[allow(unused_imports)]
+use crate::src::kmerOccurenceTable::{
+    allocateKmerOccurences, destroyKmerOccurenceTable, findKmerInKmerOccurenceTable,
+    getKmerOccurenceNodeID, getKmerOccurencePosition, getNextKmerOccurence, newKmerOccurenceTable,
+    recordKmerOccurence, sortKmerOccurenceTable,
+};
+#[allow(unused_imports)]
+use crate::src::readSet::{convertSequences, isCreateBinary, isSecondInPair};
+#[allow(unused_imports)]
+use crate::src::recycleBin::{allocatePointer, destroyRecycleBin, newRecycleBin};
 #[cfg(feature = "openmp")]
-extern "C" {
-    fn strtod(
-        __nptr: *const ::core::ffi::c_char,
-        __endptr: *mut *mut ::core::ffi::c_char,
-    ) -> ::core::ffi::c_double;
-    fn strtol(
-        __nptr: *const ::core::ffi::c_char,
-        __endptr: *mut *mut ::core::ffi::c_char,
-        __base: ::core::ffi::c_int,
-    ) -> ::core::ffi::c_long;
-    fn strtoll(
-        __nptr: *const ::core::ffi::c_char,
-        __endptr: *mut *mut ::core::ffi::c_char,
-        __base: ::core::ffi::c_int,
-    ) -> ::core::ffi::c_longlong;
-    fn free(__ptr: *mut ::core::ffi::c_void);
-    fn abort() -> !;
-    fn exit(__status: ::core::ffi::c_int) -> !;
-    static mut stdin: *mut FILE;
-    static mut stdout: *mut FILE;
-    fn fclose(__stream: *mut FILE) -> ::core::ffi::c_int;
-    fn fflush(__stream: *mut FILE) -> ::core::ffi::c_int;
-    fn fopen(
-        __filename: *const ::core::ffi::c_char,
-        __modes: *const ::core::ffi::c_char,
-    ) -> *mut FILE;
-    fn sprintf(
-        __s: *mut ::core::ffi::c_char,
-        __format: *const ::core::ffi::c_char,
-        ...
-    ) -> ::core::ffi::c_int;
-    fn vfprintf(
-        __s: *mut FILE,
-        __format: *const ::core::ffi::c_char,
-        __arg: ::core::ffi::VaList,
-    ) -> ::core::ffi::c_int;
-    fn sscanf(
-        __s: *const ::core::ffi::c_char,
-        __format: *const ::core::ffi::c_char,
-        ...
-    ) -> ::core::ffi::c_int;
-    fn getc(__stream: *mut FILE) -> ::core::ffi::c_int;
-    fn putc(__c: ::core::ffi::c_int, __stream: *mut FILE) -> ::core::ffi::c_int;
-    fn fgets(
-        __s: *mut ::core::ffi::c_char,
-        __n: ::core::ffi::c_int,
-        __stream: *mut FILE,
-    ) -> *mut ::core::ffi::c_char;
-    fn ungetc(__c: ::core::ffi::c_int, __stream: *mut FILE) -> ::core::ffi::c_int;
-    fn __uflow(_: *mut FILE) -> ::core::ffi::c_int;
-    fn __overflow(_: *mut FILE, _: ::core::ffi::c_int) -> ::core::ffi::c_int;
-    fn memset(
-        __s: *mut ::core::ffi::c_void,
-        __c: ::core::ffi::c_int,
-        __n: size_t,
-    ) -> *mut ::core::ffi::c_void;
-    fn strlen(__s: *const ::core::ffi::c_char) -> size_t;
-    fn gettimeofday(__tv: *mut timeval, __tz: *mut ::core::ffi::c_void) -> ::core::ffi::c_int;
-    fn omp_get_max_threads() -> ::core::ffi::c_int;
-    fn omp_get_thread_num() -> ::core::ffi::c_int;
-    fn omp_set_num_threads(_: ::core::ffi::c_int);
-    fn omp_set_nested(_: ::core::ffi::c_int);
-    fn omp_init_lock(_: *mut omp_lock_t);
-    fn omp_set_lock(_: *mut omp_lock_t);
-    fn omp_unset_lock(_: *mut omp_lock_t);
-    fn convertSequences(rs: *mut ReadSet);
-    fn isSecondInPair(reads: *mut ReadSet, index: IDnum) -> boolean;
-    fn isCreateBinary() -> boolean;
-    fn destroyAllSplayTrees();
-    fn findOrInsertOccurenceInSplayTree(
-        kmer: *mut Kmer,
-        seqID: *mut IDnum,
-        position: *mut Coordinate,
-        T: *mut *mut SplayTree,
-    ) -> boolean;
-    fn initSplayTreeMemory();
-    fn getLength(tString: *mut TightString) -> IDnum;
-    fn getNucleotide(nucleotideIndex: Coordinate, tString: *mut TightString) -> Nucleotide;
-    fn getTightStringInArray(tString: *mut TightString, position: IDnum) -> *mut TightString;
-    fn mallocOrExit3(
-        count: size_t,
-        size: size_t,
-        name: *const ::core::ffi::c_char,
-    ) -> *mut ::core::ffi::c_void;
-    fn callocOrExit3(
-        count: size_t,
-        size: size_t,
-        name: *const ::core::ffi::c_char,
-    ) -> *mut ::core::ffi::c_void;
-    fn reallocOrExit4(
-        ptr: *mut ::core::ffi::c_void,
-        count: size_t,
-        size: size_t,
-        name: *const ::core::ffi::c_char,
-    ) -> *mut ::core::ffi::c_void;
-    fn exitErrorf(
-        exitStatus: ::core::ffi::c_int,
-        showErrno: boolean,
-        format: *const ::core::ffi::c_char,
-        ...
-    ) -> !;
-    fn velvetLog(format: *const ::core::ffi::c_char, ...);
-    fn velvetFprintf(file: *mut FILE, format: *const ::core::ffi::c_char, ...);
-    fn newStringBuffer(size: size_t) -> *mut StringBuffer;
-    fn destroyStringBuffer(buffer: *mut StringBuffer, freeString: boolean);
-    fn appendStringBuffer(buffer: *mut StringBuffer, str: *mut ::core::ffi::c_char);
-    fn resetStringBuffer(buffer: *mut StringBuffer);
-    fn pushNucleotide(kmer: *mut Kmer, nucleotide: Nucleotide);
-    fn compareKmers(k1: *mut Kmer, k2: *mut Kmer) -> ::core::ffi::c_int;
-    fn reversePushNucleotide(kmer: *mut Kmer, nucleotide: Nucleotide);
-    fn clearKmer(kmer: *mut Kmer);
-    fn newKmerOccurenceTable(
-        accelerationBits: ::core::ffi::c_short,
-        wordLength: ::core::ffi::c_int,
-    ) -> *mut KmerOccurenceTable;
-    fn allocateKmerOccurences(kmerCount: IDnum, table: *mut KmerOccurenceTable);
-    fn recordKmerOccurence(
-        kmer: *mut Kmer,
-        nodeID: IDnum,
-        position: Coordinate,
-        table: *mut KmerOccurenceTable,
-    );
-    fn sortKmerOccurenceTable(table: *mut KmerOccurenceTable);
-    fn findKmerInKmerOccurenceTable(
-        kmer: *mut Kmer,
-        table: *mut KmerOccurenceTable,
-    ) -> *mut KmerOccurence;
-    fn destroyKmerOccurenceTable(kmerTable: *mut KmerOccurenceTable);
-    fn getNextKmerOccurence(current: *mut KmerOccurence) -> *mut KmerOccurence;
-    fn getKmerOccurenceNodeID(occurence: *mut KmerOccurence) -> IDnum;
-    fn getKmerOccurencePosition(occurence: *mut KmerOccurence) -> Coordinate;
-    fn newRecycleBin(node_size: size_t, nodes_per_chunk: ::core::ffi::c_int) -> *mut RecycleBin;
-    fn destroyRecycleBin(recycle_bin: *mut RecycleBin);
-    fn allocatePointer(recycle_bin: *mut RecycleBin) -> *mut ::core::ffi::c_void;
-    fn getCnySeqNucl(seqReadInfo: *mut SequencesReader, sequence: *mut uint8_t);
-    fn readCnySeqUint32(seqReadInfo: *mut SequencesReader) -> uint32_t;
-    fn advanceCnySeqCurrentRead(seqReadInfo: *mut SequencesReader) -> boolean;
-    fn openCnySeqForRead(
-        fileName: *const ::core::ffi::c_char,
-        seqFileHeader: *mut CnyUnifiedSeqFileHeader,
-    ) -> *mut FILE;
-    fn resetCnySeqCurrentRead(seqReadInfo: *mut SequencesReader);
-}
-
-#[derive(Copy, Clone)]
-#[repr(C)]
-pub struct __va_list_tag {
-    pub gp_offset: ::core::ffi::c_uint,
-    pub fp_offset: ::core::ffi::c_uint,
-    pub overflow_arg_area: *mut ::core::ffi::c_void,
-    pub reg_save_area: *mut ::core::ffi::c_void,
-}
-
-pub type size_t = usize;
-
-pub type __int8_t = i8;
-
-pub type __uint8_t = u8;
-
-pub type __uint16_t = u16;
-
-pub type __int32_t = i32;
-
-pub type __uint32_t = u32;
-
-pub type __int64_t = i64;
-
-pub type __uint64_t = u64;
-
-pub type __off_t = ::core::ffi::c_long;
-
-pub type __off64_t = ::core::ffi::c_long;
-
-pub type __time_t = ::core::ffi::c_long;
-
-pub type __suseconds_t = ::core::ffi::c_long;
-
-pub type int8_t = __int8_t;
-
-pub type int32_t = __int32_t;
-
-pub type int64_t = __int64_t;
-
-#[derive(Copy, Clone)]
-#[repr(C)]
-pub struct timeval {
-    pub tv_sec: __time_t,
-    pub tv_usec: __suseconds_t,
-}
-
-pub type __compar_fn_t = Option<
-    unsafe extern "C" fn(
-        *const ::core::ffi::c_void,
-        *const ::core::ffi::c_void,
-    ) -> ::core::ffi::c_int,
->;
-
-pub type _IO_lock_t = ();
-
-pub type FILE = _IO_FILE;
-
-#[cfg(feature = "openmp")]
-#[derive(Copy, Clone)]
-#[repr(C)]
-pub struct omp_lock_t {
-    pub storage: [::core::ffi::c_uchar; 4],
-}
-
-pub type uint8_t = __uint8_t;
-
-pub type uint32_t = __uint32_t;
-
-pub type uint64_t = __uint64_t;
+#[allow(unused_imports)]
+use crate::src::splay::initSplayTreeMemory;
+#[allow(unused_imports)]
+use crate::src::splay::{destroyAllSplayTrees, findOrInsertOccurenceInSplayTree};
+#[allow(unused_imports)]
+use crate::src::tightString::{getLength, getNucleotide, getTightStringInArray};
+#[allow(unused_imports)]
+use crate::src::utility::{
+    appendStringBuffer, callocOrExit3, destroyStringBuffer, mallocOrExit3, newStringBuffer,
+    reallocOrExit4, resetStringBuffer,
+};
 
 pub use crate::src::globals::boolean;
 
@@ -390,7 +70,7 @@ pub use crate::src::kmer_h::{kmer_st, Kmer};
 
 pub use crate::src::globals::KmerKey;
 
-pub type Codon = ::core::ffi::c_uchar;
+pub type Codon = c_uchar;
 
 pub type TightString = tString_st;
 
@@ -410,7 +90,7 @@ pub type KmerOccurenceTable = kmerOccurenceTable_st;
 pub struct splayTable_st {
     pub table: *mut *mut SplayTree,
     pub kmerOccurenceTable: *mut KmerOccurenceTable,
-    pub WORDLENGTH: ::core::ffi::c_int,
+    pub WORDLENGTH: c_int,
     pub double_strand: boolean,
 }
 
@@ -421,7 +101,7 @@ pub struct splayTable_st {
     pub table: *mut *mut SplayTree,
     pub tableLocks: *mut omp_lock_t,
     pub kmerOccurenceTable: *mut KmerOccurenceTable,
-    pub WORDLENGTH: ::core::ffi::c_int,
+    pub WORDLENGTH: c_int,
     pub double_strand: boolean,
 }
 
@@ -431,287 +111,28 @@ pub type SplayTable = splayTable_st;
 
 pub type Mask = mask_st;
 
-#[derive(Copy, Clone)]
-#[repr(C)]
-pub struct StringBuffer {
-    pub str_0: *mut ::core::ffi::c_char,
-    pub length: size_t,
-    pub allocated: size_t,
-}
+pub use crate::src::utility::StringBuffer;
 
 pub type RecycleBin = recycleBin_st;
 
 pub type RefInfo = refInfo_st;
 
-pub const NULL: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<::core::ffi::c_void>();
+pub const EOF: c_int = -(1);
 
-pub const NULL_0: *mut ::core::ffi::c_void = ::core::ptr::null_mut::<::core::ffi::c_void>();
+pub const MAXLINE: c_int = 5000;
 
-pub const EXIT_FAILURE: ::core::ffi::c_int = 1 as ::core::ffi::c_int;
-
-#[inline]
-unsafe extern "C" fn atoi(mut __nptr: *const ::core::ffi::c_char) -> ::core::ffi::c_int {
-    return strtol(
-        __nptr,
-        NULL as *mut *mut ::core::ffi::c_char,
-        10 as ::core::ffi::c_int,
-    ) as ::core::ffi::c_int;
-}
-
-#[inline]
-unsafe extern "C" fn atol(mut __nptr: *const ::core::ffi::c_char) -> ::core::ffi::c_long {
-    return strtol(
-        __nptr,
-        NULL as *mut *mut ::core::ffi::c_char,
-        10 as ::core::ffi::c_int,
-    );
-}
-
-#[inline]
-unsafe extern "C" fn atoll(mut __nptr: *const ::core::ffi::c_char) -> ::core::ffi::c_longlong {
-    return strtoll(
-        __nptr,
-        NULL as *mut *mut ::core::ffi::c_char,
-        10 as ::core::ffi::c_int,
-    );
-}
-
-#[inline]
-unsafe extern "C" fn __bswap_16(mut __bsx: __uint16_t) -> __uint16_t {
-    return (__bsx as ::core::ffi::c_int >> 8 as ::core::ffi::c_int & 0xff as ::core::ffi::c_int
-        | (__bsx as ::core::ffi::c_int & 0xff as ::core::ffi::c_int) << 8 as ::core::ffi::c_int)
-        as __uint16_t;
-}
-
-#[inline]
-unsafe extern "C" fn __bswap_32(mut __bsx: __uint32_t) -> __uint32_t {
-    return (__bsx & 0xff000000 as __uint32_t) >> 24 as ::core::ffi::c_int
-        | (__bsx & 0xff0000 as __uint32_t) >> 8 as ::core::ffi::c_int
-        | (__bsx & 0xff00 as __uint32_t) << 8 as ::core::ffi::c_int
-        | (__bsx & 0xff as __uint32_t) << 24 as ::core::ffi::c_int;
-}
-
-#[inline]
-unsafe extern "C" fn __bswap_64(mut __bsx: __uint64_t) -> __uint64_t {
-    return ((__bsx as ::core::ffi::c_ulonglong & 0xff00000000000000 as ::core::ffi::c_ulonglong)
-        >> 56 as ::core::ffi::c_int
-        | (__bsx as ::core::ffi::c_ulonglong & 0xff000000000000 as ::core::ffi::c_ulonglong)
-            >> 40 as ::core::ffi::c_int
-        | (__bsx as ::core::ffi::c_ulonglong & 0xff0000000000 as ::core::ffi::c_ulonglong)
-            >> 24 as ::core::ffi::c_int
-        | (__bsx as ::core::ffi::c_ulonglong & 0xff00000000 as ::core::ffi::c_ulonglong)
-            >> 8 as ::core::ffi::c_int
-        | (__bsx as ::core::ffi::c_ulonglong & 0xff000000 as ::core::ffi::c_ulonglong)
-            << 8 as ::core::ffi::c_int
-        | (__bsx as ::core::ffi::c_ulonglong & 0xff0000 as ::core::ffi::c_ulonglong)
-            << 24 as ::core::ffi::c_int
-        | (__bsx as ::core::ffi::c_ulonglong & 0xff00 as ::core::ffi::c_ulonglong)
-            << 40 as ::core::ffi::c_int
-        | (__bsx as ::core::ffi::c_ulonglong & 0xff as ::core::ffi::c_ulonglong)
-            << 56 as ::core::ffi::c_int) as __uint64_t;
-}
-
-#[inline]
-unsafe extern "C" fn __uint16_identity(mut __x: __uint16_t) -> __uint16_t {
-    return __x;
-}
-
-#[inline]
-unsafe extern "C" fn __uint32_identity(mut __x: __uint32_t) -> __uint32_t {
-    return __x;
-}
-
-#[inline]
-unsafe extern "C" fn __uint64_identity(mut __x: __uint64_t) -> __uint64_t {
-    return __x;
-}
-
-#[inline]
-unsafe extern "C" fn bsearch(
-    mut __key: *const ::core::ffi::c_void,
-    mut __base: *const ::core::ffi::c_void,
-    mut __nmemb: size_t,
-    mut __size: size_t,
-    mut __compar: __compar_fn_t,
-) -> *mut ::core::ffi::c_void {
-    let mut __l: size_t = 0;
-    let mut __u: size_t = 0;
-    let mut __idx: size_t = 0;
-    let mut __p: *const ::core::ffi::c_void = ::core::ptr::null::<::core::ffi::c_void>();
-    let mut __comparison: ::core::ffi::c_int = 0;
-    __l = 0 as size_t;
-    __u = __nmemb;
-    while __l < __u {
-        __idx = __l.wrapping_add(__u).wrapping_div(2 as size_t);
-        __p = (__base as *const ::core::ffi::c_char).offset(__idx.wrapping_mul(__size) as isize)
-            as *const ::core::ffi::c_void;
-        __comparison = Some(__compar.expect("non-null function pointer"))
-            .expect("non-null function pointer")(__key, __p);
-        if __comparison < 0 as ::core::ffi::c_int {
-            __u = __idx;
-        } else if __comparison > 0 as ::core::ffi::c_int {
-            __l = __idx.wrapping_add(1 as size_t);
-        } else {
-            return __p as *mut ::core::ffi::c_void;
-        }
-    }
-    return NULL;
-}
-
-#[inline]
-unsafe extern "C" fn atof(mut __nptr: *const ::core::ffi::c_char) -> ::core::ffi::c_double {
-    return strtod(__nptr, NULL as *mut *mut ::core::ffi::c_char);
-}
-
-pub const _IO_EOF_SEEN: ::core::ffi::c_int = 0x10 as ::core::ffi::c_int;
-
-pub const _IO_ERR_SEEN: ::core::ffi::c_int = 0x20 as ::core::ffi::c_int;
-
-pub const EOF: ::core::ffi::c_int = -(1 as ::core::ffi::c_int);
-
-#[inline]
-unsafe extern "C" fn vprintf(
-    mut __fmt: *const ::core::ffi::c_char,
-    mut __arg: ::core::ffi::VaList,
-) -> ::core::ffi::c_int {
-    return vfprintf(stdout, __fmt, __arg);
-}
-
-#[inline]
-unsafe extern "C" fn getchar() -> ::core::ffi::c_int {
-    return getc(stdin);
-}
-
-#[inline]
-unsafe extern "C" fn fgetc_unlocked(mut __fp: *mut FILE) -> ::core::ffi::c_int {
-    return if ((*__fp)._IO_read_ptr >= (*__fp)._IO_read_end) as ::core::ffi::c_int
-        as ::core::ffi::c_long
-        != 0
-    {
-        __uflow(__fp)
-    } else {
-        let fresh2 = (*__fp)._IO_read_ptr;
-        (*__fp)._IO_read_ptr = (*__fp)._IO_read_ptr.offset(1);
-        *(fresh2 as *mut ::core::ffi::c_uchar) as ::core::ffi::c_int
-    };
-}
-
-#[inline]
-unsafe extern "C" fn getc_unlocked(mut __fp: *mut FILE) -> ::core::ffi::c_int {
-    return if ((*__fp)._IO_read_ptr >= (*__fp)._IO_read_end) as ::core::ffi::c_int
-        as ::core::ffi::c_long
-        != 0
-    {
-        __uflow(__fp)
-    } else {
-        let fresh0 = (*__fp)._IO_read_ptr;
-        (*__fp)._IO_read_ptr = (*__fp)._IO_read_ptr.offset(1);
-        *(fresh0 as *mut ::core::ffi::c_uchar) as ::core::ffi::c_int
-    };
-}
-
-#[inline]
-unsafe extern "C" fn getchar_unlocked() -> ::core::ffi::c_int {
-    return if ((*stdin)._IO_read_ptr >= (*stdin)._IO_read_end) as ::core::ffi::c_int
-        as ::core::ffi::c_long
-        != 0
-    {
-        __uflow(stdin)
-    } else {
-        let fresh1 = (*stdin)._IO_read_ptr;
-        (*stdin)._IO_read_ptr = (*stdin)._IO_read_ptr.offset(1);
-        *(fresh1 as *mut ::core::ffi::c_uchar) as ::core::ffi::c_int
-    };
-}
-
-#[inline]
-unsafe extern "C" fn putchar(mut __c: ::core::ffi::c_int) -> ::core::ffi::c_int {
-    return putc(__c, stdout);
-}
-
-#[inline]
-unsafe extern "C" fn fputc_unlocked(
-    mut __c: ::core::ffi::c_int,
-    mut __stream: *mut FILE,
-) -> ::core::ffi::c_int {
-    return if ((*__stream)._IO_write_ptr >= (*__stream)._IO_write_end) as ::core::ffi::c_int
-        as ::core::ffi::c_long
-        != 0
-    {
-        __overflow(__stream, __c as ::core::ffi::c_uchar as ::core::ffi::c_int)
-    } else {
-        let fresh3 = (*__stream)._IO_write_ptr;
-        (*__stream)._IO_write_ptr = (*__stream)._IO_write_ptr.offset(1);
-        *fresh3 = __c as ::core::ffi::c_char;
-        *fresh3 as ::core::ffi::c_uchar as ::core::ffi::c_int
-    };
-}
-
-#[inline]
-unsafe extern "C" fn putc_unlocked(
-    mut __c: ::core::ffi::c_int,
-    mut __stream: *mut FILE,
-) -> ::core::ffi::c_int {
-    return if ((*__stream)._IO_write_ptr >= (*__stream)._IO_write_end) as ::core::ffi::c_int
-        as ::core::ffi::c_long
-        != 0
-    {
-        __overflow(__stream, __c as ::core::ffi::c_uchar as ::core::ffi::c_int)
-    } else {
-        let fresh4 = (*__stream)._IO_write_ptr;
-        (*__stream)._IO_write_ptr = (*__stream)._IO_write_ptr.offset(1);
-        *fresh4 = __c as ::core::ffi::c_char;
-        *fresh4 as ::core::ffi::c_uchar as ::core::ffi::c_int
-    };
-}
-
-#[inline]
-unsafe extern "C" fn putchar_unlocked(mut __c: ::core::ffi::c_int) -> ::core::ffi::c_int {
-    return if ((*stdout)._IO_write_ptr >= (*stdout)._IO_write_end) as ::core::ffi::c_int
-        as ::core::ffi::c_long
-        != 0
-    {
-        __overflow(stdout, __c as ::core::ffi::c_uchar as ::core::ffi::c_int)
-    } else {
-        let fresh5 = (*stdout)._IO_write_ptr;
-        (*stdout)._IO_write_ptr = (*stdout)._IO_write_ptr.offset(1);
-        *fresh5 = __c as ::core::ffi::c_char;
-        *fresh5 as ::core::ffi::c_uchar as ::core::ffi::c_int
-    };
-}
-
-#[inline]
-unsafe extern "C" fn feof_unlocked(mut __stream: *mut FILE) -> ::core::ffi::c_int {
-    return ((*__stream)._flags & _IO_EOF_SEEN != 0 as ::core::ffi::c_int) as ::core::ffi::c_int;
-}
-
-#[inline]
-unsafe extern "C" fn ferror_unlocked(mut __stream: *mut FILE) -> ::core::ffi::c_int {
-    return ((*__stream)._flags & _IO_ERR_SEEN != 0 as ::core::ffi::c_int) as ::core::ffi::c_int;
-}
-
-pub const true_0: ::core::ffi::c_int = 1 as ::core::ffi::c_int;
-
-pub const false_0: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
-
-pub const MAXLINE: ::core::ffi::c_int = 5000 as ::core::ffi::c_int;
-
-pub const REFERENCE: ::core::ffi::c_int =
-    2 as ::core::ffi::c_int * CATEGORIES + 2 as ::core::ffi::c_int;
+pub const REFERENCE: c_int = 2 * CATEGORIES + 2;
 
 static mut maskMemory: *mut RecycleBin = ::core::ptr::null::<RecycleBin>() as *mut RecycleBin;
 
-unsafe extern "C" fn allocateMask() -> *mut Mask {
+unsafe fn allocateMask() -> *mut Mask {
     if maskMemory.is_null() {
-        maskMemory = newRecycleBin(
-            ::core::mem::size_of::<Mask>() as size_t,
-            10000 as ::core::ffi::c_int,
-        );
+        maskMemory = newRecycleBin(size_of::<Mask>() as size_t, 10000);
     }
     return allocatePointer(maskMemory) as *mut Mask;
 }
 
-unsafe extern "C" fn newMask(mut position: Coordinate) -> *mut Mask {
+unsafe fn newMask(mut position: Coordinate) -> *mut Mask {
     let mut mask: *mut Mask = allocateMask();
     (*mask).start = position;
     (*mask).finish = position;
@@ -719,22 +140,20 @@ unsafe extern "C" fn newMask(mut position: Coordinate) -> *mut Mask {
     return mask;
 }
 
-#[no_mangle]
-pub static mut debug: boolean = false_0 as boolean;
+pub static debug: boolean = false_0 as boolean;
 
-pub const HASH_BUCKETS_NB: ::core::ffi::c_int = 16777216 as ::core::ffi::c_int;
-
-#[cfg(feature = "openmp")]
-pub const NB_PUSH: ::core::ffi::c_int = 32 as ::core::ffi::c_int;
-
-#[cfg(not(feature = "openmp"))]
-pub const BUFFER_SIZE: ::core::ffi::c_int = 1024 as ::core::ffi::c_int;
+pub const HASH_BUCKETS_NB: c_int = 16777216;
 
 #[cfg(feature = "openmp")]
-pub const BUFFER_SIZE: ::core::ffi::c_int = 4096 as ::core::ffi::c_int;
+pub const NB_PUSH: c_int = 32;
 
 #[cfg(not(feature = "openmp"))]
-#[no_mangle]
+pub const BUFFER_SIZE: c_int = 1024;
+
+#[cfg(feature = "openmp")]
+pub const BUFFER_SIZE: c_int = 4096;
+
+#[cfg(not(feature = "openmp"))]
 pub static mut annotationBuffer: *mut StringBuffer =
     ::core::ptr::null::<StringBuffer>() as *mut StringBuffer;
 
@@ -747,8 +166,7 @@ static mut annotationBufferW: *mut *mut StringBuffer =
     ::core::ptr::null::<*mut StringBuffer>() as *mut *mut StringBuffer;
 
 #[cfg(feature = "openmp")]
-static mut nbPush: *mut ::core::ffi::c_int =
-    ::core::ptr::null::<::core::ffi::c_int>() as *mut ::core::ffi::c_int;
+static mut nbPush: *mut c_int = ::core::ptr::null::<c_int>() as *mut c_int;
 
 #[cfg(feature = "openmp")]
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -760,9 +178,9 @@ static PRODUCING: AtomicBool = AtomicBool::new(true);
 static mut annotationReady: *mut AtomicBool = std::ptr::null_mut();
 
 #[cfg(feature = "openmp")]
-unsafe extern "C" fn initAnnotationBuffers() {
-    let mut n: ::core::ffi::c_int = 0;
-    let mut i: ::core::ffi::c_int = 0;
+unsafe fn initAnnotationBuffers() {
+    let mut n: c_int = 0;
+    let mut i: c_int = 0;
     n = omp_get_max_threads();
     annotationReady = callocOrExit3(
         n as size_t,
@@ -772,20 +190,17 @@ unsafe extern "C" fn initAnnotationBuffers() {
     .cast();
     annotationBuffer = callocOrExit3(
         n as size_t,
-        ::core::mem::size_of::<*mut StringBuffer>() as size_t,
-        b"StringBuffer*\0" as *const u8 as *const ::core::ffi::c_char,
+        size_of::<*mut StringBuffer>() as size_t,
+        c"StringBuffer*".as_ptr(),
     ) as *mut *mut StringBuffer;
     annotationBufferW = callocOrExit3(
         n as size_t,
-        ::core::mem::size_of::<*mut StringBuffer>() as size_t,
-        b"StringBuffer*\0" as *const u8 as *const ::core::ffi::c_char,
+        size_of::<*mut StringBuffer>() as size_t,
+        c"StringBuffer*".as_ptr(),
     ) as *mut *mut StringBuffer;
-    nbPush = callocOrExit3(
-        n as size_t,
-        ::core::mem::size_of::<::core::ffi::c_int>() as size_t,
-        b"int\0" as *const u8 as *const ::core::ffi::c_char,
-    ) as *mut ::core::ffi::c_int;
-    i = 0 as ::core::ffi::c_int;
+    nbPush =
+        callocOrExit3(n as size_t, size_of::<c_int>() as size_t, c"int".as_ptr()) as *mut c_int;
+    i = 0;
     while i < n {
         let ref mut fresh6 = *annotationBuffer.offset(i as isize);
         *fresh6 = newStringBuffer(BUFFER_SIZE as size_t);
@@ -796,55 +211,56 @@ unsafe extern "C" fn initAnnotationBuffers() {
 }
 
 #[cfg(feature = "openmp")]
-unsafe extern "C" fn destroyAnnotationBuffers() {
-    let mut n: ::core::ffi::c_int = 0;
-    let mut i: ::core::ffi::c_int = 0;
+unsafe fn destroyAnnotationBuffers() {
+    let mut n: c_int = 0;
+    let mut i: c_int = 0;
     n = omp_get_max_threads();
-    i = 0 as ::core::ffi::c_int;
+    i = 0;
     while i < n {
         destroyStringBuffer(*annotationBuffer.offset(i as isize), 1 as boolean);
         destroyStringBuffer(*annotationBufferW.offset(i as isize), 1 as boolean);
         i += 1;
     }
-    free(annotationBuffer as *mut ::core::ffi::c_void);
-    free(annotationBufferW as *mut ::core::ffi::c_void);
-    free(nbPush as *mut ::core::ffi::c_void);
+    free(annotationBuffer as *mut c_void);
+    free(annotationBufferW as *mut c_void);
+    free(nbPush as *mut c_void);
     free(annotationReady.cast());
     annotationReady = std::ptr::null_mut();
     annotationBuffer = ::core::ptr::null_mut::<*mut StringBuffer>();
     annotationBufferW = ::core::ptr::null_mut::<*mut StringBuffer>();
-    nbPush = ::core::ptr::null_mut::<::core::ffi::c_int>();
+    nbPush = ::core::ptr::null_mut::<c_int>();
 }
 
 #[cfg(feature = "openmp")]
-unsafe extern "C" fn pushBufferCommit(mut thread: ::core::ffi::c_int) {
+unsafe fn pushBufferCommit(mut thread: c_int) {
     let slot = thread as usize;
     let ready = &*annotationReady.add(slot);
+    let mut spins = 0;
     while ready.load(Ordering::Acquire) {
-        std::hint::spin_loop();
+        crate::omp::pause(&mut spins);
     }
     std::ptr::swap(annotationBuffer.add(slot), annotationBufferW.add(slot));
     ready.store(true, Ordering::Release);
 }
 
 #[cfg(feature = "openmp")]
-unsafe extern "C" fn pushBuffer(mut thread: ::core::ffi::c_int) {
+unsafe fn pushBuffer(mut thread: c_int) {
     let ref mut fresh10 = *nbPush.offset(thread as isize);
     *fresh10 += 1;
     if *fresh10 == NB_PUSH {
-        *nbPush.offset(thread as isize) = 0 as ::core::ffi::c_int;
+        *nbPush.offset(thread as isize) = 0;
         pushBufferCommit(thread);
     }
 }
 
 #[cfg(feature = "openmp")]
-unsafe extern "C" fn writeBuffers(mut outFile: *mut FILE, mut nbThreads: ::core::ffi::c_int) {
+unsafe fn writeBuffers(mut outFile: *mut FILE, mut nbThreads: c_int) {
     for slot in 0..nbThreads as usize {
         let ready = &*annotationReady.add(slot);
         if ready.load(Ordering::Acquire) {
             let buffer = *annotationBufferW.add(slot);
             if *(*buffer).str_0 != 0 {
-                velvetFprintf(outFile, c"%s".as_ptr(), (*buffer).str_0);
+                velvetFprintf!(outFile, c"%s".as_ptr(), (*buffer).str_0);
                 resetStringBuffer(buffer);
             }
             ready.store(false, Ordering::Release);
@@ -853,47 +269,39 @@ unsafe extern "C" fn writeBuffers(mut outFile: *mut FILE, mut nbThreads: ::core:
 }
 
 #[cfg(feature = "openmp")]
-unsafe extern "C" fn bufferWritter(mut outFile: *mut FILE) {
-    let mut n: ::core::ffi::c_int = 0;
+unsafe fn bufferWritter(mut outFile: *mut FILE) {
+    let mut n: c_int = 0;
     n = omp_get_max_threads();
+    let mut spins = 0;
     while PRODUCING.load(Ordering::Acquire) {
         writeBuffers(outFile, n);
+        crate::omp::pause(&mut spins);
     }
     writeBuffers(outFile, n);
 }
 
 #[cfg(not(feature = "openmp"))]
-unsafe extern "C" fn appendLine(
-    mut line: *mut ::core::ffi::c_char,
-    mut thread: ::core::ffi::c_int,
-) {
+unsafe fn appendLine(mut line: *mut c_char, mut thread: c_int) {
     appendStringBuffer(annotationBuffer, line);
 }
 
 #[cfg(feature = "openmp")]
-unsafe extern "C" fn appendLine(
-    mut line: *mut ::core::ffi::c_char,
-    mut thread: ::core::ffi::c_int,
-) {
+unsafe fn appendLine(mut line: *mut c_char, mut thread: c_int) {
     appendStringBuffer(*annotationBuffer.offset(thread as isize), line);
 }
 
 #[cfg(not(feature = "openmp"))]
-#[no_mangle]
-pub unsafe extern "C" fn newSplayTable(
-    mut WORDLENGTH: ::core::ffi::c_int,
-    mut double_strand: boolean,
-) -> *mut SplayTable {
+pub unsafe fn newSplayTable(mut WORDLENGTH: c_int, mut double_strand: boolean) -> *mut SplayTable {
     let mut splayTable: *mut SplayTable = mallocOrExit3(
         1 as size_t,
-        ::core::mem::size_of::<SplayTable>() as size_t,
-        b"SplayTable\0" as *const u8 as *const ::core::ffi::c_char,
+        size_of::<SplayTable>() as size_t,
+        c"SplayTable".as_ptr(),
     ) as *mut SplayTable;
     (*splayTable).WORDLENGTH = WORDLENGTH;
     (*splayTable).table = callocOrExit3(
-        16777216 as ::core::ffi::c_int as size_t,
-        ::core::mem::size_of::<*mut SplayTree>() as size_t,
-        b"SplayTree *\0" as *const u8 as *const ::core::ffi::c_char,
+        16777216 as size_t,
+        size_of::<*mut SplayTree>() as size_t,
+        c"SplayTree *".as_ptr(),
     ) as *mut *mut SplayTree;
     (*splayTable).kmerOccurenceTable = ::core::ptr::null_mut::<KmerOccurenceTable>();
     (*splayTable).double_strand = double_strand;
@@ -901,33 +309,29 @@ pub unsafe extern "C" fn newSplayTable(
 }
 
 #[cfg(feature = "openmp")]
-#[no_mangle]
-pub unsafe extern "C" fn newSplayTable(
-    mut WORDLENGTH: ::core::ffi::c_int,
-    mut double_strand: boolean,
-) -> *mut SplayTable {
+pub unsafe fn newSplayTable(mut WORDLENGTH: c_int, mut double_strand: boolean) -> *mut SplayTable {
     let mut splayTable: *mut SplayTable = mallocOrExit3(
         1 as size_t,
-        ::core::mem::size_of::<SplayTable>() as size_t,
-        b"SplayTable\0" as *const u8 as *const ::core::ffi::c_char,
+        size_of::<SplayTable>() as size_t,
+        c"SplayTable".as_ptr(),
     ) as *mut SplayTable;
     (*splayTable).WORDLENGTH = WORDLENGTH;
     (*splayTable).table = callocOrExit3(
-        16777216 as ::core::ffi::c_int as size_t,
-        ::core::mem::size_of::<*mut SplayTree>() as size_t,
-        b"SplayTree *\0" as *const u8 as *const ::core::ffi::c_char,
+        16777216 as size_t,
+        size_of::<*mut SplayTree>() as size_t,
+        c"SplayTree *".as_ptr(),
     ) as *mut *mut SplayTree;
     (*splayTable).kmerOccurenceTable = ::core::ptr::null_mut::<KmerOccurenceTable>();
     (*splayTable).double_strand = double_strand;
     (*splayTable).tableLocks = mallocOrExit3(
-        16777216 as ::core::ffi::c_int as size_t,
-        ::core::mem::size_of::<omp_lock_t>() as size_t,
-        b"omp_lock_t\0" as *const u8 as *const ::core::ffi::c_char,
+        16777216 as size_t,
+        size_of::<omp_lock_t>() as size_t,
+        c"omp_lock_t".as_ptr(),
     ) as *mut omp_lock_t;
-    let mut i: ::core::ffi::c_int = 0;
+    let mut i: c_int = 0;
     crate::omp::for_each(
-        0 as ::core::ffi::c_int,
-        (i64::from(HASH_BUCKETS_NB) - i64::from(0 as ::core::ffi::c_int)).max(0),
+        0,
+        (i64::from(HASH_BUCKETS_NB) - i64::from(0)).max(0),
         1,
         0 as u32,
         |i| {
@@ -938,14 +342,15 @@ pub unsafe extern "C" fn newSplayTable(
     return splayTable;
 }
 
-#[no_mangle]
-pub unsafe extern "C" fn destroySplayTable(mut splayTable: *mut SplayTable) {
-    velvetLog(b"Destroying splay table\n\0" as *const u8 as *const ::core::ffi::c_char);
+pub unsafe fn destroySplayTable(mut splayTable: *mut SplayTable) {
+    velvetLog!(c"Destroying splay table\n".as_ptr());
     destroyAllSplayTrees();
-    free((*splayTable).table as *mut ::core::ffi::c_void);
+    free((*splayTable).table as *mut c_void);
+    #[cfg(feature = "openmp")]
+    free((*splayTable).tableLocks as *mut c_void);
     destroyKmerOccurenceTable((*splayTable).kmerOccurenceTable);
-    free(splayTable as *mut ::core::ffi::c_void);
-    velvetLog(b"Splay table destroyed\n\0" as *const u8 as *const ::core::ffi::c_char);
+    free(splayTable as *mut c_void);
+    velvetLog!(c"Splay table destroyed\n".as_ptr());
 }
 
 unsafe extern "C" fn hash_kmer(kmer: *mut Kmer) -> KmerKey {
@@ -985,13 +390,13 @@ unsafe extern "C" fn hash_kmer(kmer: *mut Kmer) -> KmerKey {
     key % HASH_BUCKETS_NB as u64
 }
 
-unsafe extern "C" fn getNearestHSPIndex(
+unsafe fn getNearestHSPIndex(
     mut position: Coordinate,
     mut sequenceIDs: *mut IDnum,
     mut sequenceLength: Coordinate,
 ) -> Coordinate {
-    let mut back_offset: Coordinate = -(1 as ::core::ffi::c_int) as Coordinate;
-    let mut front_offset: Coordinate = -(1 as ::core::ffi::c_int) as Coordinate;
+    let mut back_offset: Coordinate = -(1) as Coordinate;
+    let mut front_offset: Coordinate = -(1) as Coordinate;
     back_offset = 1 as Coordinate;
     while position - back_offset > 0 as Coordinate {
         if *sequenceIDs.offset((position - back_offset) as isize) != 0 {
@@ -1007,7 +412,7 @@ unsafe extern "C" fn getNearestHSPIndex(
         front_offset += 1;
     }
     if back_offset == position && position + front_offset == sequenceLength {
-        return -(1 as ::core::ffi::c_int) as Coordinate;
+        return -(1) as Coordinate;
     } else if back_offset == position {
         return position + front_offset;
     } else if front_offset + position == sequenceLength {
@@ -1021,7 +426,7 @@ unsafe extern "C" fn getNearestHSPIndex(
     };
 }
 
-unsafe extern "C" fn getMostAppropriateHit(
+unsafe fn getMostAppropriateHit(
     mut readCoord: Coordinate,
     mut readLength: Coordinate,
     mut direct: boolean,
@@ -1029,7 +434,7 @@ unsafe extern "C" fn getMostAppropriateHit(
     mut mapCount: IDnum,
     mut mapSequenceID: *mut IDnum,
     mut mapCoord: *mut Coordinate,
-    mut wordLength: ::core::ffi::c_int,
+    mut wordLength: c_int,
 ) -> *mut KmerOccurence {
     let mut current: *mut KmerOccurence = ::core::ptr::null_mut::<KmerOccurence>();
     let mut best: *mut KmerOccurence = ::core::ptr::null_mut::<KmerOccurence>();
@@ -1044,9 +449,9 @@ unsafe extern "C" fn getMostAppropriateHit(
     }
     current = kmerOccurence;
     while !current.is_null() {
-        mapIndex = 0 as ::core::ffi::c_int as IDnum;
+        mapIndex = 0 as IDnum;
         while mapIndex < mapCount {
-            if !(direct as ::core::ffi::c_int != 0
+            if !(direct as c_int != 0
                 && getKmerOccurenceNodeID(current) != *mapSequenceID.offset(mapIndex as isize)
                 || direct == 0
                     && getKmerOccurenceNodeID(current) != -*mapSequenceID.offset(mapIndex as isize))
@@ -1061,10 +466,9 @@ unsafe extern "C" fn getMostAppropriateHit(
                         + 1 as Coordinate;
                 }
                 positionError = getKmerOccurencePosition(current) - expectedPosition;
-                if positionError < 1 as Coordinate
-                    && positionError > -(1 as ::core::ffi::c_int) as Coordinate
-                {
-                    if !best.is_null() {
+                if positionError < 1 as Coordinate && positionError > -(1) as Coordinate {
+                    // Several parts of an alignment may lie on one diagonal.
+                    if !best.is_null() && best != current {
                         return ::core::ptr::null_mut::<KmerOccurence>();
                     } else {
                         best = current;
@@ -1080,7 +484,7 @@ unsafe extern "C" fn getMostAppropriateHit(
 
 #[cfg(not(feature = "openmp"))]
 #[inline]
-unsafe extern "C" fn doFindOrInsertOccurenceInSplayTree(
+unsafe fn doFindOrInsertOccurenceInSplayTree(
     mut kmer: *mut Kmer,
     mut seqID: *mut IDnum,
     mut position: *mut Coordinate,
@@ -1099,7 +503,7 @@ unsafe extern "C" fn doFindOrInsertOccurenceInSplayTree(
 
 #[cfg(feature = "openmp")]
 #[inline]
-unsafe extern "C" fn doFindOrInsertOccurenceInSplayTree(
+unsafe fn doFindOrInsertOccurenceInSplayTree(
     mut kmer: *mut Kmer,
     mut seqID: *mut IDnum,
     mut position: *mut Coordinate,
@@ -1118,7 +522,7 @@ unsafe extern "C" fn doFindOrInsertOccurenceInSplayTree(
     return ret;
 }
 
-unsafe extern "C" fn findOrInsertOccurenceInSplayTable(
+unsafe fn findOrInsertOccurenceInSplayTable(
     mut kmer: *mut Kmer,
     mut seqID: *mut IDnum,
     mut position: *mut Coordinate,
@@ -1159,8 +563,13 @@ unsafe extern "C" fn findOrInsertOccurenceInSplayTable(
             *position = getKmerOccurencePosition(hit);
             return true_0 as boolean;
         } else {
-            HSPIndex = getNearestHSPIndex(*position, sequenceIDs, readLength);
+            HSPIndex = getNearestHSPIndex(readIndex, sequenceIDs, readLength);
             if HSPIndex > 0 as Coordinate {
+                // Upstream passes the start of the k-mer for that of the read.
+                let mut mapCoord: Coordinate = *coords.offset(HSPIndex as isize);
+                if *sequenceIDs.offset(HSPIndex as isize) > 0 as IDnum {
+                    mapCoord += ((*table).WORDLENGTH - 1) as Coordinate;
+                }
                 hit = getMostAppropriateHit(
                     readIndex,
                     readLength,
@@ -1168,7 +577,7 @@ unsafe extern "C" fn findOrInsertOccurenceInSplayTable(
                     hit,
                     1 as IDnum,
                     sequenceIDs.offset(HSPIndex as isize) as *mut IDnum,
-                    coords.offset(HSPIndex as isize) as *mut Coordinate,
+                    &raw mut mapCoord,
                     (*table).WORDLENGTH,
                 );
                 if !hit.is_null() {
@@ -1183,7 +592,7 @@ unsafe extern "C" fn findOrInsertOccurenceInSplayTable(
 }
 
 #[cfg(not(feature = "openmp"))]
-unsafe extern "C" fn printAnnotations(
+unsafe fn printAnnotations(
     mut sequenceIDs: *mut IDnum,
     mut coords: *mut Coordinate,
     mut array: *mut TightString,
@@ -1205,31 +614,27 @@ unsafe extern "C" fn printAnnotations(
     let mut finish: Coordinate = 0 as Coordinate;
     let mut referenceSequenceID: IDnum = 0 as IDnum;
     let mut nucleotide: Nucleotide = 0;
-    let mut lineBuffer: [::core::ffi::c_char; 5000] = [0; 5000];
+    let mut lineBuffer: [c_char; 5000] = [0; 5000];
     let mut tString: *mut TightString = getTightStringInArray(array, seqID - 1 as IDnum);
-    let mut thread: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
+    let mut thread: c_int = 0;
     clearKmer(&raw mut word);
     clearKmer(&raw mut antiWord);
     if debug != 0 {
         abort();
     }
-    sprintf(
-        &raw mut lineBuffer as *mut ::core::ffi::c_char,
-        b"ROADMAP %li\n\0" as *const u8 as *const ::core::ffi::c_char,
-        seqID as ::core::ffi::c_long,
+    sprintf!(
+        &raw mut lineBuffer as *mut c_char,
+        c"ROADMAP %li\n".as_ptr(),
+        seqID as c_long,
     );
-    appendLine(&raw mut lineBuffer as *mut ::core::ffi::c_char, thread);
+    appendLine(&raw mut lineBuffer as *mut c_char, thread);
     if getLength(tString) < (*table).WORDLENGTH as IDnum {
-        velvetFprintf(
-            file,
-            b"%s\0" as *const u8 as *const ::core::ffi::c_char,
-            (*annotationBuffer).str_0,
-        );
+        velvetFprintf!(file, c"%s".as_ptr(), (*annotationBuffer).str_0,);
         resetStringBuffer(annotationBuffer);
         return;
     }
     readNucleotideIndex = 0 as Coordinate;
-    while readNucleotideIndex < ((*table).WORDLENGTH - 1 as ::core::ffi::c_int) as Coordinate {
+    while readNucleotideIndex < ((*table).WORDLENGTH - 1) as Coordinate {
         nucleotide = getNucleotide(readNucleotideIndex, tString);
         pushNucleotide(&raw mut word, nucleotide);
         reversePushNucleotide(
@@ -1248,7 +653,7 @@ unsafe extern "C" fn printAnnotations(
         sequenceID = seqID;
         coord = writeNucleotideIndex;
         if (*table).double_strand != 0 {
-            if compareKmers(&raw mut word, &raw mut antiWord) <= 0 as ::core::ffi::c_int {
+            if compareKmers(&raw mut word, &raw mut antiWord) <= 0 {
                 found = findOrInsertOccurenceInSplayTable(
                     &raw mut word,
                     &raw mut sequenceID,
@@ -1305,15 +710,15 @@ unsafe extern "C" fn printAnnotations(
         if found == 0 {
             writeNucleotideIndex += 1;
             if annotationClosed == 0 {
-                sprintf(
-                    &raw mut lineBuffer as *mut ::core::ffi::c_char,
-                    b"%ld\t%lld\t%lld\t%lld\n\0" as *const u8 as *const ::core::ffi::c_char,
-                    referenceSequenceID as ::core::ffi::c_long,
-                    position as ::core::ffi::c_longlong,
-                    start as ::core::ffi::c_longlong,
-                    finish as ::core::ffi::c_longlong,
+                sprintf!(
+                    &raw mut lineBuffer as *mut c_char,
+                    c"%ld\t%lld\t%lld\t%lld\n".as_ptr(),
+                    referenceSequenceID as c_long,
+                    position as c_longlong,
+                    start as c_longlong,
+                    finish as c_longlong,
                 );
-                appendLine(&raw mut lineBuffer as *mut ::core::ffi::c_char, thread);
+                appendLine(&raw mut lineBuffer as *mut c_char, thread);
             }
             annotationClosed = true_0 as boolean;
         } else {
@@ -1338,15 +743,15 @@ unsafe extern "C" fn printAnnotations(
                     finish -= 1;
                 }
             } else {
-                sprintf(
-                    &raw mut lineBuffer as *mut ::core::ffi::c_char,
-                    b"%ld\t%lld\t%lld\t%lld\n\0" as *const u8 as *const ::core::ffi::c_char,
-                    referenceSequenceID as ::core::ffi::c_long,
-                    position as ::core::ffi::c_longlong,
-                    start as ::core::ffi::c_longlong,
-                    finish as ::core::ffi::c_longlong,
+                sprintf!(
+                    &raw mut lineBuffer as *mut c_char,
+                    c"%ld\t%lld\t%lld\t%lld\n".as_ptr(),
+                    referenceSequenceID as c_long,
+                    position as c_longlong,
+                    start as c_longlong,
+                    finish as c_longlong,
                 );
-                appendLine(&raw mut lineBuffer as *mut ::core::ffi::c_char, thread);
+                appendLine(&raw mut lineBuffer as *mut c_char, thread);
                 referenceSequenceID = sequenceID;
                 position = writeNucleotideIndex;
                 finish = coord;
@@ -1361,26 +766,22 @@ unsafe extern "C" fn printAnnotations(
         readNucleotideIndex += 1;
     }
     if annotationClosed == 0 {
-        sprintf(
-            &raw mut lineBuffer as *mut ::core::ffi::c_char,
-            b"%ld\t%lld\t%lld\t%lld\n\0" as *const u8 as *const ::core::ffi::c_char,
-            referenceSequenceID as ::core::ffi::c_long,
-            position as ::core::ffi::c_longlong,
-            start as ::core::ffi::c_longlong,
-            finish as ::core::ffi::c_longlong,
+        sprintf!(
+            &raw mut lineBuffer as *mut c_char,
+            c"%ld\t%lld\t%lld\t%lld\n".as_ptr(),
+            referenceSequenceID as c_long,
+            position as c_longlong,
+            start as c_longlong,
+            finish as c_longlong,
         );
-        appendLine(&raw mut lineBuffer as *mut ::core::ffi::c_char, thread);
+        appendLine(&raw mut lineBuffer as *mut c_char, thread);
     }
-    velvetFprintf(
-        file,
-        b"%s\0" as *const u8 as *const ::core::ffi::c_char,
-        (*annotationBuffer).str_0,
-    );
+    velvetFprintf!(file, c"%s".as_ptr(), (*annotationBuffer).str_0,);
     resetStringBuffer(annotationBuffer);
 }
 
 #[cfg(feature = "openmp")]
-unsafe extern "C" fn printAnnotations(
+unsafe fn printAnnotations(
     mut sequenceIDs: *mut IDnum,
     mut coords: *mut Coordinate,
     mut array: *mut TightString,
@@ -1402,27 +803,27 @@ unsafe extern "C" fn printAnnotations(
     let mut finish: Coordinate = 0 as Coordinate;
     let mut referenceSequenceID: IDnum = 0 as IDnum;
     let mut nucleotide: Nucleotide = 0;
-    let mut lineBuffer: [::core::ffi::c_char; 5000] = [0; 5000];
+    let mut lineBuffer: [c_char; 5000] = [0; 5000];
     let mut tString: *mut TightString = getTightStringInArray(array, seqID - 1 as IDnum);
-    let mut thread: ::core::ffi::c_int = 0 as ::core::ffi::c_int;
+    let mut thread: c_int = 0;
     clearKmer(&raw mut word);
     clearKmer(&raw mut antiWord);
     thread = omp_get_thread_num();
     if debug != 0 {
         abort();
     }
-    sprintf(
-        &raw mut lineBuffer as *mut ::core::ffi::c_char,
-        b"ROADMAP %li\n\0" as *const u8 as *const ::core::ffi::c_char,
-        seqID as ::core::ffi::c_long,
+    sprintf!(
+        &raw mut lineBuffer as *mut c_char,
+        c"ROADMAP %li\n".as_ptr(),
+        seqID as c_long,
     );
-    appendLine(&raw mut lineBuffer as *mut ::core::ffi::c_char, thread);
+    appendLine(&raw mut lineBuffer as *mut c_char, thread);
     if getLength(tString) < (*table).WORDLENGTH as IDnum {
         pushBuffer(thread);
         return;
     }
     readNucleotideIndex = 0 as Coordinate;
-    while readNucleotideIndex < ((*table).WORDLENGTH - 1 as ::core::ffi::c_int) as Coordinate {
+    while readNucleotideIndex < ((*table).WORDLENGTH - 1) as Coordinate {
         nucleotide = getNucleotide(readNucleotideIndex, tString);
         pushNucleotide(&raw mut word, nucleotide);
         reversePushNucleotide(
@@ -1441,7 +842,7 @@ unsafe extern "C" fn printAnnotations(
         sequenceID = seqID;
         coord = writeNucleotideIndex;
         if (*table).double_strand != 0 {
-            if compareKmers(&raw mut word, &raw mut antiWord) <= 0 as ::core::ffi::c_int {
+            if compareKmers(&raw mut word, &raw mut antiWord) <= 0 {
                 found = findOrInsertOccurenceInSplayTable(
                     &raw mut word,
                     &raw mut sequenceID,
@@ -1498,15 +899,15 @@ unsafe extern "C" fn printAnnotations(
         if found == 0 {
             writeNucleotideIndex += 1;
             if annotationClosed == 0 {
-                sprintf(
-                    &raw mut lineBuffer as *mut ::core::ffi::c_char,
-                    b"%ld\t%lld\t%lld\t%lld\n\0" as *const u8 as *const ::core::ffi::c_char,
-                    referenceSequenceID as ::core::ffi::c_long,
-                    position as ::core::ffi::c_longlong,
-                    start as ::core::ffi::c_longlong,
-                    finish as ::core::ffi::c_longlong,
+                sprintf!(
+                    &raw mut lineBuffer as *mut c_char,
+                    c"%ld\t%lld\t%lld\t%lld\n".as_ptr(),
+                    referenceSequenceID as c_long,
+                    position as c_longlong,
+                    start as c_longlong,
+                    finish as c_longlong,
                 );
-                appendLine(&raw mut lineBuffer as *mut ::core::ffi::c_char, thread);
+                appendLine(&raw mut lineBuffer as *mut c_char, thread);
             }
             annotationClosed = true_0 as boolean;
         } else {
@@ -1531,15 +932,15 @@ unsafe extern "C" fn printAnnotations(
                     finish -= 1;
                 }
             } else {
-                sprintf(
-                    &raw mut lineBuffer as *mut ::core::ffi::c_char,
-                    b"%ld\t%lld\t%lld\t%lld\n\0" as *const u8 as *const ::core::ffi::c_char,
-                    referenceSequenceID as ::core::ffi::c_long,
-                    position as ::core::ffi::c_longlong,
-                    start as ::core::ffi::c_longlong,
-                    finish as ::core::ffi::c_longlong,
+                sprintf!(
+                    &raw mut lineBuffer as *mut c_char,
+                    c"%ld\t%lld\t%lld\t%lld\n".as_ptr(),
+                    referenceSequenceID as c_long,
+                    position as c_longlong,
+                    start as c_longlong,
+                    finish as c_longlong,
                 );
-                appendLine(&raw mut lineBuffer as *mut ::core::ffi::c_char, thread);
+                appendLine(&raw mut lineBuffer as *mut c_char, thread);
                 referenceSequenceID = sequenceID;
                 position = writeNucleotideIndex;
                 finish = coord;
@@ -1554,21 +955,21 @@ unsafe extern "C" fn printAnnotations(
         readNucleotideIndex += 1;
     }
     if annotationClosed == 0 {
-        sprintf(
-            &raw mut lineBuffer as *mut ::core::ffi::c_char,
-            b"%ld\t%lld\t%lld\t%lld\n\0" as *const u8 as *const ::core::ffi::c_char,
-            referenceSequenceID as ::core::ffi::c_long,
-            position as ::core::ffi::c_longlong,
-            start as ::core::ffi::c_longlong,
-            finish as ::core::ffi::c_longlong,
+        sprintf!(
+            &raw mut lineBuffer as *mut c_char,
+            c"%ld\t%lld\t%lld\t%lld\n".as_ptr(),
+            referenceSequenceID as c_long,
+            position as c_longlong,
+            start as c_longlong,
+            finish as c_longlong,
         );
-        appendLine(&raw mut lineBuffer as *mut ::core::ffi::c_char, thread);
+        appendLine(&raw mut lineBuffer as *mut c_char, thread);
     }
     pushBuffer(thread);
 }
 
 #[cfg(not(feature = "openmp"))]
-unsafe extern "C" fn computeClearHSPs(
+unsafe fn computeClearHSPs(
     mut array: *mut TightString,
     mut second_in_pair: boolean,
     mut table: *mut SplayTable,
@@ -1585,26 +986,31 @@ unsafe extern "C" fn computeClearHSPs(
     let mut polyA: Kmer = Kmer::ZERO;
     let mut nucleotide: Nucleotide = 0;
     let mut hit: *mut KmerOccurence = ::core::ptr::null_mut::<KmerOccurence>();
-    let mut penalty: ::core::ffi::c_int = 0;
+    let mut penalty: c_int = 0;
     let mut tString: *mut TightString = ::core::ptr::null_mut::<TightString>();
     let mut length: Coordinate = 0;
     clearKmer(&raw mut polyA);
     tString = getTightStringInArray(array, seqID - 1 as IDnum);
     length = getLength(tString) as Coordinate;
+    if length < (*table).WORDLENGTH as Coordinate {
+        free(mapReferenceIDs as *mut c_void);
+        free(mapCoords as *mut c_void);
+        return;
+    }
     *sequenceIDs = callocOrExit3(
         length as size_t,
-        ::core::mem::size_of::<IDnum>() as size_t,
-        b"IDnum\0" as *const u8 as *const ::core::ffi::c_char,
+        size_of::<IDnum>() as size_t,
+        c"IDnum".as_ptr(),
     ) as *mut IDnum;
     *coords = callocOrExit3(
         length as size_t,
-        ::core::mem::size_of::<Coordinate>() as size_t,
-        b"Coordinate\0" as *const u8 as *const ::core::ffi::c_char,
+        size_of::<Coordinate>() as size_t,
+        c"Coordinate".as_ptr(),
     ) as *mut Coordinate;
     clearKmer(&raw mut word);
     clearKmer(&raw mut antiWord);
     readNucleotideIndex = 0 as Coordinate;
-    while readNucleotideIndex < ((*table).WORDLENGTH - 1 as ::core::ffi::c_int) as Coordinate {
+    while readNucleotideIndex < ((*table).WORDLENGTH - 1) as Coordinate {
         nucleotide = getNucleotide(readNucleotideIndex, tString);
         pushNucleotide(&raw mut word, nucleotide);
         reversePushNucleotide(
@@ -1614,8 +1020,8 @@ unsafe extern "C" fn computeClearHSPs(
         readNucleotideIndex += 1;
     }
     while readNucleotideIndex < getLength(tString) as Coordinate
-        && (compareKmers(&raw mut antiWord, &raw mut polyA) == 0 as ::core::ffi::c_int
-            || compareKmers(&raw mut word, &raw mut polyA) == 0 as ::core::ffi::c_int)
+        && (compareKmers(&raw mut antiWord, &raw mut polyA) == 0
+            || compareKmers(&raw mut word, &raw mut polyA) == 0)
     {
         let fresh6 = readNucleotideIndex;
         readNucleotideIndex = readNucleotideIndex + 1;
@@ -1634,7 +1040,7 @@ unsafe extern "C" fn computeClearHSPs(
             crate::src::globals::reverse_symbol(nucleotide),
         );
         if (*table).double_strand != 0 {
-            if compareKmers(&raw mut word, &raw mut antiWord) <= 0 as ::core::ffi::c_int {
+            if compareKmers(&raw mut word, &raw mut antiWord) <= 0 {
                 hit = findKmerInKmerOccurenceTable(&raw mut word, (*table).kmerOccurenceTable);
                 if !hit.is_null() && {
                     hit = getMostAppropriateHit(
@@ -1717,18 +1123,19 @@ unsafe extern "C" fn computeClearHSPs(
                     + 1 as Coordinate;
             }
         }
-        if *(*sequenceIDs).offset((readNucleotideIndex - 1 as Coordinate) as isize) != 0 as IDnum
+        if readNucleotideIndex > 0 as Coordinate
+            && *(*sequenceIDs).offset((readNucleotideIndex - 1 as Coordinate) as isize)
+                != 0 as IDnum
             && (*(*sequenceIDs).offset(readNucleotideIndex as isize)
                 != *(*sequenceIDs).offset((readNucleotideIndex - 1 as Coordinate) as isize)
                 || *(*coords).offset(readNucleotideIndex as isize)
                     != *(*coords).offset((readNucleotideIndex - 1 as Coordinate) as isize))
         {
-            *(*sequenceIDs).offset(readNucleotideIndex as isize) = 0 as ::core::ffi::c_int as IDnum;
-            *(*coords).offset(readNucleotideIndex as isize) =
-                -(1 as ::core::ffi::c_int) as Coordinate;
+            *(*sequenceIDs).offset(readNucleotideIndex as isize) = 0 as IDnum;
+            *(*coords).offset(readNucleotideIndex as isize) = -(1) as Coordinate;
             readNucleotideIndex += 1;
-            penalty = 0 as ::core::ffi::c_int;
-            while penalty < (*table).WORDLENGTH - 1 as ::core::ffi::c_int
+            penalty = 0;
+            while penalty < (*table).WORDLENGTH - 1
                 && readNucleotideIndex < getLength(tString) as Coordinate
             {
                 nucleotide = getNucleotide(readNucleotideIndex, tString);
@@ -1737,10 +1144,8 @@ unsafe extern "C" fn computeClearHSPs(
                     &raw mut antiWord,
                     crate::src::globals::reverse_symbol(nucleotide),
                 );
-                *(*sequenceIDs).offset(readNucleotideIndex as isize) =
-                    0 as ::core::ffi::c_int as IDnum;
-                *(*coords).offset(readNucleotideIndex as isize) =
-                    -(1 as ::core::ffi::c_int) as Coordinate;
+                *(*sequenceIDs).offset(readNucleotideIndex as isize) = 0 as IDnum;
+                *(*coords).offset(readNucleotideIndex as isize) = -(1) as Coordinate;
                 readNucleotideIndex += 1;
                 penalty += 1;
             }
@@ -1748,12 +1153,12 @@ unsafe extern "C" fn computeClearHSPs(
             readNucleotideIndex += 1;
         }
     }
-    free(mapReferenceIDs as *mut ::core::ffi::c_void);
-    free(mapCoords as *mut ::core::ffi::c_void);
+    free(mapReferenceIDs as *mut c_void);
+    free(mapCoords as *mut c_void);
 }
 
 #[cfg(feature = "openmp")]
-unsafe extern "C" fn computeClearHSPs(
+unsafe fn computeClearHSPs(
     mut array: *mut TightString,
     mut second_in_pair: boolean,
     mut table: *mut SplayTable,
@@ -1770,26 +1175,31 @@ unsafe extern "C" fn computeClearHSPs(
     let mut polyA: Kmer = Kmer::ZERO;
     let mut nucleotide: Nucleotide = 0;
     let mut hit: *mut KmerOccurence = ::core::ptr::null_mut::<KmerOccurence>();
-    let mut penalty: ::core::ffi::c_int = 0;
+    let mut penalty: c_int = 0;
     let mut tString: *mut TightString = ::core::ptr::null_mut::<TightString>();
     let mut length: Coordinate = 0;
     clearKmer(&raw mut polyA);
     tString = getTightStringInArray(array, seqID - 1 as IDnum);
     length = getLength(tString) as Coordinate;
+    if length < (*table).WORDLENGTH as Coordinate {
+        free(mapReferenceIDs as *mut c_void);
+        free(mapCoords as *mut c_void);
+        return;
+    }
     *sequenceIDs = callocOrExit3(
         length as size_t,
-        ::core::mem::size_of::<IDnum>() as size_t,
-        b"IDnum\0" as *const u8 as *const ::core::ffi::c_char,
+        size_of::<IDnum>() as size_t,
+        c"IDnum".as_ptr(),
     ) as *mut IDnum;
     *coords = callocOrExit3(
         length as size_t,
-        ::core::mem::size_of::<Coordinate>() as size_t,
-        b"Coordinate\0" as *const u8 as *const ::core::ffi::c_char,
+        size_of::<Coordinate>() as size_t,
+        c"Coordinate".as_ptr(),
     ) as *mut Coordinate;
     clearKmer(&raw mut word);
     clearKmer(&raw mut antiWord);
     readNucleotideIndex = 0 as Coordinate;
-    while readNucleotideIndex < ((*table).WORDLENGTH - 1 as ::core::ffi::c_int) as Coordinate {
+    while readNucleotideIndex < ((*table).WORDLENGTH - 1) as Coordinate {
         nucleotide = getNucleotide(readNucleotideIndex, tString);
         pushNucleotide(&raw mut word, nucleotide);
         reversePushNucleotide(
@@ -1799,8 +1209,8 @@ unsafe extern "C" fn computeClearHSPs(
         readNucleotideIndex += 1;
     }
     while readNucleotideIndex < getLength(tString) as Coordinate
-        && (compareKmers(&raw mut antiWord, &raw mut polyA) == 0 as ::core::ffi::c_int
-            || compareKmers(&raw mut word, &raw mut polyA) == 0 as ::core::ffi::c_int)
+        && (compareKmers(&raw mut antiWord, &raw mut polyA) == 0
+            || compareKmers(&raw mut word, &raw mut polyA) == 0)
     {
         let fresh11 = readNucleotideIndex;
         readNucleotideIndex = readNucleotideIndex + 1;
@@ -1819,7 +1229,7 @@ unsafe extern "C" fn computeClearHSPs(
             crate::src::globals::reverse_symbol(nucleotide),
         );
         if (*table).double_strand != 0 {
-            if compareKmers(&raw mut word, &raw mut antiWord) <= 0 as ::core::ffi::c_int {
+            if compareKmers(&raw mut word, &raw mut antiWord) <= 0 {
                 hit = findKmerInKmerOccurenceTable(&raw mut word, (*table).kmerOccurenceTable);
                 if !hit.is_null() && {
                     hit = getMostAppropriateHit(
@@ -1902,18 +1312,19 @@ unsafe extern "C" fn computeClearHSPs(
                     + 1 as Coordinate;
             }
         }
-        if *(*sequenceIDs).offset((readNucleotideIndex - 1 as Coordinate) as isize) != 0 as IDnum
+        if readNucleotideIndex > 0 as Coordinate
+            && *(*sequenceIDs).offset((readNucleotideIndex - 1 as Coordinate) as isize)
+                != 0 as IDnum
             && (*(*sequenceIDs).offset(readNucleotideIndex as isize)
                 != *(*sequenceIDs).offset((readNucleotideIndex - 1 as Coordinate) as isize)
                 || *(*coords).offset(readNucleotideIndex as isize)
                     != *(*coords).offset((readNucleotideIndex - 1 as Coordinate) as isize))
         {
-            *(*sequenceIDs).offset(readNucleotideIndex as isize) = 0 as ::core::ffi::c_int as IDnum;
-            *(*coords).offset(readNucleotideIndex as isize) =
-                -(1 as ::core::ffi::c_int) as Coordinate;
+            *(*sequenceIDs).offset(readNucleotideIndex as isize) = 0 as IDnum;
+            *(*coords).offset(readNucleotideIndex as isize) = -(1) as Coordinate;
             readNucleotideIndex += 1;
-            penalty = 0 as ::core::ffi::c_int;
-            while penalty < (*table).WORDLENGTH - 1 as ::core::ffi::c_int
+            penalty = 0;
+            while penalty < (*table).WORDLENGTH - 1
                 && readNucleotideIndex < getLength(tString) as Coordinate
             {
                 nucleotide = getNucleotide(readNucleotideIndex, tString);
@@ -1922,10 +1333,8 @@ unsafe extern "C" fn computeClearHSPs(
                     &raw mut antiWord,
                     crate::src::globals::reverse_symbol(nucleotide),
                 );
-                *(*sequenceIDs).offset(readNucleotideIndex as isize) =
-                    0 as ::core::ffi::c_int as IDnum;
-                *(*coords).offset(readNucleotideIndex as isize) =
-                    -(1 as ::core::ffi::c_int) as Coordinate;
+                *(*sequenceIDs).offset(readNucleotideIndex as isize) = 0 as IDnum;
+                *(*coords).offset(readNucleotideIndex as isize) = -(1) as Coordinate;
                 readNucleotideIndex += 1;
                 penalty += 1;
             }
@@ -1933,12 +1342,11 @@ unsafe extern "C" fn computeClearHSPs(
             readNucleotideIndex += 1;
         }
     }
-    free(mapReferenceIDs as *mut ::core::ffi::c_void);
-    free(mapCoords as *mut ::core::ffi::c_void);
+    free(mapReferenceIDs as *mut c_void);
+    free(mapCoords as *mut c_void);
 }
 
-#[no_mangle]
-pub unsafe extern "C" fn inputSequenceIntoSplayTable(
+pub unsafe fn inputSequenceIntoSplayTable(
     mut array: *mut TightString,
     mut table: *mut SplayTable,
     mut file: *mut FILE,
@@ -1973,14 +1381,13 @@ pub unsafe extern "C" fn inputSequenceIntoSplayTable(
         seqID,
     );
     if !sequenceIDs.is_null() {
-        free(sequenceIDs as *mut ::core::ffi::c_void);
-        free(coords as *mut ::core::ffi::c_void);
+        free(sequenceIDs as *mut c_void);
+        free(coords as *mut c_void);
     }
 }
 
 #[cfg(not(feature = "openmp"))]
-#[no_mangle]
-pub unsafe extern "C" fn inputReferenceIntoSplayTable(
+pub unsafe fn inputReferenceIntoSplayTable(
     mut tString: *mut TightString,
     mut table: *mut SplayTable,
     mut file: *mut FILE,
@@ -1997,16 +1404,12 @@ pub unsafe extern "C" fn inputReferenceIntoSplayTable(
     clearKmer(&raw mut word);
     clearKmer(&raw mut antiWord);
     currentIndex = seqID;
-    velvetFprintf(
-        file,
-        b"ROADMAP %li\n\0" as *const u8 as *const ::core::ffi::c_char,
-        currentIndex as ::core::ffi::c_long,
-    );
+    velvetFprintf!(file, c"ROADMAP %li\n".as_ptr(), currentIndex as c_long,);
     if getLength(tString) < (*table).WORDLENGTH as IDnum {
         return;
     }
     readNucleotideIndex = 0 as Coordinate;
-    while readNucleotideIndex < ((*table).WORDLENGTH - 1 as ::core::ffi::c_int) as Coordinate {
+    while readNucleotideIndex < ((*table).WORDLENGTH - 1) as Coordinate {
         nucleotide = getNucleotide(readNucleotideIndex, tString);
         pushNucleotide(&raw mut word, nucleotide);
         if (*table).double_strand != 0 {
@@ -2046,7 +1449,7 @@ pub unsafe extern "C" fn inputReferenceIntoSplayTable(
             }
         }
         if (*table).double_strand != 0 {
-            if compareKmers(&raw mut word, &raw mut antiWord) <= 0 as ::core::ffi::c_int {
+            if compareKmers(&raw mut word, &raw mut antiWord) <= 0 {
                 recordKmerOccurence(
                     &raw mut word,
                     currentIndex,
@@ -2075,8 +1478,7 @@ pub unsafe extern "C" fn inputReferenceIntoSplayTable(
 }
 
 #[cfg(feature = "openmp")]
-#[no_mangle]
-pub unsafe extern "C" fn inputReferenceIntoSplayTable(
+pub unsafe fn inputReferenceIntoSplayTable(
     mut tString: *mut TightString,
     mut table: *mut SplayTable,
     mut file: *mut FILE,
@@ -2090,24 +1492,21 @@ pub unsafe extern "C" fn inputReferenceIntoSplayTable(
     let mut antiWord: Kmer = Kmer::ZERO;
     let mut nucleotide: Nucleotide = 0;
     let mut currentMask: *mut Mask = mask;
-    let mut lineBuffer: [::core::ffi::c_char; 5000] = [0; 5000];
+    let mut lineBuffer: [c_char; 5000] = [0; 5000];
     clearKmer(&raw mut word);
     clearKmer(&raw mut antiWord);
     currentIndex = seqID;
-    sprintf(
-        &raw mut lineBuffer as *mut ::core::ffi::c_char,
-        b"ROADMAP %li\n\0" as *const u8 as *const ::core::ffi::c_char,
-        currentIndex as ::core::ffi::c_long,
+    sprintf!(
+        &raw mut lineBuffer as *mut c_char,
+        c"ROADMAP %li\n".as_ptr(),
+        currentIndex as c_long,
     );
-    appendLine(
-        &raw mut lineBuffer as *mut ::core::ffi::c_char,
-        omp_get_thread_num(),
-    );
+    appendLine(&raw mut lineBuffer as *mut c_char, omp_get_thread_num());
     if getLength(tString) < (*table).WORDLENGTH as IDnum {
         return;
     }
     readNucleotideIndex = 0 as Coordinate;
-    while readNucleotideIndex < ((*table).WORDLENGTH - 1 as ::core::ffi::c_int) as Coordinate {
+    while readNucleotideIndex < ((*table).WORDLENGTH - 1) as Coordinate {
         nucleotide = getNucleotide(readNucleotideIndex, tString);
         pushNucleotide(&raw mut word, nucleotide);
         if (*table).double_strand != 0 {
@@ -2147,7 +1546,7 @@ pub unsafe extern "C" fn inputReferenceIntoSplayTable(
             }
         }
         if (*table).double_strand != 0 {
-            if compareKmers(&raw mut word, &raw mut antiWord) <= 0 as ::core::ffi::c_int {
+            if compareKmers(&raw mut word, &raw mut antiWord) <= 0 {
                 recordKmerOccurence(
                     &raw mut word,
                     currentIndex,
@@ -2175,21 +1574,64 @@ pub unsafe extern "C" fn inputReferenceIntoSplayTable(
     }
 }
 
-unsafe extern "C" fn countReferenceKmers(
-    mut reads: *mut ReadSet,
-    mut wordLength: ::core::ffi::c_int,
-) -> Coordinate {
+/// Larger values than any real position, yet far from overflowing.
+const MAX_COORDINATE: c_long = 1 << 48;
+
+/// Reads the rest of a `>name<tab>number<tab>category` line and returns both
+/// numbers. Names may be empty or hold tabs.
+unsafe fn readSequenceHeader(mut file: *mut FILE, mut line: *mut c_char) -> (c_long, c_long) {
+    if fgets(line, MAXLINE, file).is_null() {
+        *line = 0;
+    }
+    let text = std::ffi::CStr::from_ptr(line).to_bytes();
+    let mut fields = text.trim_ascii_end().rsplitn(3, |&c| c == b'\t');
+    let mut number = || std::str::from_utf8(fields.next()?).ok()?.parse().ok();
+    match (number(), number()) {
+        (Some(category), Some(id)) if text.len() < MAXLINE as usize - 1 => (id, category),
+        _ => exitErrorf!(
+            EXIT_FAILURE,
+            false_0 as boolean,
+            c"Invalid or overlong sequence header: >%s".as_ptr(),
+            line,
+        ),
+    }
+}
+
+unsafe fn checkMapping(
+    mut referenceID: c_long,
+    mut position: c_longlong,
+    mut referenceSequenceCount: IDnum,
+    mut seqID: IDnum,
+    mut seqFilename: *mut c_char,
+) {
+    if referenceID == 0
+        || referenceID.unsigned_abs() > referenceSequenceCount as c_ulong
+        || position.unsigned_abs() > MAX_COORDINATE as c_ulong
+    {
+        exitErrorf!(
+            EXIT_FAILURE,
+            false_0 as boolean,
+            c"Invalid mapping of sequence %ld in %s: reference %ld, position %lld".as_ptr(),
+            seqID as c_long,
+            seqFilename,
+            referenceID,
+            position,
+        );
+    }
+}
+
+unsafe fn countReferenceKmers(mut reads: *mut ReadSet, mut wordLength: c_int) -> Coordinate {
     let mut readIndex: IDnum = 0;
     let mut length: Coordinate = 0 as Coordinate;
-    readIndex = 0 as ::core::ffi::c_int as IDnum;
+    readIndex = 0 as IDnum;
     while readIndex < (*reads).readCount
-        && *(*reads).categories.offset(readIndex as isize) as ::core::ffi::c_int == REFERENCE
+        && *(*reads).categories.offset(readIndex as isize) as c_int == REFERENCE
     {
         let mut tmpLength: Coordinate =
             getLength(getTightStringInArray((*reads).tSequences, readIndex)) as Coordinate;
         if tmpLength >= wordLength as Coordinate {
-            length = (length as ::core::ffi::c_long
-                + (tmpLength - wordLength as Coordinate + 1 as Coordinate) as ::core::ffi::c_long)
+            length = (length as c_long
+                + (tmpLength - wordLength as Coordinate + 1 as Coordinate) as c_long)
                 as Coordinate;
         }
         readIndex += 1;
@@ -2198,37 +1640,39 @@ unsafe extern "C" fn countReferenceKmers(
 }
 
 #[cfg(not(feature = "openmp"))]
-#[no_mangle]
-pub unsafe extern "C" fn scanReferenceSequences(
+pub unsafe fn scanReferenceSequences(
     mut file: *mut FILE,
     mut referenceSequenceCount: IDnum,
 ) -> *mut *mut Mask {
     let mut referenceMasks: *mut *mut Mask = callocOrExit3(
         referenceSequenceCount as size_t,
-        ::core::mem::size_of::<*mut Mask>() as size_t,
-        b"Mask*\0" as *const u8 as *const ::core::ffi::c_char,
+        size_of::<*mut Mask>() as size_t,
+        c"Mask*".as_ptr(),
     ) as *mut *mut Mask;
     let mut index: IDnum = 0;
-    let mut line: [::core::ffi::c_char; 5000] = [0; 5000];
-    let mut c: ::core::ffi::c_char = '\0' as i32 as ::core::ffi::c_char;
-    index = 0 as ::core::ffi::c_int as IDnum;
+    let mut line: [c_char; 5000] = [0; 5000];
+    let mut c: c_int = 0;
+    index = 0 as IDnum;
     while index < referenceSequenceCount {
         let mut current: *mut Mask = ::core::ptr::null_mut::<Mask>();
         let mut position: Coordinate = 0 as Coordinate;
         let mut openMask: boolean = false_0 as boolean;
-        fgets(&raw mut line as *mut ::core::ffi::c_char, MAXLINE, file);
+        // The rest of an overlong header is not sequence.
+        while !fgets(&raw mut line as *mut c_char, MAXLINE, file).is_null()
+            && strchr(&raw mut line as *mut c_char, '\n' as i32).is_null()
+        {}
         loop {
-            c = getc(file) as ::core::ffi::c_char;
+            c = getc(file);
             if !(c != 0) {
                 break;
             }
-            if c as ::core::ffi::c_int == EOF || c as ::core::ffi::c_int == '>' as i32 {
+            if c == EOF || c == '>' as i32 {
                 break;
             }
-            if c as ::core::ffi::c_int == '\r' as i32 || c as ::core::ffi::c_int == '\n' as i32 {
+            if c == '\r' as i32 || c == '\n' as i32 {
                 continue;
             }
-            if c as ::core::ffi::c_int == 'n' as i32 || c as ::core::ffi::c_int == 'N' as i32 {
+            if c == 'n' as i32 || c == 'N' as i32 {
                 if openMask != 0 {
                     (*current).finish += 1;
                 } else if (*referenceMasks.offset(index as isize)).is_null() {
@@ -2248,44 +1692,46 @@ pub unsafe extern "C" fn scanReferenceSequences(
         }
         index += 1;
     }
-    if c as ::core::ffi::c_int != '\0' as i32 {
-        ungetc(c as ::core::ffi::c_int, file);
+    if c != '\0' as i32 {
+        ungetc(c, file);
     }
     return referenceMasks;
 }
 
 #[cfg(feature = "openmp")]
-#[no_mangle]
-pub unsafe extern "C" fn scanReferenceSequences(
+pub unsafe fn scanReferenceSequences(
     mut file: *mut FILE,
     mut referenceSequenceCount: IDnum,
 ) -> *mut *mut Mask {
     let mut referenceMasks: *mut *mut Mask = callocOrExit3(
         referenceSequenceCount as size_t,
-        ::core::mem::size_of::<*mut Mask>() as size_t,
-        b"Mask*\0" as *const u8 as *const ::core::ffi::c_char,
+        size_of::<*mut Mask>() as size_t,
+        c"Mask*".as_ptr(),
     ) as *mut *mut Mask;
     let mut index: IDnum = 0;
-    let mut line: [::core::ffi::c_char; 5000] = [0; 5000];
-    let mut c: ::core::ffi::c_char = '\0' as i32 as ::core::ffi::c_char;
-    index = 0 as ::core::ffi::c_int as IDnum;
+    let mut line: [c_char; 5000] = [0; 5000];
+    let mut c: c_int = 0;
+    index = 0 as IDnum;
     while index < referenceSequenceCount {
         let mut current: *mut Mask = ::core::ptr::null_mut::<Mask>();
         let mut position: Coordinate = 0 as Coordinate;
         let mut openMask: boolean = false_0 as boolean;
-        fgets(&raw mut line as *mut ::core::ffi::c_char, MAXLINE, file);
+        // The rest of an overlong header is not sequence.
+        while !fgets(&raw mut line as *mut c_char, MAXLINE, file).is_null()
+            && strchr(&raw mut line as *mut c_char, '\n' as i32).is_null()
+        {}
         loop {
-            c = getc(file) as ::core::ffi::c_char;
+            c = getc(file);
             if !(c != 0) {
                 break;
             }
-            if c as ::core::ffi::c_int == EOF || c as ::core::ffi::c_int == '>' as i32 {
+            if c == EOF || c == '>' as i32 {
                 break;
             }
-            if c as ::core::ffi::c_int == '\r' as i32 || c as ::core::ffi::c_int == '\n' as i32 {
+            if c == '\r' as i32 || c == '\n' as i32 {
                 continue;
             }
-            if c as ::core::ffi::c_int == 'n' as i32 || c as ::core::ffi::c_int == 'N' as i32 {
+            if c == 'n' as i32 || c == 'N' as i32 {
                 if openMask != 0 {
                     (*current).finish += 1;
                 } else if (*referenceMasks.offset(index as isize)).is_null() {
@@ -2305,98 +1751,100 @@ pub unsafe extern "C" fn scanReferenceSequences(
         }
         index += 1;
     }
-    if c as ::core::ffi::c_int != '\0' as i32 {
-        ungetc(c as ::core::ffi::c_int, file);
+    if c != '\0' as i32 {
+        ungetc(c, file);
     }
     return referenceMasks;
 }
 
 #[cfg(not(feature = "openmp"))]
-#[no_mangle]
-pub unsafe extern "C" fn scanBinaryReferenceSequences(
+pub unsafe fn scanBinaryReferenceSequences(
     mut seqReadInfo: *mut SequencesReader,
     mut referenceSequenceCount: IDnum,
 ) -> *mut *mut Mask {
     let mut referenceMasks: *mut *mut Mask = callocOrExit3(
         referenceSequenceCount as size_t,
-        ::core::mem::size_of::<*mut Mask>() as size_t,
-        b"Mask*\0" as *const u8 as *const ::core::ffi::c_char,
+        size_of::<*mut Mask>() as size_t,
+        c"Mask*".as_ptr(),
     ) as *mut *mut Mask;
     let mut index: IDnum = 0;
-    let mut line: [::core::ffi::c_char; 5000] = [0; 5000];
-    let mut c: ::core::ffi::c_char = '\0' as i32 as ::core::ffi::c_char;
-    let mut file: *mut FILE = fopen(
-        (*seqReadInfo).m_namesFilename,
-        b"r\0" as *const u8 as *const ::core::ffi::c_char,
-    );
+    let mut line: [c_char; 5000] = [0; 5000];
+    let mut c: c_int = 0;
+    let mut file: *mut FILE = fopen((*seqReadInfo).m_namesFilename, c"r".as_ptr());
     if file.is_null() {
-        exitErrorf(
+        exitErrorf!(
             EXIT_FAILURE,
             true_0 as boolean,
-            b"Couldn't read file %s\0" as *const u8 as *const ::core::ffi::c_char,
+            c"Couldn't read file %s".as_ptr(),
             (*seqReadInfo).m_namesFilename,
         );
     } else {
-        velvetLog(
-            b"Reading mapping info from %s\n\0" as *const u8 as *const ::core::ffi::c_char,
+        velvetLog!(
+            c"Reading mapping info from %s\n".as_ptr(),
             (*seqReadInfo).m_namesFilename,
         );
     }
-    index = 0 as ::core::ffi::c_int as IDnum;
+    index = 0 as IDnum;
     while index < referenceSequenceCount {
         let mut current: *mut Mask = ::core::ptr::null_mut::<Mask>();
-        let mut start: ::core::ffi::c_long = 0 as ::core::ffi::c_long;
-        let mut finish: ::core::ffi::c_long = 0 as ::core::ffi::c_long;
-        let mut number: ::core::ffi::c_long = 0;
-        let mut cat: ::core::ffi::c_long = 0;
-        c = getc(file) as ::core::ffi::c_char;
-        if c as ::core::ffi::c_int != '>' as i32 {
-            exitErrorf(
+        let mut start: c_long = 0 as c_long;
+        let mut finish: c_long = 0 as c_long;
+        let mut number: c_long = 0;
+        let mut cat: c_long = 0;
+        c = getc(file);
+        if c != '>' as i32 {
+            exitErrorf!(
                 EXIT_FAILURE,
                 false_0 as boolean,
-                b"names line did not start with >\0" as *const u8 as *const ::core::ffi::c_char,
+                c"names line did not start with >".as_ptr(),
             );
         }
-        fgets(&raw mut line as *mut ::core::ffi::c_char, MAXLINE, file);
-        sscanf(
-            &raw mut line as *mut ::core::ffi::c_char,
-            b"%*[^\t]\t%li\t%li\n\0" as *const u8 as *const ::core::ffi::c_char,
-            &raw mut number,
-            &raw mut cat,
-        );
+        (number, cat) = readSequenceHeader(file, &raw mut line as *mut c_char);
         if number as IDnum != index + 1 as IDnum {
-            exitErrorf(
+            exitErrorf!(
                 EXIT_FAILURE,
                 false_0 as boolean,
-                b"sequence %ld != expected %ld\0" as *const u8 as *const ::core::ffi::c_char,
+                c"sequence %ld != expected %ld".as_ptr(),
                 number,
-                index as ::core::ffi::c_long,
+                index as c_long + 1,
             );
         }
-        if cat as Category as ::core::ffi::c_int != REFERENCE {
-            exitErrorf(
+        if cat as Category as c_int != REFERENCE {
+            exitErrorf!(
                 EXIT_FAILURE,
                 false_0 as boolean,
-                b"unexpected category %ld\0" as *const u8 as *const ::core::ffi::c_char,
+                c"unexpected category %ld".as_ptr(),
                 cat,
             );
         }
         loop {
-            c = getc(file) as ::core::ffi::c_char;
+            c = getc(file);
             if !(c != 0) {
                 break;
             }
-            if c as ::core::ffi::c_int == EOF || c as ::core::ffi::c_int == '>' as i32 {
+            if c == EOF || c == '>' as i32 {
                 break;
             }
-            ungetc(c as ::core::ffi::c_int, file);
-            fgets(&raw mut line as *mut ::core::ffi::c_char, MAXLINE, file);
-            sscanf(
-                &raw mut line as *mut ::core::ffi::c_char,
-                b"%li\t%li\n\0" as *const u8 as *const ::core::ffi::c_char,
+            ungetc(c, file);
+            fgets(&raw mut line as *mut c_char, MAXLINE, file);
+            if sscanf!(
+                &raw mut line as *mut c_char,
+                c"%li\t%li\n".as_ptr(),
                 &raw mut start,
                 &raw mut finish,
-            );
+            ) != 2
+                || start < 0
+                || finish < start
+                || finish > MAX_COORDINATE
+            {
+                exitErrorf!(
+                    EXIT_FAILURE,
+                    false_0 as boolean,
+                    c"Invalid gap in reference sequence %ld: %s".as_ptr(),
+                    number,
+                    &raw mut line as *mut c_char,
+                );
+            }
             if (*referenceMasks.offset(index as isize)).is_null() {
                 let ref mut fresh8 = *referenceMasks.offset(index as isize);
                 *fresh8 = newMask(start as Coordinate);
@@ -2408,7 +1856,7 @@ pub unsafe extern "C" fn scanBinaryReferenceSequences(
                 current = (*current).next;
             }
         }
-        ungetc(c as ::core::ffi::c_int, file);
+        ungetc(c, file);
         index += 1;
     }
     fclose(file);
@@ -2416,91 +1864,93 @@ pub unsafe extern "C" fn scanBinaryReferenceSequences(
 }
 
 #[cfg(feature = "openmp")]
-#[no_mangle]
-pub unsafe extern "C" fn scanBinaryReferenceSequences(
+pub unsafe fn scanBinaryReferenceSequences(
     mut seqReadInfo: *mut SequencesReader,
     mut referenceSequenceCount: IDnum,
 ) -> *mut *mut Mask {
     let mut referenceMasks: *mut *mut Mask = callocOrExit3(
         referenceSequenceCount as size_t,
-        ::core::mem::size_of::<*mut Mask>() as size_t,
-        b"Mask*\0" as *const u8 as *const ::core::ffi::c_char,
+        size_of::<*mut Mask>() as size_t,
+        c"Mask*".as_ptr(),
     ) as *mut *mut Mask;
     let mut index: IDnum = 0;
-    let mut line: [::core::ffi::c_char; 5000] = [0; 5000];
-    let mut c: ::core::ffi::c_char = '\0' as i32 as ::core::ffi::c_char;
-    let mut file: *mut FILE = fopen(
-        (*seqReadInfo).m_namesFilename,
-        b"r\0" as *const u8 as *const ::core::ffi::c_char,
-    );
+    let mut line: [c_char; 5000] = [0; 5000];
+    let mut c: c_int = 0;
+    let mut file: *mut FILE = fopen((*seqReadInfo).m_namesFilename, c"r".as_ptr());
     if file.is_null() {
-        exitErrorf(
+        exitErrorf!(
             EXIT_FAILURE,
             true_0 as boolean,
-            b"Couldn't read file %s\0" as *const u8 as *const ::core::ffi::c_char,
+            c"Couldn't read file %s".as_ptr(),
             (*seqReadInfo).m_namesFilename,
         );
     } else {
-        velvetLog(
-            b"Reading mapping info from %s\n\0" as *const u8 as *const ::core::ffi::c_char,
+        velvetLog!(
+            c"Reading mapping info from %s\n".as_ptr(),
             (*seqReadInfo).m_namesFilename,
         );
     }
-    index = 0 as ::core::ffi::c_int as IDnum;
+    index = 0 as IDnum;
     while index < referenceSequenceCount {
         let mut current: *mut Mask = ::core::ptr::null_mut::<Mask>();
-        let mut start: ::core::ffi::c_long = 0 as ::core::ffi::c_long;
-        let mut finish: ::core::ffi::c_long = 0 as ::core::ffi::c_long;
-        let mut number: ::core::ffi::c_long = 0;
-        let mut cat: ::core::ffi::c_long = 0;
-        c = getc(file) as ::core::ffi::c_char;
-        if c as ::core::ffi::c_int != '>' as i32 {
-            exitErrorf(
+        let mut start: c_long = 0 as c_long;
+        let mut finish: c_long = 0 as c_long;
+        let mut number: c_long = 0;
+        let mut cat: c_long = 0;
+        c = getc(file);
+        if c != '>' as i32 {
+            exitErrorf!(
                 EXIT_FAILURE,
                 false_0 as boolean,
-                b"names line did not start with >\0" as *const u8 as *const ::core::ffi::c_char,
+                c"names line did not start with >".as_ptr(),
             );
         }
-        fgets(&raw mut line as *mut ::core::ffi::c_char, MAXLINE, file);
-        sscanf(
-            &raw mut line as *mut ::core::ffi::c_char,
-            b"%*[^\t]\t%li\t%li\n\0" as *const u8 as *const ::core::ffi::c_char,
-            &raw mut number,
-            &raw mut cat,
-        );
+        (number, cat) = readSequenceHeader(file, &raw mut line as *mut c_char);
         if number as IDnum != index + 1 as IDnum {
-            exitErrorf(
+            exitErrorf!(
                 EXIT_FAILURE,
                 false_0 as boolean,
-                b"sequence %ld != expected %ld\0" as *const u8 as *const ::core::ffi::c_char,
+                c"sequence %ld != expected %ld".as_ptr(),
                 number,
-                index as ::core::ffi::c_long,
+                index as c_long + 1,
             );
         }
-        if cat as Category as ::core::ffi::c_int != REFERENCE {
-            exitErrorf(
+        if cat as Category as c_int != REFERENCE {
+            exitErrorf!(
                 EXIT_FAILURE,
                 false_0 as boolean,
-                b"unexpected category %ld\0" as *const u8 as *const ::core::ffi::c_char,
+                c"unexpected category %ld".as_ptr(),
                 cat,
             );
         }
         loop {
-            c = getc(file) as ::core::ffi::c_char;
+            c = getc(file);
             if !(c != 0) {
                 break;
             }
-            if c as ::core::ffi::c_int == EOF || c as ::core::ffi::c_int == '>' as i32 {
+            if c == EOF || c == '>' as i32 {
                 break;
             }
-            ungetc(c as ::core::ffi::c_int, file);
-            fgets(&raw mut line as *mut ::core::ffi::c_char, MAXLINE, file);
-            sscanf(
-                &raw mut line as *mut ::core::ffi::c_char,
-                b"%li\t%li\n\0" as *const u8 as *const ::core::ffi::c_char,
+            ungetc(c, file);
+            fgets(&raw mut line as *mut c_char, MAXLINE, file);
+            if sscanf!(
+                &raw mut line as *mut c_char,
+                c"%li\t%li\n".as_ptr(),
                 &raw mut start,
                 &raw mut finish,
-            );
+            ) != 2
+                || start < 0
+                || finish < start
+                || finish > MAX_COORDINATE
+            {
+                exitErrorf!(
+                    EXIT_FAILURE,
+                    false_0 as boolean,
+                    c"Invalid gap in reference sequence %ld: %s".as_ptr(),
+                    number,
+                    &raw mut line as *mut c_char,
+                );
+            }
             if (*referenceMasks.offset(index as isize)).is_null() {
                 let ref mut fresh13 = *referenceMasks.offset(index as isize);
                 *fresh13 = newMask(start as Coordinate);
@@ -2512,7 +1962,7 @@ pub unsafe extern "C" fn scanBinaryReferenceSequences(
                 current = (*current).next;
             }
         }
-        ungetc(c as ::core::ffi::c_int, file);
+        ungetc(c, file);
         index += 1;
     }
     fclose(file);
@@ -2520,17 +1970,16 @@ pub unsafe extern "C" fn scanBinaryReferenceSequences(
 }
 
 #[cfg(not(feature = "openmp"))]
-#[no_mangle]
-pub unsafe extern "C" fn inputSequenceArrayIntoSplayTableAndArchive(
+pub unsafe fn inputSequenceArrayIntoSplayTableAndArchive(
     mut reads: *mut ReadSet,
     mut table: *mut SplayTable,
-    mut filename: *mut ::core::ffi::c_char,
-    mut seqFilename: *mut ::core::ffi::c_char,
+    mut filename: *mut c_char,
+    mut seqFilename: *mut c_char,
 ) {
     let mut index: IDnum = 0;
     let mut sequenceCount: IDnum = (*reads).readCount;
     let mut array: *mut TightString = ::core::ptr::null_mut::<TightString>();
-    let mut outfile: *mut FILE = fopen(filename, b"w\0" as *const u8 as *const ::core::ffi::c_char);
+    let mut outfile: *mut FILE = fopen(filename, c"w".as_ptr());
     let mut seqFile: *mut FILE = ::core::ptr::null_mut::<FILE>();
     let mut kmerCount: IDnum = 0;
     let mut referenceSequenceCount: IDnum = 0 as IDnum;
@@ -2547,11 +1996,11 @@ pub unsafe extern "C" fn inputSequenceArrayIntoSplayTableAndArchive(
         tv_usec: 0,
     };
     let mut seqReadInfo: SequencesReader = SequencesReader {
-        m_seqFilename: ::core::ptr::null_mut::<::core::ffi::c_char>(),
+        m_seqFilename: ::core::ptr::null_mut::<c_char>(),
         m_pFile: ::core::ptr::null_mut::<FILE>(),
         m_sequences: ::core::ptr::null_mut::<ReadSet>(),
         m_bIsBinary: 0,
-        m_namesFilename: ::core::ptr::null_mut::<::core::ffi::c_char>(),
+        m_namesFilename: ::core::ptr::null_mut::<c_char>(),
         m_unifiedSeqFileHeader: CnyUnifiedSeqFileHeader {
             m_numCategories: 0,
             m_magic: 0,
@@ -2578,34 +2027,33 @@ pub unsafe extern "C" fn inputSequenceArrayIntoSplayTableAndArchive(
         m_currentReadLength: 0,
         m_refCnt: 0,
         m_bIsRef: 0,
-        m_ppCurrString: ::core::ptr::null_mut::<*mut ::core::ffi::c_char>(),
+        m_ppCurrString: ::core::ptr::null_mut::<*mut c_char>(),
     };
     memset(
-        &raw mut seqReadInfo as *mut ::core::ffi::c_void,
-        0 as ::core::ffi::c_int,
-        ::core::mem::size_of::<SequencesReader>() as size_t,
+        &raw mut seqReadInfo as *mut c_void,
+        0,
+        size_of::<SequencesReader>() as size_t,
     );
     if isCreateBinary() != 0 {
         seqReadInfo.m_bIsBinary = true_0 as boolean;
         seqReadInfo.m_pFile =
             openCnySeqForRead(seqFilename, &raw mut seqReadInfo.m_unifiedSeqFileHeader);
         if seqReadInfo.m_pFile.is_null() {
-            exitErrorf(
+            exitErrorf!(
                 EXIT_FAILURE,
                 true_0 as boolean,
-                b"Could not open %s\0" as *const u8 as *const ::core::ffi::c_char,
+                c"Could not open %s".as_ptr(),
                 seqFilename,
             );
         }
         seqReadInfo.m_namesFilename = mallocOrExit3(
-            strlen(seqFilename)
-                .wrapping_add(::core::mem::size_of::<[::core::ffi::c_char; 7]>() as size_t),
-            ::core::mem::size_of::<::core::ffi::c_char>() as size_t,
-            b"char\0" as *const u8 as *const ::core::ffi::c_char,
-        ) as *mut ::core::ffi::c_char;
-        sprintf(
+            strlen(seqFilename).wrapping_add(size_of::<[c_char; 7]>() as size_t),
+            size_of::<c_char>() as size_t,
+            c"char".as_ptr(),
+        ) as *mut c_char;
+        sprintf!(
             seqReadInfo.m_namesFilename,
-            b"%s.names\0" as *const u8 as *const ::core::ffi::c_char,
+            c"%s.names".as_ptr(),
             seqFilename,
         );
         seqReadInfo.m_numCategories = seqReadInfo.m_unifiedSeqFileHeader.m_numCategories;
@@ -2613,9 +2061,9 @@ pub unsafe extern "C" fn inputSequenceArrayIntoSplayTableAndArchive(
         seqReadInfo.m_maxSeqLen = seqReadInfo.m_unifiedSeqFileHeader.m_maxSeqLen;
         seqReadInfo.m_bIsRef = false_0 as boolean;
         seqReadInfo.m_pReadBuffer = mallocOrExit3(
-            (64 as ::core::ffi::c_int * 1024 as ::core::ffi::c_int) as size_t,
-            ::core::mem::size_of::<uint8_t>() as size_t,
-            b"uint8_t\0" as *const u8 as *const ::core::ffi::c_char,
+            (64 * 1024) as size_t,
+            size_of::<uint8_t>() as size_t,
+            c"uint8_t".as_ptr(),
         ) as *mut uint8_t;
         seqReadInfo.m_pReadBufEnd = ::core::ptr::null_mut::<uint8_t>();
         seqReadInfo.m_pCurrentReadPtr = seqReadInfo.m_pReadBufEnd;
@@ -2626,41 +2074,38 @@ pub unsafe extern "C" fn inputSequenceArrayIntoSplayTableAndArchive(
     let mut mapReferenceIDs: *mut *mut IDnum = ::core::ptr::null_mut::<*mut IDnum>();
     let mut mapCoords: *mut *mut Coordinate = ::core::ptr::null_mut::<*mut Coordinate>();
     let mut mapCount: *mut Coordinate = ::core::ptr::null_mut::<Coordinate>();
-    let mut line: [::core::ffi::c_char; 5000] = [0; 5000];
-    let mut c: ::core::ffi::c_char = 0;
+    let mut line: [c_char; 5000] = [0; 5000];
+    let mut c: c_int = 0;
     let mut seqID: IDnum = 0 as IDnum;
-    let mut long_var: ::core::ffi::c_long = 0;
-    let mut longlong_var: ::core::ffi::c_longlong = 0;
+    let mut long_var: c_long = 0;
+    let mut longlong_var: c_longlong = 0;
     let mut maxCount: Coordinate = 20 as Coordinate;
     let mut counter: Coordinate = 0 as Coordinate;
     let mut referenceMasks: *mut *mut Mask = ::core::ptr::null_mut::<*mut Mask>();
     if outfile.is_null() {
-        exitErrorf(
+        exitErrorf!(
             EXIT_FAILURE,
             true_0 as boolean,
-            b"Couldn't write to file %s\0" as *const u8 as *const ::core::ffi::c_char,
+            c"Couldn't write to file %s".as_ptr(),
             filename,
         );
     } else {
-        velvetLog(
-            b"Writing into roadmap file %s...\n\0" as *const u8 as *const ::core::ffi::c_char,
-            filename,
-        );
+        velvetLog!(c"Writing into roadmap file %s...\n".as_ptr(), filename,);
     }
-    index = 0 as ::core::ffi::c_int as IDnum;
+    index = 0 as IDnum;
     while index < (*reads).readCount
-        && *(*reads).categories.offset(index as isize) as ::core::ffi::c_int == REFERENCE
+        && *(*reads).categories.offset(index as isize) as c_int == REFERENCE
     {
         referenceSequenceCount += 1;
         index += 1;
     }
-    velvetFprintf(
+    velvetFprintf!(
         outfile,
-        b"%ld\t%ld\t%i\t%hi\n\0" as *const u8 as *const ::core::ffi::c_char,
-        sequenceCount as ::core::ffi::c_long,
-        referenceSequenceCount as ::core::ffi::c_long,
+        c"%ld\t%ld\t%i\t%hi\n".as_ptr(),
+        sequenceCount as c_long,
+        referenceSequenceCount as c_long,
         (*table).WORDLENGTH,
-        (*table).double_strand as ::core::ffi::c_short as ::core::ffi::c_int,
+        (*table).double_strand as c_short as c_int,
     );
     if (*reads).tSequences.is_null() {
         convertSequences(reads);
@@ -2668,17 +2113,26 @@ pub unsafe extern "C" fn inputSequenceArrayIntoSplayTableAndArchive(
     gettimeofday(&raw mut start, NULL_0);
     array = (*reads).tSequences;
     annotationBuffer = newStringBuffer(BUFFER_SIZE as size_t);
-    if referenceSequenceCount != 0 && {
-        kmerCount = countReferenceKmers(reads, (*table).WORDLENGTH) as IDnum;
-        kmerCount > 0 as IDnum
-    } {
-        (*table).kmerOccurenceTable =
-            newKmerOccurenceTable(24 as ::core::ffi::c_short, (*table).WORDLENGTH);
+    if referenceSequenceCount != 0
+        && {
+            let count = countReferenceKmers(reads, (*table).WORDLENGTH);
+            if count >= IDnum::MAX as Coordinate {
+                exitErrorf!(
+                EXIT_FAILURE,
+                false_0 as boolean,
+                c"The reference sequences are too long. You should recompile with the BIGASSEMBLY option (cf. manual)".as_ptr(),
+            );
+            }
+            kmerCount = count as IDnum;
+            kmerCount > 0 as IDnum
+        }
+    {
+        (*table).kmerOccurenceTable = newKmerOccurenceTable(24 as c_short, (*table).WORDLENGTH);
         allocateKmerOccurences(kmerCount, (*table).kmerOccurenceTable);
         if seqReadInfo.m_bIsBinary != 0 {
             referenceMasks =
                 scanBinaryReferenceSequences(&raw mut seqReadInfo, referenceSequenceCount);
-            index = 0 as ::core::ffi::c_int as IDnum;
+            index = 0 as IDnum;
             while index < referenceSequenceCount {
                 let mut cmpString: TightString = TightString {
                     sequence: ::core::ptr::null_mut::<Codon>(),
@@ -2689,15 +2143,14 @@ pub unsafe extern "C" fn inputSequenceArrayIntoSplayTableAndArchive(
                     (seqReadInfo.m_currentReadLength as size_t)
                         .wrapping_add(3 as size_t)
                         .wrapping_div(4 as size_t),
-                    ::core::mem::size_of::<uint8_t>() as size_t,
-                    b"uint8_t\0" as *const u8 as *const ::core::ffi::c_char,
+                    size_of::<uint8_t>() as size_t,
+                    c"uint8_t".as_ptr(),
                 ) as *mut uint8_t as *mut Codon;
                 getCnySeqNucl(&raw mut seqReadInfo, cmpString.sequence as *mut uint8_t);
                 if seqReadInfo.m_bIsRef != 0 {
                     seqReadInfo.m_refCnt = readCnySeqUint32(&raw mut seqReadInfo);
                     seqReadInfo.m_pNextReadPtr = seqReadInfo.m_pNextReadPtr.offset(
-                        (::core::mem::size_of::<RefInfo>() as usize)
-                            .wrapping_mul(seqReadInfo.m_refCnt as usize)
+                        (size_of::<RefInfo>() as usize).wrapping_mul(seqReadInfo.m_refCnt as usize)
                             as isize,
                     );
                     let mut refElem: RefInfo = RefInfo {
@@ -2713,32 +2166,25 @@ pub unsafe extern "C" fn inputSequenceArrayIntoSplayTableAndArchive(
                     }
                 }
                 advanceCnySeqCurrentRead(&raw mut seqReadInfo);
-                free(cmpString.sequence as *mut ::core::ffi::c_void);
+                free(cmpString.sequence as *mut c_void);
                 index += 1;
             }
         } else {
-            seqFile = fopen(
-                seqFilename,
-                b"r\0" as *const u8 as *const ::core::ffi::c_char,
-            );
+            seqFile = fopen(seqFilename, c"r".as_ptr());
             if seqFile.is_null() {
-                exitErrorf(
+                exitErrorf!(
                     EXIT_FAILURE,
                     true_0 as boolean,
-                    b"Couldn't write to file %s\0" as *const u8 as *const ::core::ffi::c_char,
+                    c"Couldn't write to file %s".as_ptr(),
                     seqFilename,
                 );
             } else {
-                velvetLog(
-                    b"Reading mapping info from file %s\n\0" as *const u8
-                        as *const ::core::ffi::c_char,
-                    seqFilename,
-                );
+                velvetLog!(c"Reading mapping info from file %s\n".as_ptr(), seqFilename,);
             }
             seqReadInfo.m_pFile = seqFile;
             referenceMasks = scanReferenceSequences(seqFile, referenceSequenceCount);
         }
-        index = 0 as ::core::ffi::c_int as IDnum;
+        index = 0 as IDnum;
         while index < referenceSequenceCount {
             inputReferenceIntoSplayTable(
                 getTightStringInArray(array, index),
@@ -2755,22 +2201,22 @@ pub unsafe extern "C" fn inputSequenceArrayIntoSplayTableAndArchive(
         maskMemory = ::core::ptr::null_mut::<RecycleBin>();
         sortKmerOccurenceTable((*table).kmerOccurenceTable);
     }
-    velvetLog(b"Inputting sequences...\n\0" as *const u8 as *const ::core::ffi::c_char);
+    velvetLog!(c"Inputting sequences...\n".as_ptr());
     if !(*table).kmerOccurenceTable.is_null() {
         mapReferenceIDs = callocOrExit3(
             (sequenceCount + 1 as IDnum) as size_t,
-            ::core::mem::size_of::<*mut IDnum>() as size_t,
-            b"IDnum*\0" as *const u8 as *const ::core::ffi::c_char,
+            size_of::<*mut IDnum>() as size_t,
+            c"IDnum*".as_ptr(),
         ) as *mut *mut IDnum;
         mapCoords = callocOrExit3(
             (sequenceCount + 1 as IDnum) as size_t,
-            ::core::mem::size_of::<*mut Coordinate>() as size_t,
-            b"Coordinate *\0" as *const u8 as *const ::core::ffi::c_char,
+            size_of::<*mut Coordinate>() as size_t,
+            c"Coordinate *".as_ptr(),
         ) as *mut *mut Coordinate;
         mapCount = callocOrExit3(
             (sequenceCount + 1 as IDnum) as size_t,
-            ::core::mem::size_of::<Coordinate>() as size_t,
-            b"Coordinate\0" as *const u8 as *const ::core::ffi::c_char,
+            size_of::<Coordinate>() as size_t,
+            c"Coordinate".as_ptr(),
         ) as *mut Coordinate;
         let mut refArray: *mut RefInfo = ::core::ptr::null_mut::<RefInfo>();
         if seqReadInfo.m_bIsBinary != 0 {
@@ -2785,21 +2231,29 @@ pub unsafe extern "C" fn inputSequenceArrayIntoSplayTableAndArchive(
                     (seqReadInfo.m_currentReadLength as size_t)
                         .wrapping_add(3 as size_t)
                         .wrapping_div(4 as size_t),
-                    ::core::mem::size_of::<uint8_t>() as size_t,
-                    b"uint8_t\0" as *const u8 as *const ::core::ffi::c_char,
+                    size_of::<uint8_t>() as size_t,
+                    c"uint8_t".as_ptr(),
                 ) as *mut uint8_t as *mut Codon;
                 getCnySeqNucl(&raw mut seqReadInfo, cmpString_0.sequence as *mut uint8_t);
                 if seqReadInfo.m_bIsRef != 0 {
                     seqReadInfo.m_refCnt = readCnySeqUint32(&raw mut seqReadInfo);
                     seqReadInfo.m_pNextReadPtr = seqReadInfo.m_pNextReadPtr.offset(
-                        (::core::mem::size_of::<RefInfo>() as usize)
-                            .wrapping_mul(seqReadInfo.m_refCnt as usize)
+                        (size_of::<RefInfo>() as usize).wrapping_mul(seqReadInfo.m_refCnt as usize)
                             as isize,
                     );
+                    if seqReadInfo.m_refCnt > c_int::MAX as uint32_t {
+                        exitErrorf!(
+                            EXIT_FAILURE,
+                            false_0 as boolean,
+                            c"Invalid mapping count for sequence %ld in %s".as_ptr(),
+                            seqID as c_long,
+                            seqFilename,
+                        );
+                    }
                     refArray = callocOrExit3(
                         seqReadInfo.m_refCnt as size_t,
-                        ::core::mem::size_of::<RefInfo>() as size_t,
-                        b"RefInfo\0" as *const u8 as *const ::core::ffi::c_char,
+                        size_of::<RefInfo>() as size_t,
+                        c"RefInfo".as_ptr(),
                     ) as *mut RefInfo;
                     let mut refIdx_0: uint32_t = 0;
                     refIdx_0 = 0 as uint32_t;
@@ -2811,88 +2265,110 @@ pub unsafe extern "C" fn inputSequenceArrayIntoSplayTableAndArchive(
                         refIdx_0 = refIdx_0.wrapping_add(1);
                     }
                 }
-                free(cmpString_0.sequence as *mut ::core::ffi::c_void);
-                *mapCount.offset((seqID - 1 as IDnum) as isize) = counter;
+                free(cmpString_0.sequence as *mut c_void);
                 counter = 0 as Coordinate;
                 maxCount = 20 as Coordinate;
                 let ref mut fresh9 = *mapReferenceIDs.offset(seqID as isize);
                 *fresh9 = callocOrExit3(
                     maxCount as size_t,
-                    ::core::mem::size_of::<IDnum>() as size_t,
-                    b"IDnum\0" as *const u8 as *const ::core::ffi::c_char,
+                    size_of::<IDnum>() as size_t,
+                    c"IDnum".as_ptr(),
                 ) as *mut IDnum;
                 let ref mut fresh10 = *mapCoords.offset(seqID as isize);
                 *fresh10 = callocOrExit3(
                     maxCount as size_t,
-                    ::core::mem::size_of::<Coordinate>() as size_t,
-                    b"Coordinate\0" as *const u8 as *const ::core::ffi::c_char,
+                    size_of::<Coordinate>() as size_t,
+                    c"Coordinate".as_ptr(),
                 ) as *mut Coordinate;
                 if seqReadInfo.m_bIsRef != 0 {
                     while counter < seqReadInfo.m_refCnt as Coordinate {
+                        checkMapping(
+                            (*refArray.offset(counter as isize)).m_referenceID as c_long,
+                            (*refArray.offset(counter as isize)).m_pos as c_longlong,
+                            referenceSequenceCount,
+                            seqID,
+                            seqFilename,
+                        );
                         *(*mapReferenceIDs.offset(seqID as isize)).offset(counter as isize) =
                             (*refArray.offset(counter as isize)).m_referenceID as IDnum;
                         *(*mapCoords.offset(seqID as isize)).offset(counter as isize) =
                             (*refArray.offset(counter as isize)).m_pos as Coordinate;
                         counter += 1;
                         if counter == maxCount {
-                            maxCount = (maxCount as ::core::ffi::c_long * 2 as ::core::ffi::c_long)
-                                as Coordinate;
+                            maxCount = (maxCount as c_long * 2 as c_long) as Coordinate;
                             let ref mut fresh11 = *mapReferenceIDs.offset(seqID as isize);
                             *fresh11 = reallocOrExit4(
-                                *mapReferenceIDs.offset(seqID as isize) as *mut ::core::ffi::c_void,
+                                *mapReferenceIDs.offset(seqID as isize) as *mut c_void,
                                 maxCount as size_t,
-                                ::core::mem::size_of::<IDnum>() as size_t,
-                                b"IDnum\0" as *const u8 as *const ::core::ffi::c_char,
+                                size_of::<IDnum>() as size_t,
+                                c"IDnum".as_ptr(),
                             ) as *mut IDnum;
                             let ref mut fresh12 = *mapCoords.offset(seqID as isize);
                             *fresh12 = reallocOrExit4(
-                                *mapCoords.offset(seqID as isize) as *mut ::core::ffi::c_void,
+                                *mapCoords.offset(seqID as isize) as *mut c_void,
                                 maxCount as size_t,
-                                ::core::mem::size_of::<Coordinate>() as size_t,
-                                b"Coordinate\0" as *const u8 as *const ::core::ffi::c_char,
+                                size_of::<Coordinate>() as size_t,
+                                c"Coordinate".as_ptr(),
                             ) as *mut Coordinate;
                         }
                     }
-                    free(refArray as *mut ::core::ffi::c_void);
+                    free(refArray as *mut c_void);
                 }
+                *mapCount.offset(seqID as isize) = counter;
                 advanceCnySeqCurrentRead(&raw mut seqReadInfo);
                 seqID += 1;
             }
         } else {
             while !seqFile.is_null() && {
-                c = getc(seqFile) as ::core::ffi::c_char;
-                c as ::core::ffi::c_int != EOF
+                c = getc(seqFile);
+                c != EOF
             } {
-                if c as ::core::ffi::c_int == '>' as i32 {
+                if c == '>' as i32 {
                     *mapCount.offset(seqID as isize) = counter;
                     counter = 0 as Coordinate;
                     maxCount = 20 as Coordinate;
-                    fgets(&raw mut line as *mut ::core::ffi::c_char, MAXLINE, seqFile);
-                    sscanf(
-                        &raw mut line as *mut ::core::ffi::c_char,
-                        b"%*[^\t]\t%li\t\0" as *const u8 as *const ::core::ffi::c_char,
-                        &raw mut long_var,
-                    );
+                    (long_var, _) = readSequenceHeader(seqFile, &raw mut line as *mut c_char);
+                    if long_var < 1 || long_var > sequenceCount as c_long {
+                        exitErrorf!(
+                            EXIT_FAILURE,
+                            false_0 as boolean,
+                            c"Invalid sequence number %ld in %s".as_ptr(),
+                            long_var,
+                            seqFilename,
+                        );
+                    }
                     seqID = long_var as IDnum;
                     let ref mut fresh13 = *mapReferenceIDs.offset(seqID as isize);
                     *fresh13 = callocOrExit3(
                         maxCount as size_t,
-                        ::core::mem::size_of::<IDnum>() as size_t,
-                        b"IDnum\0" as *const u8 as *const ::core::ffi::c_char,
+                        size_of::<IDnum>() as size_t,
+                        c"IDnum".as_ptr(),
                     ) as *mut IDnum;
                     let ref mut fresh14 = *mapCoords.offset(seqID as isize);
                     *fresh14 = callocOrExit3(
                         maxCount as size_t,
-                        ::core::mem::size_of::<Coordinate>() as size_t,
-                        b"Coordinate\0" as *const u8 as *const ::core::ffi::c_char,
+                        size_of::<Coordinate>() as size_t,
+                        c"Coordinate".as_ptr(),
                     ) as *mut Coordinate;
-                } else if c as ::core::ffi::c_int == 'M' as i32 {
-                    fgets(&raw mut line as *mut ::core::ffi::c_char, MAXLINE, seqFile);
-                    sscanf(
-                        &raw mut line as *mut ::core::ffi::c_char,
-                        b"\t%li\t%lli\n\0" as *const u8 as *const ::core::ffi::c_char,
+                } else if c == 'M' as i32 {
+                    fgets(&raw mut line as *mut c_char, MAXLINE, seqFile);
+                    // Otherwise this is a letter of the sequence.
+                    if sscanf!(
+                        &raw mut line as *mut c_char,
+                        c"\t%li\t%lli\n".as_ptr(),
                         &raw mut long_var,
                         &raw mut longlong_var,
+                    ) != 2
+                        || (*mapReferenceIDs.offset(seqID as isize)).is_null()
+                    {
+                        continue;
+                    }
+                    checkMapping(
+                        long_var,
+                        longlong_var,
+                        referenceSequenceCount,
+                        seqID,
+                        seqFilename,
                     );
                     *(*mapReferenceIDs.offset(seqID as isize)).offset(counter as isize) =
                         long_var as IDnum;
@@ -2900,21 +2376,20 @@ pub unsafe extern "C" fn inputSequenceArrayIntoSplayTableAndArchive(
                         longlong_var as Coordinate;
                     counter += 1;
                     if counter == maxCount {
-                        maxCount = (maxCount as ::core::ffi::c_long * 2 as ::core::ffi::c_long)
-                            as Coordinate;
+                        maxCount = (maxCount as c_long * 2 as c_long) as Coordinate;
                         let ref mut fresh15 = *mapReferenceIDs.offset(seqID as isize);
                         *fresh15 = reallocOrExit4(
-                            *mapReferenceIDs.offset(seqID as isize) as *mut ::core::ffi::c_void,
+                            *mapReferenceIDs.offset(seqID as isize) as *mut c_void,
                             maxCount as size_t,
-                            ::core::mem::size_of::<IDnum>() as size_t,
-                            b"IDnum\0" as *const u8 as *const ::core::ffi::c_char,
+                            size_of::<IDnum>() as size_t,
+                            c"IDnum".as_ptr(),
                         ) as *mut IDnum;
                         let ref mut fresh16 = *mapCoords.offset(seqID as isize);
                         *fresh16 = reallocOrExit4(
-                            *mapCoords.offset(seqID as isize) as *mut ::core::ffi::c_void,
+                            *mapCoords.offset(seqID as isize) as *mut c_void,
                             maxCount as size_t,
-                            ::core::mem::size_of::<Coordinate>() as size_t,
-                            b"Coordinate\0" as *const u8 as *const ::core::ffi::c_char,
+                            size_of::<Coordinate>() as size_t,
+                            c"Coordinate".as_ptr(),
                         ) as *mut Coordinate;
                     }
                 }
@@ -2922,11 +2397,12 @@ pub unsafe extern "C" fn inputSequenceArrayIntoSplayTableAndArchive(
         }
     }
     if !seqFile.is_null() {
+        *mapCount.offset(seqID as isize) = counter;
         fclose(seqFile);
     }
     if seqReadInfo.m_bIsBinary != 0 {
         if !seqReadInfo.m_pReadBuffer.is_null() {
-            free(seqReadInfo.m_pReadBuffer as *mut ::core::ffi::c_void);
+            free(seqReadInfo.m_pReadBuffer as *mut c_void);
         }
         fclose(seqReadInfo.m_pFile);
     }
@@ -2934,29 +2410,22 @@ pub unsafe extern "C" fn inputSequenceArrayIntoSplayTableAndArchive(
     while index < sequenceCount {
         let mut second_in_pair: boolean = 0;
         if index % 1000000 as IDnum == 0 as IDnum {
-            velvetLog(
-                b"Inputting sequence %li / %li\n\0" as *const u8 as *const ::core::ffi::c_char,
-                index as ::core::ffi::c_long,
-                sequenceCount as ::core::ffi::c_long,
+            velvetLog!(
+                c"Inputting sequence %li / %li\n".as_ptr(),
+                index as c_long,
+                sequenceCount as c_long,
             );
-            fflush(stdout);
         }
-        if *(*reads).categories.offset(index as isize) as ::core::ffi::c_int == REFERENCE {
-            velvetLog(
-                b"Reference sequence placed after a non-reference read!\n\0" as *const u8
-                    as *const ::core::ffi::c_char,
+        if *(*reads).categories.offset(index as isize) as c_int == REFERENCE {
+            velvetLog!(c"Reference sequence placed after a non-reference read!\n".as_ptr(),);
+            velvetLog!(
+                c">> Please re-order the filenames in your command line so as to have the reference sequence files before all the others\n".as_ptr(),
             );
-            velvetLog(
-                b">> Please re-order the filenames in your command line so as to have the reference sequence files before all the others\n\0"
-                    as *const u8 as *const ::core::ffi::c_char,
-            );
-            crate::src::globals::exit_debug(0 as ::core::ffi::c_int);
+            crate::src::globals::exit_debug(EXIT_FAILURE);
         }
-        second_in_pair = (*(*reads).categories.offset(index as isize) as ::core::ffi::c_int
-            % 2 as ::core::ffi::c_int
-            != 0
-            && isSecondInPair(reads, index) as ::core::ffi::c_int != 0)
-            as ::core::ffi::c_int as boolean;
+        second_in_pair = (*(*reads).categories.offset(index as isize) as c_int % 2 != 0
+            && isSecondInPair(reads, index) as c_int != 0) as c_int
+            as boolean;
         if !(*table).kmerOccurenceTable.is_null() {
             inputSequenceIntoSplayTable(
                 array,
@@ -2986,42 +2455,41 @@ pub unsafe extern "C" fn inputSequenceArrayIntoSplayTableAndArchive(
     gettimeofday(&raw mut end, NULL_0);
     diff.tv_sec = end.tv_sec - start.tv_sec;
     diff.tv_usec = end.tv_usec - start.tv_usec;
-    if diff.tv_usec < 0 as ::core::ffi::c_long {
+    if diff.tv_usec < 0 as c_long {
         diff.tv_sec -= 1;
-        diff.tv_usec += 1000000 as ::core::ffi::c_long;
+        diff.tv_usec += 1000000 as c_long;
     }
-    velvetLog(
-        b" === Sequences loaded in %ld.%06ld s\n\0" as *const u8 as *const ::core::ffi::c_char,
+    velvetLog!(
+        c" === Sequences loaded in %ld.%06ld s\n".as_ptr(),
         diff.tv_sec,
         diff.tv_usec,
     );
     fclose(outfile);
     if !mapReferenceIDs.is_null() {
-        free(mapReferenceIDs as *mut ::core::ffi::c_void);
-        free(mapCoords as *mut ::core::ffi::c_void);
-        free(mapCount as *mut ::core::ffi::c_void);
+        free(mapReferenceIDs as *mut c_void);
+        free(mapCoords as *mut c_void);
+        free(mapCount as *mut c_void);
     }
     if !referenceMasks.is_null() {
-        free(referenceMasks as *mut ::core::ffi::c_void);
+        free(referenceMasks as *mut c_void);
     }
     if !seqReadInfo.m_namesFilename.is_null() {
-        free(seqReadInfo.m_namesFilename as *mut ::core::ffi::c_void);
+        free(seqReadInfo.m_namesFilename as *mut c_void);
     }
-    velvetLog(b"Done inputting sequences\n\0" as *const u8 as *const ::core::ffi::c_char);
+    velvetLog!(c"Done inputting sequences\n".as_ptr());
 }
 
 #[cfg(feature = "openmp")]
-#[no_mangle]
-pub unsafe extern "C" fn inputSequenceArrayIntoSplayTableAndArchive(
+pub unsafe fn inputSequenceArrayIntoSplayTableAndArchive(
     mut reads: *mut ReadSet,
     mut table: *mut SplayTable,
-    mut filename: *mut ::core::ffi::c_char,
-    mut seqFilename: *mut ::core::ffi::c_char,
+    mut filename: *mut c_char,
+    mut seqFilename: *mut c_char,
 ) {
     let mut index: IDnum = 0;
     let mut sequenceCount: IDnum = (*reads).readCount;
     let mut array: *mut TightString = ::core::ptr::null_mut::<TightString>();
-    let mut outfile: *mut FILE = fopen(filename, b"w\0" as *const u8 as *const ::core::ffi::c_char);
+    let mut outfile: *mut FILE = fopen(filename, c"w".as_ptr());
     let mut seqFile: *mut FILE = ::core::ptr::null_mut::<FILE>();
     let mut kmerCount: IDnum = 0;
     let mut referenceSequenceCount: IDnum = 0 as IDnum;
@@ -3038,11 +2506,11 @@ pub unsafe extern "C" fn inputSequenceArrayIntoSplayTableAndArchive(
         tv_usec: 0,
     };
     let mut seqReadInfo: SequencesReader = SequencesReader {
-        m_seqFilename: ::core::ptr::null_mut::<::core::ffi::c_char>(),
+        m_seqFilename: ::core::ptr::null_mut::<c_char>(),
         m_pFile: ::core::ptr::null_mut::<FILE>(),
         m_sequences: ::core::ptr::null_mut::<ReadSet>(),
         m_bIsBinary: 0,
-        m_namesFilename: ::core::ptr::null_mut::<::core::ffi::c_char>(),
+        m_namesFilename: ::core::ptr::null_mut::<c_char>(),
         m_unifiedSeqFileHeader: CnyUnifiedSeqFileHeader {
             m_numCategories: 0,
             m_magic: 0,
@@ -3069,34 +2537,33 @@ pub unsafe extern "C" fn inputSequenceArrayIntoSplayTableAndArchive(
         m_currentReadLength: 0,
         m_refCnt: 0,
         m_bIsRef: 0,
-        m_ppCurrString: ::core::ptr::null_mut::<*mut ::core::ffi::c_char>(),
+        m_ppCurrString: ::core::ptr::null_mut::<*mut c_char>(),
     };
     memset(
-        &raw mut seqReadInfo as *mut ::core::ffi::c_void,
-        0 as ::core::ffi::c_int,
-        ::core::mem::size_of::<SequencesReader>() as size_t,
+        &raw mut seqReadInfo as *mut c_void,
+        0,
+        size_of::<SequencesReader>() as size_t,
     );
     if isCreateBinary() != 0 {
         seqReadInfo.m_bIsBinary = true_0 as boolean;
         seqReadInfo.m_pFile =
             openCnySeqForRead(seqFilename, &raw mut seqReadInfo.m_unifiedSeqFileHeader);
         if seqReadInfo.m_pFile.is_null() {
-            exitErrorf(
+            exitErrorf!(
                 EXIT_FAILURE,
                 true_0 as boolean,
-                b"Could not open %s\0" as *const u8 as *const ::core::ffi::c_char,
+                c"Could not open %s".as_ptr(),
                 seqFilename,
             );
         }
         seqReadInfo.m_namesFilename = mallocOrExit3(
-            strlen(seqFilename)
-                .wrapping_add(::core::mem::size_of::<[::core::ffi::c_char; 7]>() as size_t),
-            ::core::mem::size_of::<::core::ffi::c_char>() as size_t,
-            b"char\0" as *const u8 as *const ::core::ffi::c_char,
-        ) as *mut ::core::ffi::c_char;
-        sprintf(
+            strlen(seqFilename).wrapping_add(size_of::<[c_char; 7]>() as size_t),
+            size_of::<c_char>() as size_t,
+            c"char".as_ptr(),
+        ) as *mut c_char;
+        sprintf!(
             seqReadInfo.m_namesFilename,
-            b"%s.names\0" as *const u8 as *const ::core::ffi::c_char,
+            c"%s.names".as_ptr(),
             seqFilename,
         );
         seqReadInfo.m_numCategories = seqReadInfo.m_unifiedSeqFileHeader.m_numCategories;
@@ -3104,9 +2571,9 @@ pub unsafe extern "C" fn inputSequenceArrayIntoSplayTableAndArchive(
         seqReadInfo.m_maxSeqLen = seqReadInfo.m_unifiedSeqFileHeader.m_maxSeqLen;
         seqReadInfo.m_bIsRef = false_0 as boolean;
         seqReadInfo.m_pReadBuffer = mallocOrExit3(
-            (64 as ::core::ffi::c_int * 1024 as ::core::ffi::c_int) as size_t,
-            ::core::mem::size_of::<uint8_t>() as size_t,
-            b"uint8_t\0" as *const u8 as *const ::core::ffi::c_char,
+            (64 * 1024) as size_t,
+            size_of::<uint8_t>() as size_t,
+            c"uint8_t".as_ptr(),
         ) as *mut uint8_t;
         seqReadInfo.m_pReadBufEnd = ::core::ptr::null_mut::<uint8_t>();
         seqReadInfo.m_pCurrentReadPtr = seqReadInfo.m_pReadBufEnd;
@@ -3117,65 +2584,71 @@ pub unsafe extern "C" fn inputSequenceArrayIntoSplayTableAndArchive(
     let mut mapReferenceIDs: *mut *mut IDnum = ::core::ptr::null_mut::<*mut IDnum>();
     let mut mapCoords: *mut *mut Coordinate = ::core::ptr::null_mut::<*mut Coordinate>();
     let mut mapCount: *mut Coordinate = ::core::ptr::null_mut::<Coordinate>();
-    let mut line: [::core::ffi::c_char; 5000] = [0; 5000];
-    let mut c: ::core::ffi::c_char = 0;
+    let mut line: [c_char; 5000] = [0; 5000];
+    let mut c: c_int = 0;
     let mut seqID: IDnum = 0 as IDnum;
-    let mut long_var: ::core::ffi::c_long = 0;
-    let mut longlong_var: ::core::ffi::c_longlong = 0;
+    let mut long_var: c_long = 0;
+    let mut longlong_var: c_longlong = 0;
     let mut maxCount: Coordinate = 20 as Coordinate;
     let mut counter: Coordinate = 0 as Coordinate;
     let mut referenceMasks: *mut *mut Mask = ::core::ptr::null_mut::<*mut Mask>();
     if outfile.is_null() {
-        exitErrorf(
+        exitErrorf!(
             EXIT_FAILURE,
             true_0 as boolean,
-            b"Couldn't write to file %s\0" as *const u8 as *const ::core::ffi::c_char,
+            c"Couldn't write to file %s".as_ptr(),
             filename,
         );
     } else {
-        velvetLog(
-            b"Writing into roadmap file %s...\n\0" as *const u8 as *const ::core::ffi::c_char,
-            filename,
-        );
+        velvetLog!(c"Writing into roadmap file %s...\n".as_ptr(), filename,);
     }
-    index = 0 as ::core::ffi::c_int as IDnum;
+    index = 0 as IDnum;
     while index < (*reads).readCount
-        && *(*reads).categories.offset(index as isize) as ::core::ffi::c_int == REFERENCE
+        && *(*reads).categories.offset(index as isize) as c_int == REFERENCE
     {
         referenceSequenceCount += 1;
         index += 1;
     }
-    velvetFprintf(
+    velvetFprintf!(
         outfile,
-        b"%ld\t%ld\t%i\t%hi\n\0" as *const u8 as *const ::core::ffi::c_char,
-        sequenceCount as ::core::ffi::c_long,
-        referenceSequenceCount as ::core::ffi::c_long,
+        c"%ld\t%ld\t%i\t%hi\n".as_ptr(),
+        sequenceCount as c_long,
+        referenceSequenceCount as c_long,
         (*table).WORDLENGTH,
-        (*table).double_strand as ::core::ffi::c_short as ::core::ffi::c_int,
+        (*table).double_strand as c_short as c_int,
     );
     if (*reads).tSequences.is_null() {
         convertSequences(reads);
     }
     gettimeofday(&raw mut start, NULL_0);
     array = (*reads).tSequences;
-    if omp_get_max_threads() == 1 as ::core::ffi::c_int {
-        omp_set_num_threads(2 as ::core::ffi::c_int);
-        omp_set_nested(0 as ::core::ffi::c_int);
+    if omp_get_max_threads() == 1 {
+        omp_set_num_threads(2);
+        omp_set_nested(0);
     } else {
-        omp_set_nested(1 as ::core::ffi::c_int);
+        omp_set_nested(1);
     }
     initAnnotationBuffers();
-    if referenceSequenceCount != 0 && {
-        kmerCount = countReferenceKmers(reads, (*table).WORDLENGTH) as IDnum;
-        kmerCount > 0 as IDnum
-    } {
-        (*table).kmerOccurenceTable =
-            newKmerOccurenceTable(24 as ::core::ffi::c_short, (*table).WORDLENGTH);
+    if referenceSequenceCount != 0
+        && {
+            let count = countReferenceKmers(reads, (*table).WORDLENGTH);
+            if count >= IDnum::MAX as Coordinate {
+                exitErrorf!(
+                EXIT_FAILURE,
+                false_0 as boolean,
+                c"The reference sequences are too long. You should recompile with the BIGASSEMBLY option (cf. manual)".as_ptr(),
+            );
+            }
+            kmerCount = count as IDnum;
+            kmerCount > 0 as IDnum
+        }
+    {
+        (*table).kmerOccurenceTable = newKmerOccurenceTable(24 as c_short, (*table).WORDLENGTH);
         allocateKmerOccurences(kmerCount, (*table).kmerOccurenceTable);
         if seqReadInfo.m_bIsBinary != 0 {
             referenceMasks =
                 scanBinaryReferenceSequences(&raw mut seqReadInfo, referenceSequenceCount);
-            index = 0 as ::core::ffi::c_int as IDnum;
+            index = 0 as IDnum;
             while index < referenceSequenceCount {
                 let mut cmpString: TightString = TightString {
                     sequence: ::core::ptr::null_mut::<Codon>(),
@@ -3186,15 +2659,14 @@ pub unsafe extern "C" fn inputSequenceArrayIntoSplayTableAndArchive(
                     (seqReadInfo.m_currentReadLength as size_t)
                         .wrapping_add(3 as size_t)
                         .wrapping_div(4 as size_t),
-                    ::core::mem::size_of::<uint8_t>() as size_t,
-                    b"uint8_t\0" as *const u8 as *const ::core::ffi::c_char,
+                    size_of::<uint8_t>() as size_t,
+                    c"uint8_t".as_ptr(),
                 ) as *mut uint8_t as *mut Codon;
                 getCnySeqNucl(&raw mut seqReadInfo, cmpString.sequence as *mut uint8_t);
                 if seqReadInfo.m_bIsRef != 0 {
                     seqReadInfo.m_refCnt = readCnySeqUint32(&raw mut seqReadInfo);
                     seqReadInfo.m_pNextReadPtr = seqReadInfo.m_pNextReadPtr.offset(
-                        (::core::mem::size_of::<RefInfo>() as usize)
-                            .wrapping_mul(seqReadInfo.m_refCnt as usize)
+                        (size_of::<RefInfo>() as usize).wrapping_mul(seqReadInfo.m_refCnt as usize)
                             as isize,
                     );
                     let mut refElem: RefInfo = RefInfo {
@@ -3210,27 +2682,20 @@ pub unsafe extern "C" fn inputSequenceArrayIntoSplayTableAndArchive(
                     }
                 }
                 advanceCnySeqCurrentRead(&raw mut seqReadInfo);
-                free(cmpString.sequence as *mut ::core::ffi::c_void);
+                free(cmpString.sequence as *mut c_void);
                 index += 1;
             }
         } else {
-            seqFile = fopen(
-                seqFilename,
-                b"r\0" as *const u8 as *const ::core::ffi::c_char,
-            );
+            seqFile = fopen(seqFilename, c"r".as_ptr());
             if seqFile.is_null() {
-                exitErrorf(
+                exitErrorf!(
                     EXIT_FAILURE,
                     true_0 as boolean,
-                    b"Couldn't write to file %s\0" as *const u8 as *const ::core::ffi::c_char,
+                    c"Couldn't write to file %s".as_ptr(),
                     seqFilename,
                 );
             } else {
-                velvetLog(
-                    b"Reading mapping info from file %s\n\0" as *const u8
-                        as *const ::core::ffi::c_char,
-                    seqFilename,
-                );
+                velvetLog!(c"Reading mapping info from file %s\n".as_ptr(), seqFilename,);
             }
             seqReadInfo.m_pFile = seqFile;
             referenceMasks = scanReferenceSequences(seqFile, referenceSequenceCount);
@@ -3241,10 +2706,8 @@ pub unsafe extern "C" fn inputSequenceArrayIntoSplayTableAndArchive(
                 bufferWritter(outfile);
             } else {
                 crate::omp::for_each(
-                    0 as ::core::ffi::c_int as IDnum,
-                    (i64::from(referenceSequenceCount)
-                        - i64::from(0 as ::core::ffi::c_int as IDnum))
-                    .max(0),
+                    0 as IDnum,
+                    (i64::from(referenceSequenceCount) - i64::from(0 as IDnum)).max(0),
                     1,
                     0 as u32,
                     |index| {
@@ -3269,22 +2732,22 @@ pub unsafe extern "C" fn inputSequenceArrayIntoSplayTableAndArchive(
         maskMemory = ::core::ptr::null_mut::<RecycleBin>();
         sortKmerOccurenceTable((*table).kmerOccurenceTable);
     }
-    velvetLog(b"Inputting sequences...\n\0" as *const u8 as *const ::core::ffi::c_char);
+    velvetLog!(c"Inputting sequences...\n".as_ptr());
     if !(*table).kmerOccurenceTable.is_null() {
         mapReferenceIDs = callocOrExit3(
             (sequenceCount + 1 as IDnum) as size_t,
-            ::core::mem::size_of::<*mut IDnum>() as size_t,
-            b"IDnum*\0" as *const u8 as *const ::core::ffi::c_char,
+            size_of::<*mut IDnum>() as size_t,
+            c"IDnum*".as_ptr(),
         ) as *mut *mut IDnum;
         mapCoords = callocOrExit3(
             (sequenceCount + 1 as IDnum) as size_t,
-            ::core::mem::size_of::<*mut Coordinate>() as size_t,
-            b"Coordinate *\0" as *const u8 as *const ::core::ffi::c_char,
+            size_of::<*mut Coordinate>() as size_t,
+            c"Coordinate *".as_ptr(),
         ) as *mut *mut Coordinate;
         mapCount = callocOrExit3(
             (sequenceCount + 1 as IDnum) as size_t,
-            ::core::mem::size_of::<Coordinate>() as size_t,
-            b"Coordinate\0" as *const u8 as *const ::core::ffi::c_char,
+            size_of::<Coordinate>() as size_t,
+            c"Coordinate".as_ptr(),
         ) as *mut Coordinate;
         let mut refArray: *mut RefInfo = ::core::ptr::null_mut::<RefInfo>();
         if seqReadInfo.m_bIsBinary != 0 {
@@ -3299,21 +2762,29 @@ pub unsafe extern "C" fn inputSequenceArrayIntoSplayTableAndArchive(
                     (seqReadInfo.m_currentReadLength as size_t)
                         .wrapping_add(3 as size_t)
                         .wrapping_div(4 as size_t),
-                    ::core::mem::size_of::<uint8_t>() as size_t,
-                    b"uint8_t\0" as *const u8 as *const ::core::ffi::c_char,
+                    size_of::<uint8_t>() as size_t,
+                    c"uint8_t".as_ptr(),
                 ) as *mut uint8_t as *mut Codon;
                 getCnySeqNucl(&raw mut seqReadInfo, cmpString_0.sequence as *mut uint8_t);
                 if seqReadInfo.m_bIsRef != 0 {
                     seqReadInfo.m_refCnt = readCnySeqUint32(&raw mut seqReadInfo);
                     seqReadInfo.m_pNextReadPtr = seqReadInfo.m_pNextReadPtr.offset(
-                        (::core::mem::size_of::<RefInfo>() as usize)
-                            .wrapping_mul(seqReadInfo.m_refCnt as usize)
+                        (size_of::<RefInfo>() as usize).wrapping_mul(seqReadInfo.m_refCnt as usize)
                             as isize,
                     );
+                    if seqReadInfo.m_refCnt > c_int::MAX as uint32_t {
+                        exitErrorf!(
+                            EXIT_FAILURE,
+                            false_0 as boolean,
+                            c"Invalid mapping count for sequence %ld in %s".as_ptr(),
+                            seqID as c_long,
+                            seqFilename,
+                        );
+                    }
                     refArray = callocOrExit3(
                         seqReadInfo.m_refCnt as size_t,
-                        ::core::mem::size_of::<RefInfo>() as size_t,
-                        b"RefInfo\0" as *const u8 as *const ::core::ffi::c_char,
+                        size_of::<RefInfo>() as size_t,
+                        c"RefInfo".as_ptr(),
                     ) as *mut RefInfo;
                     let mut refIdx_0: uint32_t = 0;
                     refIdx_0 = 0 as uint32_t;
@@ -3325,88 +2796,110 @@ pub unsafe extern "C" fn inputSequenceArrayIntoSplayTableAndArchive(
                         refIdx_0 = refIdx_0.wrapping_add(1);
                     }
                 }
-                free(cmpString_0.sequence as *mut ::core::ffi::c_void);
-                *mapCount.offset((seqID - 1 as IDnum) as isize) = counter;
+                free(cmpString_0.sequence as *mut c_void);
                 counter = 0 as Coordinate;
                 maxCount = 20 as Coordinate;
                 let ref mut fresh14 = *mapReferenceIDs.offset(seqID as isize);
                 *fresh14 = callocOrExit3(
                     maxCount as size_t,
-                    ::core::mem::size_of::<IDnum>() as size_t,
-                    b"IDnum\0" as *const u8 as *const ::core::ffi::c_char,
+                    size_of::<IDnum>() as size_t,
+                    c"IDnum".as_ptr(),
                 ) as *mut IDnum;
                 let ref mut fresh15 = *mapCoords.offset(seqID as isize);
                 *fresh15 = callocOrExit3(
                     maxCount as size_t,
-                    ::core::mem::size_of::<Coordinate>() as size_t,
-                    b"Coordinate\0" as *const u8 as *const ::core::ffi::c_char,
+                    size_of::<Coordinate>() as size_t,
+                    c"Coordinate".as_ptr(),
                 ) as *mut Coordinate;
                 if seqReadInfo.m_bIsRef != 0 {
                     while counter < seqReadInfo.m_refCnt as Coordinate {
+                        checkMapping(
+                            (*refArray.offset(counter as isize)).m_referenceID as c_long,
+                            (*refArray.offset(counter as isize)).m_pos as c_longlong,
+                            referenceSequenceCount,
+                            seqID,
+                            seqFilename,
+                        );
                         *(*mapReferenceIDs.offset(seqID as isize)).offset(counter as isize) =
                             (*refArray.offset(counter as isize)).m_referenceID as IDnum;
                         *(*mapCoords.offset(seqID as isize)).offset(counter as isize) =
                             (*refArray.offset(counter as isize)).m_pos as Coordinate;
                         counter += 1;
                         if counter == maxCount {
-                            maxCount = (maxCount as ::core::ffi::c_long * 2 as ::core::ffi::c_long)
-                                as Coordinate;
+                            maxCount = (maxCount as c_long * 2 as c_long) as Coordinate;
                             let ref mut fresh16 = *mapReferenceIDs.offset(seqID as isize);
                             *fresh16 = reallocOrExit4(
-                                *mapReferenceIDs.offset(seqID as isize) as *mut ::core::ffi::c_void,
+                                *mapReferenceIDs.offset(seqID as isize) as *mut c_void,
                                 maxCount as size_t,
-                                ::core::mem::size_of::<IDnum>() as size_t,
-                                b"IDnum\0" as *const u8 as *const ::core::ffi::c_char,
+                                size_of::<IDnum>() as size_t,
+                                c"IDnum".as_ptr(),
                             ) as *mut IDnum;
                             let ref mut fresh17 = *mapCoords.offset(seqID as isize);
                             *fresh17 = reallocOrExit4(
-                                *mapCoords.offset(seqID as isize) as *mut ::core::ffi::c_void,
+                                *mapCoords.offset(seqID as isize) as *mut c_void,
                                 maxCount as size_t,
-                                ::core::mem::size_of::<Coordinate>() as size_t,
-                                b"Coordinate\0" as *const u8 as *const ::core::ffi::c_char,
+                                size_of::<Coordinate>() as size_t,
+                                c"Coordinate".as_ptr(),
                             ) as *mut Coordinate;
                         }
                     }
-                    free(refArray as *mut ::core::ffi::c_void);
+                    free(refArray as *mut c_void);
                 }
+                *mapCount.offset(seqID as isize) = counter;
                 advanceCnySeqCurrentRead(&raw mut seqReadInfo);
                 seqID += 1;
             }
         } else {
             while !seqFile.is_null() && {
-                c = getc(seqFile) as ::core::ffi::c_char;
-                c as ::core::ffi::c_int != EOF
+                c = getc(seqFile);
+                c != EOF
             } {
-                if c as ::core::ffi::c_int == '>' as i32 {
+                if c == '>' as i32 {
                     *mapCount.offset(seqID as isize) = counter;
                     counter = 0 as Coordinate;
                     maxCount = 20 as Coordinate;
-                    fgets(&raw mut line as *mut ::core::ffi::c_char, MAXLINE, seqFile);
-                    sscanf(
-                        &raw mut line as *mut ::core::ffi::c_char,
-                        b"%*[^\t]\t%li\t\0" as *const u8 as *const ::core::ffi::c_char,
-                        &raw mut long_var,
-                    );
+                    (long_var, _) = readSequenceHeader(seqFile, &raw mut line as *mut c_char);
+                    if long_var < 1 || long_var > sequenceCount as c_long {
+                        exitErrorf!(
+                            EXIT_FAILURE,
+                            false_0 as boolean,
+                            c"Invalid sequence number %ld in %s".as_ptr(),
+                            long_var,
+                            seqFilename,
+                        );
+                    }
                     seqID = long_var as IDnum;
                     let ref mut fresh18 = *mapReferenceIDs.offset(seqID as isize);
                     *fresh18 = callocOrExit3(
                         maxCount as size_t,
-                        ::core::mem::size_of::<IDnum>() as size_t,
-                        b"IDnum\0" as *const u8 as *const ::core::ffi::c_char,
+                        size_of::<IDnum>() as size_t,
+                        c"IDnum".as_ptr(),
                     ) as *mut IDnum;
                     let ref mut fresh19 = *mapCoords.offset(seqID as isize);
                     *fresh19 = callocOrExit3(
                         maxCount as size_t,
-                        ::core::mem::size_of::<Coordinate>() as size_t,
-                        b"Coordinate\0" as *const u8 as *const ::core::ffi::c_char,
+                        size_of::<Coordinate>() as size_t,
+                        c"Coordinate".as_ptr(),
                     ) as *mut Coordinate;
-                } else if c as ::core::ffi::c_int == 'M' as i32 {
-                    fgets(&raw mut line as *mut ::core::ffi::c_char, MAXLINE, seqFile);
-                    sscanf(
-                        &raw mut line as *mut ::core::ffi::c_char,
-                        b"\t%li\t%lli\n\0" as *const u8 as *const ::core::ffi::c_char,
+                } else if c == 'M' as i32 {
+                    fgets(&raw mut line as *mut c_char, MAXLINE, seqFile);
+                    // Otherwise this is a letter of the sequence.
+                    if sscanf!(
+                        &raw mut line as *mut c_char,
+                        c"\t%li\t%lli\n".as_ptr(),
                         &raw mut long_var,
                         &raw mut longlong_var,
+                    ) != 2
+                        || (*mapReferenceIDs.offset(seqID as isize)).is_null()
+                    {
+                        continue;
+                    }
+                    checkMapping(
+                        long_var,
+                        longlong_var,
+                        referenceSequenceCount,
+                        seqID,
+                        seqFilename,
                     );
                     *(*mapReferenceIDs.offset(seqID as isize)).offset(counter as isize) =
                         long_var as IDnum;
@@ -3414,21 +2907,20 @@ pub unsafe extern "C" fn inputSequenceArrayIntoSplayTableAndArchive(
                         longlong_var as Coordinate;
                     counter += 1;
                     if counter == maxCount {
-                        maxCount = (maxCount as ::core::ffi::c_long * 2 as ::core::ffi::c_long)
-                            as Coordinate;
+                        maxCount = (maxCount as c_long * 2 as c_long) as Coordinate;
                         let ref mut fresh20 = *mapReferenceIDs.offset(seqID as isize);
                         *fresh20 = reallocOrExit4(
-                            *mapReferenceIDs.offset(seqID as isize) as *mut ::core::ffi::c_void,
+                            *mapReferenceIDs.offset(seqID as isize) as *mut c_void,
                             maxCount as size_t,
-                            ::core::mem::size_of::<IDnum>() as size_t,
-                            b"IDnum\0" as *const u8 as *const ::core::ffi::c_char,
+                            size_of::<IDnum>() as size_t,
+                            c"IDnum".as_ptr(),
                         ) as *mut IDnum;
                         let ref mut fresh21 = *mapCoords.offset(seqID as isize);
                         *fresh21 = reallocOrExit4(
-                            *mapCoords.offset(seqID as isize) as *mut ::core::ffi::c_void,
+                            *mapCoords.offset(seqID as isize) as *mut c_void,
                             maxCount as size_t,
-                            ::core::mem::size_of::<Coordinate>() as size_t,
-                            b"Coordinate\0" as *const u8 as *const ::core::ffi::c_char,
+                            size_of::<Coordinate>() as size_t,
+                            c"Coordinate".as_ptr(),
                         ) as *mut Coordinate;
                     }
                 }
@@ -3436,11 +2928,12 @@ pub unsafe extern "C" fn inputSequenceArrayIntoSplayTableAndArchive(
         }
     }
     if !seqFile.is_null() {
+        *mapCount.offset(seqID as isize) = counter;
         fclose(seqFile);
     }
     if seqReadInfo.m_bIsBinary != 0 {
         if !seqReadInfo.m_pReadBuffer.is_null() {
-            free(seqReadInfo.m_pReadBuffer as *mut ::core::ffi::c_void);
+            free(seqReadInfo.m_pReadBuffer as *mut c_void);
         }
         fclose(seqReadInfo.m_pFile);
     }
@@ -3457,34 +2950,24 @@ pub unsafe extern "C" fn inputSequenceArrayIntoSplayTableAndArchive(
                 |index| {
                     let mut second_in_pair: boolean = 0;
                     if index % 1000000 as IDnum == 0 as IDnum {
-                        velvetLog(
-                            b"Inputting sequence %li / %li\n\0" as *const u8
-                                as *const ::core::ffi::c_char,
-                            index as ::core::ffi::c_long,
-                            sequenceCount as ::core::ffi::c_long,
+                        velvetLog!(
+                            c"Inputting sequence %li / %li\n".as_ptr(),
+                            index as c_long,
+                            sequenceCount as c_long,
                         );
-                        fflush(stdout);
                     }
-                    if *(*reads).categories.offset(index as isize) as ::core::ffi::c_int
-                        == REFERENCE
-                    {
-                        velvetLog(
-                            b"Reference sequence placed after a non-reference read!\n\0"
-                                as *const u8
-                                as *const ::core::ffi::c_char,
+                    if *(*reads).categories.offset(index as isize) as c_int == REFERENCE {
+                        velvetLog!(
+                            c"Reference sequence placed after a non-reference read!\n".as_ptr(),
                         );
-                        velvetLog(
-                        b">> Please re-order the filenames in your command line so as to have the reference sequence files before all the others\n\0"
-                            as *const u8 as *const ::core::ffi::c_char,
+                        velvetLog!(
+                        c">> Please re-order the filenames in your command line so as to have the reference sequence files before all the others\n".as_ptr(),
                     );
-                        crate::src::globals::exit_debug(0 as ::core::ffi::c_int);
+                        crate::src::globals::exit_debug(EXIT_FAILURE);
                     }
-                    second_in_pair = (*(*reads).categories.offset(index as isize)
-                        as ::core::ffi::c_int
-                        % 2 as ::core::ffi::c_int
-                        != 0
-                        && isSecondInPair(reads, index) as ::core::ffi::c_int != 0)
-                        as ::core::ffi::c_int as boolean;
+                    second_in_pair = (*(*reads).categories.offset(index as isize) as c_int % 2 != 0
+                        && isSecondInPair(reads, index) as c_int != 0)
+                        as c_int as boolean;
                     if !(*table).kmerOccurenceTable.is_null() {
                         inputSequenceIntoSplayTable(
                             array,
@@ -3520,33 +3003,31 @@ pub unsafe extern "C" fn inputSequenceArrayIntoSplayTableAndArchive(
     gettimeofday(&raw mut end, NULL_0);
     diff.tv_sec = end.tv_sec - start.tv_sec;
     diff.tv_usec = end.tv_usec - start.tv_usec;
-    if diff.tv_usec < 0 as ::core::ffi::c_long {
+    if diff.tv_usec < 0 as c_long {
         diff.tv_sec -= 1;
-        diff.tv_usec += 1000000 as ::core::ffi::c_long;
+        diff.tv_usec += 1000000 as c_long;
     }
-    velvetLog(
-        b" === Sequences loaded in %ld.%06ld s\n\0" as *const u8 as *const ::core::ffi::c_char,
+    velvetLog!(
+        c" === Sequences loaded in %ld.%06ld s\n".as_ptr(),
         diff.tv_sec,
         diff.tv_usec,
     );
     fclose(outfile);
     if !mapReferenceIDs.is_null() {
-        free(mapReferenceIDs as *mut ::core::ffi::c_void);
-        free(mapCoords as *mut ::core::ffi::c_void);
-        free(mapCount as *mut ::core::ffi::c_void);
+        free(mapReferenceIDs as *mut c_void);
+        free(mapCoords as *mut c_void);
+        free(mapCount as *mut c_void);
     }
     if !referenceMasks.is_null() {
-        free(referenceMasks as *mut ::core::ffi::c_void);
+        free(referenceMasks as *mut c_void);
     }
     if !seqReadInfo.m_namesFilename.is_null() {
-        free(seqReadInfo.m_namesFilename as *mut ::core::ffi::c_void);
+        free(seqReadInfo.m_namesFilename as *mut c_void);
     }
-    velvetLog(b"Done inputting sequences\n\0" as *const u8 as *const ::core::ffi::c_char);
+    velvetLog!(c"Done inputting sequences\n".as_ptr());
 }
 
 pub use crate::src::globals::CATEGORIES;
-
-pub use crate::c_abi::_IO_FILE;
 
 pub use crate::src::graphStats::mask_st;
 pub use crate::src::graphStats::readSet_st;
@@ -3557,3 +3038,28 @@ pub use crate::src::kmerOccurenceTable::kmerOccurence_st;
 pub use crate::src::readSet::refInfo_st;
 pub use crate::src::recycleBin::recycleBin_st;
 pub use crate::src::splay::splayNode_st;
+
+/// Undoes what an earlier run in this process left behind.
+pub(crate) unsafe fn reset_globals() {
+    maskMemory = ::core::ptr::null::<RecycleBin>() as *mut RecycleBin;
+    #[cfg(not(feature = "openmp"))]
+    {
+        annotationBuffer = ::core::ptr::null::<StringBuffer>() as *mut StringBuffer;
+    }
+    #[cfg(feature = "openmp")]
+    {
+        annotationBuffer = ::core::ptr::null::<*mut StringBuffer>() as *mut *mut StringBuffer;
+    }
+    #[cfg(feature = "openmp")]
+    {
+        annotationBufferW = ::core::ptr::null::<*mut StringBuffer>() as *mut *mut StringBuffer;
+    }
+    #[cfg(feature = "openmp")]
+    {
+        nbPush = ::core::ptr::null::<c_int>() as *mut c_int;
+    }
+    #[cfg(feature = "openmp")]
+    {
+        annotationReady = std::ptr::null_mut();
+    }
+}

@@ -11,8 +11,8 @@ src/allocArray.c	213	newAllocArrayArray	src/allocArray.rs	newAllocArrayArray	ope
 src/allocArray.c	238	destroyAllocArrayArray	src/allocArray.rs	destroyAllocArrayArray	openmp
 src/allocArray.c	250	allocArrayArrayAllocate	src/allocArray.rs	allocArrayArrayAllocate	openmp
 src/allocArray.c	293	allocArrayArrayFree	src/allocArray.rs	allocArrayArrayFree	openmp
-src/autoOpen.c	10	popenNoStderr	src/autoOpen.rs	popenNoStderr	all
-src/autoOpen.c	47	pcloseNoStderr	src/autoOpen.rs	pcloseNoStderr	all
+src/autoOpen.c	10	popenNoStderr	src/platform/stdio.rs	decompressor	all
+src/autoOpen.c	47	pcloseNoStderr	src/autoOpen.rs	closeFileAuto	all
 src/autoOpen.c	58	openFileAuto	src/autoOpen.rs	openFileAuto	all
 src/autoOpen.c	98	closeFileAuto	src/autoOpen.rs	closeFileAuto	all
 src/binarySequences.c	56	openCnySeqForRead	src/binarySequences.rs	openCnySeqForRead	all
@@ -853,10 +853,10 @@ src/utility.c	31	allocExitError	src/utility.rs	allocExitError	all
 src/utility.c	44	mallocOrExit3	src/utility.rs	mallocOrExit3	all
 src/utility.c	53	callocOrExit3	src/utility.rs	callocOrExit3	all
 src/utility.c	62	reallocOrExit4	src/utility.rs	reallocOrExit4	all
-src/utility.c	74	setProgramName	src/utility.rs	setProgramName	all
-src/utility.c	79	exitErrorf	src/utility.rs	exitErrorf	all
-src/utility.c	98	velvetLog	src/utility.rs	velvetLog	all
-src/utility.c	125	velvetFprintf	src/utility.rs	velvetFprintf	all
+src/utility.c	74	setProgramName	src/api.rs	run	all
+src/utility.c	79	exitErrorf	src/platform.rs	exitErrorf!	all
+src/utility.c	98	velvetLog	src/platform.rs	velvetLog!	all
+src/utility.c	125	velvetFprintf	src/platform.rs	velvetFprintf!	all
 src/utility.c	143	newStringBuffer	src/utility.rs	newStringBuffer	all
 src/utility.c	158	destroyStringBuffer	src/utility.rs	destroyStringBuffer	all
 src/utility.c	168	appendStringBuffer	src/utility.rs	appendStringBuffer	all

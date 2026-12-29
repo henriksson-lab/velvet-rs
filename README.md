@@ -4,6 +4,7 @@ A Rust translation of [Velvet 1.2.10](https://github.com/dzerbino/velvet/tree/89
 (`8929283`), a short-read de novo assembler. It provides the `velveth`
 hashing command and the `velvetg` graph and scaffolding command.
 
+* 2026-12-29 — Fixed bugs of the original, removed all C dependencies, and added a library interface.
 * 2026-12-14 — Added the initial Rust port of both Velvet commands.
 
 ## This is an LLM-mediated faithful translation, not the original code
@@ -24,32 +25,39 @@ This experimental, LLM-assisted port starts from a mechanical translation
 with C2Rust 0.22.1. It follows Velvet's packed k-mer and read layouts, splay tables,
 pooled allocation, graph traversal, and scaffolding. The OpenMP build uses
 the same static loop partitioning, per-thread pools, and double-buffered
-annotation writer as upstream. The Rust writer uses atomic handoff between
-producer and consumer threads.
+annotation writer as upstream, on top of `rayon`. A small Rust layer in
+`src/platform` replaces the C library, so the crate links no C code and also
+compiles for WebAssembly.
+
+Bugs found in the original are fixed rather than reproduced, and results differ
+where those bugs affect them. [BUGS.md](BUGS.md) lists them, and
+[DEVIATIONS.md](DEVIATIONS.md) lists the other differences.
 
 [FILES.tsv](FILES.tsv) maps all 65 C and header files under upstream `src/`.
 [FUNCTIONS.tsv](FUNCTIONS.tsv) maps 862 function definitions by upstream file,
 line, and spelling, and records the build settings where each is present.
 The contributed scripts and standalone tools under upstream `contrib/` are
-outside this package. The executables link the platform C library and zlib.
+outside this package.
 [Henriksson Lab’s Rust translation notes](https://github.com/henriksson-lab/rustification)
 
 ## Compatibility
 
-With multiple OpenMP workers, the order in which reads claim k-mers can
-change the result.
+`velvetg` gives the same result for any number of threads. With more than one
+thread, `velveth` depends on the order in which reads claim k-mers, as upstream
+does. Set `OMP_NUM_THREADS=1` for a reproducible result.
 
 ## Build and run
 
-The tested platform is x86-64 Linux with glibc. Install the zlib development
-package. The pinned Rust nightly supports the C variadic functions used for
-Velvet's logging. An OpenMP build additionally requires GNU libgomp.
+Stable Rust is all that is needed. CI runs the tests on Linux, macOS and Windows.
 
 ```sh
 cargo build --features cli --release --locked
 target/release/velveth assembly 71 -create_binary -shortPaired -fmtAuto -separate R1.fq.gz R2.fq.gz
 target/release/velvetg assembly -exp_cov auto -cov_cutoff auto -scaffolding yes
 ```
+
+Here 71 is the k-mer length. It must be odd and shorter than the reads; 71 suits
+reads of 100 bases or more. The contigs are written to `assembly/contigs.fa`.
 
 Set `VELVET_MAX_KMER_LENGTH` and `VELVET_CATEGORIES` at build time to change
 the packed k-mer capacity or the number of short-read categories. They
@@ -65,6 +73,20 @@ stock makefile configuration.
 | `very-big-assembly` | `VBIGASSEMBLY=1` |
 | `single-coverage` | `SINGLE_COV_CAT=1` |
 | `debug-assembly` | `DEBUG` diagnostics and allocator settings. Use a Cargo debug build for debug symbols. |
+
+## Use as a library
+
+`velveth` and `velvetg` take the arguments of the programs and return an error
+instead of ending the process. Calls run one at a time.
+
+```sh
+cargo add velvet-rs --git https://github.com/henriksson-lab/velvet-rs
+```
+
+```rust
+velvet::velveth(["assembly", "31", "-shortPaired", "-fastq", "-separate", "R1.fq", "R2.fq"])?;
+velvet::velvetg(["assembly", "-exp_cov", "auto", "-cov_cutoff", "auto"])?;
+```
 
 ## Verification
 

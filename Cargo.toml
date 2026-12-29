@@ -1,6 +1,6 @@
 [package]
 name = "velvet-rs"
-version = "1.2.10"
+version = "0.2.0"
 edition = "2021"
 license = "GPL-2.0-or-later"
 description = "Rust translation of the Velvet de novo assembler"
@@ -32,7 +32,7 @@ required-features = ["cli", "color"]
 
 [features]
 cli = []
-openmp = []
+openmp = ["dep:rayon"]
 color = []
 long-sequences = []
 single-coverage = []
@@ -43,3 +43,9 @@ very-big-assembly = ["big-assembly"]
 [profile.release]
 lto = "thin"
 overflow-checks = false
+
+[dependencies]
+flate2 = { version = "1.1", default-features = false, features = ["zlib-rs"] }
+libm = "0.2"
+memchr = "2.7"
+rayon = { version = "1.10", optional = true }

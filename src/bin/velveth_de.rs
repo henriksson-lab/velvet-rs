@@ -1,3 +1,3 @@
-fn main() {
-    velvet::src::run::main();
+fn main() -> std::process::ExitCode {
+    velvet::command("velveth", velvet::velveth)
 }
