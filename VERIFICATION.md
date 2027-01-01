@@ -21,7 +21,7 @@ file of both commands byte for byte, except for `Log` and the timestamp in binar
 reads. It covers fifteen combinations of formats and options on generated data.
 
 [tests/upstream_fixes.patch](tests/upstream_fixes.patch) repairs, in the C code, the
-[bugs](BUGS.md) that these cases run into. Without it, results differ where the
+[bugs](UPSTREAM_BUGS.md) that these cases run into. Without it, results differ where the
 original is wrong.
 
 ```sh

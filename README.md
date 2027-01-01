@@ -24,7 +24,7 @@ library that assembles reads in memory, and a program with the original commands
 
 ## Compatibility
 
-Results differ from the original where it has [bugs](BUGS.md), which are fixed here.
+Results differ from the original where it has [bugs](UPSTREAM_BUGS.md), which are fixed here.
 There are a few [other differences](DEVIATIONS.md).
 
 The result is the same in every run and for any number of threads, unlike that of

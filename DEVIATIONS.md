@@ -1,66 +1,139 @@
-# Deviations from the original
+# Deviations from upstream Velvet
 
-Differences that are not bug fixes. For those, see [BUGS.md](BUGS.md).
+- Format: 1
+- Upstream: Velvet 1.2.10, commit 89292832a4b4
+- Audited: 2026-12-29, unknown rounds
+- Not covered: unknown
 
-## Platform
+Differences that are not bug fixes. For those, see [UPSTREAM_BUGS.md](UPSTREAM_BUGS.md).
 
-- The original's use of the C library and zlib is replaced by Rust code, so the crate
-  links no C library and also compiles for WebAssembly.
-- `sort` replaces `qsort`, whose order of equal elements depends on the platform.
-  The order is fixed here. With `-reference` or `-strand_specific`, a k-mer that
-  occurs more than once can therefore be resolved differently.
-- The buffer size of the binary format is fixed. The original asks the operating
-  system for its page size.
-- Text is classified as in the C locale, whatever the user's locale.
-- Dates in `Log` are in UTC, and the command line there names the program without its
-  path.
-- `erf` and `exp` come from `libm`. Results could differ from another C
-  library in the last digit. No difference was seen in any output.
+### VELVET-D001: No C libraries
+- Reason: portability
+- Output: none
+- Upstream: uses the C library and zlib
+- Here: Rust code only
 
-## Files and commands
+The crate links no C library and also compiles for WebAssembly.
 
-- Links and removals call the file system directly instead of a shell, so paths may
-  contain spaces and other special characters.
-- `-fmtAuto` decompresses gzip itself. For bzip2 it still runs an installed program,
-  such as `pbunzip2` or `bunzip2`.
-- A read, write or decompression that fails is an error.
-- A file that holds only the secondary or supplementary SAM/BAM record of a read does
-  not yield that read, because those records are skipped.
-- Sequence names are cut to 4000 characters.
-- `velveth` exits with status 1 for an invalid k-mer length.
-- Option values that are not numbers, categories that do not exist, and insert lengths
-  out of range are refused.
-- With `-reference` and `-long_mult_cutoff 1`, contigs can contain reference sequence that
-  no read covers, also where the sample has a deletion. The original leaves such stretches
-  out without a sign, even where the sample has them.
+### VELVET-D002: Order of equal elements when sorting
+- Reason: determinism
+- Output: content
+- Upstream: `qsort`, whose order of equal elements depends on the platform
+- Here: `sort`, with a fixed order
 
-## Program and library
+With `-reference` or `-strand_specific`, a k-mer that occurs more than once can therefore be resolved
+differently.
 
-- There is one program, `velvet`, with `velveth` and `velvetg` as commands. Their
-  arguments and files are those of the original programs.
-- The library does the same in memory and gives the same contigs as the two commands.
-  Roadmaps are passed on directly, and only the small preliminary graph is still
-  written out as text, to memory. Calls run one at a time, because the translated code
-  keeps its state in global variables.
-- The library refuses an even or too long k-mer length, which `velveth` changes instead.
-- SAM/BAM alignments to references, the AMOS and alignment files, and the filtered
-  contigs are only available from the commands.
-- One process now holds what two did in turn. The peak of live memory stays about the
-  same, but allocators that keep freed memory, as on macOS, make it look larger.
-- Errors are returned by unwinding. With `panic = "abort"`, and by default on
-  WebAssembly, an error ends the process instead. The library checks settings and reads
-  before that, and returns those errors in any case.
+### VELVET-D003: Fixed buffer size of the binary format
+- Reason: determinism
+- Output: none
+- Upstream: asks the operating system for its page size
+- Here: the size is fixed
 
-## Threads
+### VELVET-D004: Contents of `Log`
+- Reason: portability
+- Output: formatting
+- Upstream: local time, and the program as it was called
+- Here: dates are in UTC, and the command line names the program without its path
 
-- OpenMP is replaced by `rayon`. `OMP_NUM_THREADS` has the same meaning.
-- The result is the same for any number of threads. That of `velveth` is also the same
-  as without `openmp`, and as that of the original with one thread. With paired reads,
-  `velvetg` can differ slightly from a build without `openmp`, which uses the order of
-  the original.
-- `velveth` takes the reads in batches. Within a batch, threads look up k-mers in any
-  order, but each k-mer goes to the first read that holds it. The threads then number the
-  k-mers of each read and write the roadmaps, which are put into the file in order.
+### VELVET-D005: `erf` and `exp` come from `libm`
+- Reason: portability
+- Output: numeric
+- Upstream: uses those of the C library
+- Here: uses the crate `libm`
+
+Results could differ from another C library in the last digit. No difference was seen in any output.
+
+### VELVET-D006: `-fmtAuto` decompresses gzip itself
+- Reason: portability
+- Output: none
+- Upstream: runs an installed program
+- Here: reads gzip itself, and runs a program only for bzip2, such as `pbunzip2` or `bunzip2`
+
+### VELVET-D007: Reads with only a secondary or supplementary record
+- Reason: safety
+- Output: content
+- Upstream: uses such records as reads
+- Here: a file that holds only the secondary or supplementary SAM/BAM record of a read does not yield that read
+
+This follows from skipping those records, see VELVET-B009 in [UPSTREAM_BUGS.md](UPSTREAM_BUGS.md).
+
+### VELVET-D008: Long sequence names are cut
+- Reason: safety
+- Output: content
+- Upstream: copies names into fixed-size buffers, which long names overflow
+- Here: names are cut to 4000 characters
+
+See VELVET-B067 in [UPSTREAM_BUGS.md](UPSTREAM_BUGS.md).
+
+### VELVET-D009: Contigs can contain reference sequence that no read covers
+- Reason: feature
+- Output: content
+- Upstream: leaves such stretches out without a sign, even where the sample has them
+- Here: takes them from the reference, also where the sample has a deletion
+
+This happens with `-reference` and `-long_mult_cutoff 1`. See VELVET-B033 in
+[UPSTREAM_BUGS.md](UPSTREAM_BUGS.md).
+
+### VELVET-D010: One program
+- Reason: api
+- Output: none
+- Upstream: two programs, `velveth` and `velvetg`
+- Here: one program, `velvet`, with these two as commands
+
+Their arguments and files are those of the original programs.
+
+### VELVET-D011: The library assembles in memory
+- Reason: api
+- Output: none
+- Upstream: has no library
+- Here: gives the same contigs as the two commands
+
+Roadmaps are passed on directly, and only the small preliminary graph is still written out as text, to memory.
+Calls run one at a time, because the translated code keeps its state in global variables.
+
+One process now holds what two did in turn. The peak of live memory stays about the same, but allocators that
+keep freed memory, as on macOS, make it look larger.
+
+### VELVET-D012: The library refuses an even or too long k-mer length
+- Reason: api
+- Output: none
+- Upstream: `velveth` changes it instead
+- Here: the library returns an error, the command changes it as the original does
+
+### VELVET-D013: Some results are only available from the commands
+- Reason: unsupported
+- Output: none
+- Upstream: not applicable, as it has no library
+- Here: the library lacks SAM/BAM alignments to references, the AMOS and alignment files, and the filtered contigs
+
+### VELVET-D014: Errors of the library are returned by unwinding
+- Reason: api
+- Output: none
+- Upstream: exits
+- Here: the library returns an error
+
+With `panic = "abort"`, and by default on WebAssembly, an error ends the process instead. The library checks
+settings and reads before that, and returns those errors in any case.
+
+### VELVET-D015: `rayon` instead of OpenMP
+- Reason: portability
+- Output: none
+- Upstream: OpenMP
+- Here: `rayon`; `OMP_NUM_THREADS` has the same meaning
+
+### VELVET-D016: The result is the same for any number of threads
+- Reason: determinism
+- Output: content
+- Upstream: depends on the number of threads and on timing, see VELVET-B080 and VELVET-B081 in [UPSTREAM_BUGS.md](UPSTREAM_BUGS.md)
+- Here: that of `velveth` is also the same as without `openmp`, and as that of the original with one thread
+
+With paired reads, `velvetg` can differ slightly from a build without `openmp`, which uses the order of the
+original.
+
+`velveth` takes the reads in batches. Within a batch, threads look up k-mers in any order, but each k-mer goes
+to the first read that holds it. The threads then number the k-mers of each read and write the roadmaps, which
+are put into the file in order.
 
 ## Known limitations shared with the original
 
@@ -84,3 +157,7 @@ Differences that are not bug fixes. For those, see [BUGS.md](BUGS.md).
   distant nodes can be dropped. The original applies the wrong insert length to
   libraries after the first, which partly hides this. In simulations both do equally well.
 - Without the `long-sequences` feature, reads are limited to 32,767 bases.
+
+## Same as the original
+
+- Text is classified as in the C locale, whatever the user's locale. The original never calls `setlocale`.
