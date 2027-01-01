@@ -12,10 +12,10 @@ fn genome(length: usize, seed: u64) -> Vec<u8> {
     (0..length).map(|_| base()).collect()
 }
 
-/// More than one thread makes the result depend on timing.
-fn one_thread() {
+/// The same on every machine
+fn four_threads() {
     static ONCE: std::sync::Once = std::sync::Once::new();
-    ONCE.call_once(|| std::env::set_var("OMP_NUM_THREADS", "1"));
+    ONCE.call_once(|| std::env::set_var("OMP_NUM_THREADS", "4"));
 }
 
 fn reads(genome: &[u8]) -> Reads {
@@ -27,7 +27,7 @@ fn reads(genome: &[u8]) -> Reads {
 }
 
 fn assemble(reads: &Reads, k: usize) -> Assembly {
-    one_thread();
+    four_threads();
     let assembler = Assembler::new(k).expected_coverage(Coverage::Auto);
     assembler.assemble(reads).unwrap()
 }
@@ -85,7 +85,7 @@ fn runs_inside_another_thread_pool() {
 #[test]
 fn handles_input_without_contigs() {
     let tracked = |reads: &Reads| {
-        one_thread();
+        four_threads();
         let assembler = Assembler::new(31).track_reads(true);
         let assembly = assembler.assemble(reads).unwrap();
         assert_eq!(assembly.contigs, []);

@@ -41,7 +41,7 @@ use crate::src::readSet::{convertSequences, isCreateBinary, isSecondInPair};
 use crate::src::recycleBin::{allocatePointer, destroyRecycleBin, newRecycleBin};
 #[cfg(feature = "openmp")]
 #[allow(unused_imports)]
-use crate::src::splay::initSplayTreeMemory;
+use crate::src::splay::{claimOccurenceInSplayTree, initSplayTreeMemory, SplayNode};
 #[allow(unused_imports)]
 use crate::src::splay::{destroyAllSplayTrees, findOrInsertOccurenceInSplayTree};
 #[allow(unused_imports)]
@@ -146,144 +146,33 @@ pub static debug: boolean = false_0 as boolean;
 
 pub const HASH_BUCKETS_NB: c_int = 16777216;
 
-#[cfg(feature = "openmp")]
-pub const NB_PUSH: c_int = 32;
-
-#[cfg(not(feature = "openmp"))]
 pub const BUFFER_SIZE: c_int = 1024;
 
-#[cfg(feature = "openmp")]
-pub const BUFFER_SIZE: c_int = 4096;
-
-#[cfg(not(feature = "openmp"))]
-pub static mut annotationBuffer: *mut StringBuffer =
-    ::core::ptr::null::<StringBuffer>() as *mut StringBuffer;
-
-#[cfg(feature = "openmp")]
+/// One for each sequence or group of sequences that is hashed at the same time.
 static mut annotationBuffer: *mut *mut StringBuffer =
     ::core::ptr::null::<*mut StringBuffer>() as *mut *mut StringBuffer;
 
-#[cfg(feature = "openmp")]
-static mut annotationBufferW: *mut *mut StringBuffer =
-    ::core::ptr::null::<*mut StringBuffer>() as *mut *mut StringBuffer;
-
-#[cfg(feature = "openmp")]
-static mut nbPush: *mut c_int = ::core::ptr::null::<c_int>() as *mut c_int;
-
-#[cfg(feature = "openmp")]
-use std::sync::atomic::{AtomicBool, Ordering};
-
-#[cfg(feature = "openmp")]
-static PRODUCING: AtomicBool = AtomicBool::new(true);
-
-#[cfg(feature = "openmp")]
-static mut annotationReady: *mut AtomicBool = std::ptr::null_mut();
-
-#[cfg(feature = "openmp")]
 unsafe fn initAnnotationBuffers() {
-    let mut n: c_int = 0;
-    let mut i: c_int = 0;
-    n = omp_get_max_threads();
-    annotationReady = callocOrExit3(
-        n as size_t,
-        std::mem::size_of::<AtomicBool>(),
-        c"annotation readiness".as_ptr(),
-    )
-    .cast();
     annotationBuffer = callocOrExit3(
-        n as size_t,
+        slotCount(),
         size_of::<*mut StringBuffer>() as size_t,
         c"StringBuffer*".as_ptr(),
     ) as *mut *mut StringBuffer;
-    annotationBufferW = callocOrExit3(
-        n as size_t,
-        size_of::<*mut StringBuffer>() as size_t,
-        c"StringBuffer*".as_ptr(),
-    ) as *mut *mut StringBuffer;
-    nbPush =
-        callocOrExit3(n as size_t, size_of::<c_int>() as size_t, c"int".as_ptr()) as *mut c_int;
-    i = 0;
-    while i < n {
-        let ref mut fresh6 = *annotationBuffer.offset(i as isize);
-        *fresh6 = newStringBuffer(BUFFER_SIZE as size_t);
-        let ref mut fresh7 = *annotationBufferW.offset(i as isize);
-        *fresh7 = newStringBuffer(BUFFER_SIZE as size_t);
-        i += 1;
+    for slot in 0..slotCount() {
+        *annotationBuffer.add(slot) = newStringBuffer(BUFFER_SIZE as size_t);
     }
 }
 
-#[cfg(feature = "openmp")]
 unsafe fn destroyAnnotationBuffers() {
-    let mut n: c_int = 0;
-    let mut i: c_int = 0;
-    n = omp_get_max_threads();
-    i = 0;
-    while i < n {
-        destroyStringBuffer(*annotationBuffer.offset(i as isize), 1 as boolean);
-        destroyStringBuffer(*annotationBufferW.offset(i as isize), 1 as boolean);
-        i += 1;
+    for slot in 0..slotCount() {
+        destroyStringBuffer(*annotationBuffer.add(slot), 1 as boolean);
     }
     free(annotationBuffer as *mut c_void);
-    free(annotationBufferW as *mut c_void);
-    free(nbPush as *mut c_void);
-    free(annotationReady.cast());
-    annotationReady = std::ptr::null_mut();
     annotationBuffer = ::core::ptr::null_mut::<*mut StringBuffer>();
-    annotationBufferW = ::core::ptr::null_mut::<*mut StringBuffer>();
-    nbPush = ::core::ptr::null_mut::<c_int>();
-}
-
-#[cfg(feature = "openmp")]
-unsafe fn pushBufferCommit(mut thread: c_int) {
-    let slot = thread as usize;
-    let ready = &*annotationReady.add(slot);
-    let mut spins = 0;
-    while ready.load(Ordering::Acquire) {
-        crate::omp::pause(&mut spins);
-    }
-    std::ptr::swap(annotationBuffer.add(slot), annotationBufferW.add(slot));
-    ready.store(true, Ordering::Release);
-}
-
-#[cfg(feature = "openmp")]
-unsafe fn pushBuffer(mut thread: c_int) {
-    let ref mut fresh10 = *nbPush.offset(thread as isize);
-    *fresh10 += 1;
-    if *fresh10 == NB_PUSH {
-        *nbPush.offset(thread as isize) = 0;
-        pushBufferCommit(thread);
-    }
-}
-
-#[cfg(feature = "openmp")]
-unsafe fn writeBuffers(mut outFile: *mut FILE, mut nbThreads: c_int) {
-    for slot in 0..nbThreads as usize {
-        let ready = &*annotationReady.add(slot);
-        if ready.load(Ordering::Acquire) {
-            let buffer = *annotationBufferW.add(slot);
-            if *(*buffer).str_0 != 0 {
-                velvetFprintf!(outFile, c"%s".as_ptr(), (*buffer).str_0);
-                resetStringBuffer(buffer);
-            }
-            ready.store(false, Ordering::Release);
-        }
-    }
-}
-
-#[cfg(feature = "openmp")]
-unsafe fn bufferWritter(mut outFile: *mut FILE) {
-    let mut n: c_int = 0;
-    n = omp_get_max_threads();
-    let mut spins = 0;
-    while PRODUCING.load(Ordering::Acquire) {
-        writeBuffers(outFile, n);
-        crate::omp::pause(&mut spins);
-    }
-    writeBuffers(outFile, n);
 }
 
 /// Starts the roadmap of a sequence, as text or for the library.
-unsafe fn archiveHeader(seqID: IDnum, thread: c_int) {
+unsafe fn archiveHeader(seqID: IDnum, slot: usize) {
     if !collector.is_null() {
         return;
     }
@@ -293,22 +182,22 @@ unsafe fn archiveHeader(seqID: IDnum, thread: c_int) {
         c"ROADMAP %li\n".as_ptr(),
         seqID as c_long,
     );
-    appendLine(&raw mut lineBuffer as *mut c_char, thread);
+    appendLine(&raw mut lineBuffer as *mut c_char, slot);
 }
 
-/// Adds an annotation to the roadmap of `seqID`, the last one started by `thread`.
+/// Adds an annotation to the roadmap of `seqID`, the last one started in `slot`.
 unsafe fn archiveAnnotation(
     seqID: IDnum,
     referenceSequenceID: IDnum,
     position: Coordinate,
     start: Coordinate,
     finish: Coordinate,
-    thread: c_int,
+    slot: usize,
 ) {
     if !collector.is_null() {
         RoadMapCollector::add(
             collector,
-            thread,
+            slot,
             seqID,
             referenceSequenceID,
             position,
@@ -326,21 +215,17 @@ unsafe fn archiveAnnotation(
         start as c_longlong,
         finish as c_longlong,
     );
-    appendLine(&raw mut lineBuffer as *mut c_char, thread);
+    appendLine(&raw mut lineBuffer as *mut c_char, slot);
 }
 
-/// Hands the finished roadmap to the file, or to the thread that writes it.
-unsafe fn flushAnnotations(file: *mut FILE, thread: c_int) {
+/// Writes the finished roadmaps of `slot` to the file.
+unsafe fn flushAnnotations(file: *mut FILE, slot: usize) {
     if !collector.is_null() {
         return;
     }
-    #[cfg(not(feature = "openmp"))]
-    {
-        velvetFprintf!(file, c"%s".as_ptr(), (*annotationBuffer).str_0,);
-        resetStringBuffer(annotationBuffer);
-    }
-    #[cfg(feature = "openmp")]
-    pushBuffer(thread);
+    let buffer = *annotationBuffer.add(slot);
+    velvetFprintf!(file, c"%s".as_ptr(), (*buffer).str_0);
+    resetStringBuffer(buffer);
 }
 
 /// Receives the roadmaps instead of a file, if not null.
@@ -362,11 +247,7 @@ pub(crate) unsafe fn collectRoadMaps(
     {
         referenceCount += 1;
     }
-    #[cfg(feature = "openmp")]
-    let threads = omp_get_max_threads();
-    #[cfg(not(feature = "openmp"))]
-    let threads = 1;
-    let mut roadmaps = RoadMapCollector::new(threads, sequenceCount);
+    let mut roadmaps = RoadMapCollector::new(slotCount(), sequenceCount);
     collector = &raw mut roadmaps;
 
     let kmerCount = countReferenceKmers(reads, (*table).WORDLENGTH);
@@ -391,7 +272,6 @@ pub(crate) unsafe fn collectRoadMaps(
             inputReferenceIntoSplayTable(
                 getTightStringInArray(array, index),
                 table,
-                ::core::ptr::null_mut(),
                 index + 1,
                 *referenceMasks.offset(index as isize),
             );
@@ -403,20 +283,7 @@ pub(crate) unsafe fn collectRoadMaps(
         }
         sortKmerOccurenceTable((*table).kmerOccurenceTable);
     }
-    for_each_sequence(referenceCount, sequenceCount, |index| {
-        let second_in_pair = *(*reads).categories.offset(index as isize) as c_int % 2 != 0
-            && isSecondInPair(reads, index) != 0;
-        inputSequenceIntoSplayTable(
-            array,
-            table,
-            ::core::ptr::null_mut(),
-            second_in_pair as boolean,
-            ::core::ptr::null_mut(),
-            ::core::ptr::null_mut(),
-            0,
-            index + 1,
-        );
-    });
+    hashSequences(reads, table, ::core::ptr::null_mut(), referenceCount, None);
     collector = ::core::ptr::null_mut();
     roadmaps.finish(referenceCount, (*table).WORDLENGTH, (*table).double_strand)
 }
@@ -428,14 +295,8 @@ unsafe fn for_each_sequence(first: IDnum, end: IDnum, work: impl Fn(IDnum)) {
     (first..end).for_each(work);
 }
 
-#[cfg(not(feature = "openmp"))]
-unsafe fn appendLine(mut line: *mut c_char, mut thread: c_int) {
-    appendStringBuffer(annotationBuffer, line);
-}
-
-#[cfg(feature = "openmp")]
-unsafe fn appendLine(mut line: *mut c_char, mut thread: c_int) {
-    appendStringBuffer(*annotationBuffer.offset(thread as isize), line);
+unsafe fn appendLine(line: *mut c_char, slot: usize) {
+    appendStringBuffer(*annotationBuffer.add(slot), line);
 }
 
 #[cfg(not(feature = "openmp"))]
@@ -670,7 +531,8 @@ unsafe fn doFindOrInsertOccurenceInSplayTree(
     return ret;
 }
 
-unsafe fn findOrInsertOccurenceInSplayTable(
+/// Whether the references decide where this k-mer belongs, and where that is.
+unsafe fn findReferenceOccurence(
     mut kmer: *mut Kmer,
     mut seqID: *mut IDnum,
     mut position: *mut Coordinate,
@@ -697,7 +559,7 @@ unsafe fn findOrInsertOccurenceInSplayTable(
         }
         return true_0 as boolean;
     } else if !coords.is_null() && *coords.offset(readIndex as isize) != 0 {
-        return doFindOrInsertOccurenceInSplayTree(kmer, seqID, position, table);
+        return false_0 as boolean;
     }
     if debug != 0 {
         abort();
@@ -736,322 +598,414 @@ unsafe fn findOrInsertOccurenceInSplayTable(
             }
         }
     }
-    return doFindOrInsertOccurenceInSplayTree(kmer, seqID, position, table);
+    return false_0 as boolean;
 }
 
-#[cfg(not(feature = "openmp"))]
-unsafe fn printAnnotations(
-    mut sequenceIDs: *mut IDnum,
-    mut coords: *mut Coordinate,
-    mut array: *mut TightString,
-    mut table: *mut SplayTable,
-    mut file: *mut FILE,
-    mut second_in_pair: boolean,
-    mut seqID: IDnum,
-) {
-    let mut readNucleotideIndex: Coordinate = 0 as Coordinate;
-    let mut writeNucleotideIndex: Coordinate = 0 as Coordinate;
-    let mut word: Kmer = Kmer::ZERO;
-    let mut antiWord: Kmer = Kmer::ZERO;
-    let mut annotationClosed: boolean = true_0 as boolean;
-    let mut sequenceID: IDnum = 0;
-    let mut coord: Coordinate = 0;
-    let mut found: boolean = 0;
-    let mut position: Coordinate = 0 as Coordinate;
-    let mut start: Coordinate = 0 as Coordinate;
-    let mut finish: Coordinate = 0 as Coordinate;
-    let mut referenceSequenceID: IDnum = 0 as IDnum;
-    let mut nucleotide: Nucleotide = 0;
-    let mut tString: *mut TightString = getTightStringInArray(array, seqID - 1 as IDnum);
-    let mut thread: c_int = 0;
-    clearKmer(&raw mut word);
-    clearKmer(&raw mut antiWord);
-    if debug != 0 {
-        abort();
+/// Joins the k-mers of a sequence that earlier sequences hold into annotations.
+struct Annotator {
+    seqID: IDnum,
+    slot: usize,
+    /// How many k-mers were seen here first. Positions in a sequence count only these.
+    newKmers: Coordinate,
+    /// Sequence, position, start and finish of the annotation that may still grow
+    open: Option<(IDnum, Coordinate, Coordinate, Coordinate)>,
+}
+
+impl Annotator {
+    unsafe fn new(seqID: IDnum, slot: usize) -> Self {
+        archiveHeader(seqID, slot);
+        Annotator {
+            seqID,
+            slot,
+            newKmers: 0,
+            open: None,
+        }
     }
-    archiveHeader(seqID, thread);
-    if getLength(tString) < (*table).WORDLENGTH as IDnum {
-        flushAnnotations(file, thread);
+
+    /// The next k-mer was first seen in `sequenceID`, which is negative for the other strand.
+    unsafe fn add(&mut self, sequenceID: IDnum, coord: Coordinate) {
+        let step = if sequenceID > 0 { 1 } else { -1 };
+        match &mut self.open {
+            Some((reference, _, _, finish)) if *reference == sequenceID && *finish == coord => {
+                *finish += step;
+            }
+            _ => {
+                self.close();
+                self.open = Some((sequenceID, self.newKmers, coord, coord + step));
+            }
+        }
+    }
+
+    /// The next k-mer was not seen before.
+    unsafe fn addNew(&mut self) {
+        self.close();
+        self.newKmers += 1;
+    }
+
+    unsafe fn close(&mut self) {
+        if let Some((sequenceID, position, start, finish)) = self.open.take() {
+            archiveAnnotation(self.seqID, sequenceID, position, start, finish, self.slot);
+        }
+    }
+}
+
+/// The mappings of all sequences to the references, as lists indexed by sequence number.
+#[derive(Clone, Copy)]
+struct Mappings {
+    sequences: *mut *mut IDnum,
+    coords: *mut *mut Coordinate,
+    counts: *mut Coordinate,
+}
+
+/// What hashing a sequence needs to know.
+struct HashInput {
+    reads: *mut ReadSet,
+    table: *mut SplayTable,
+    mappings: Option<Mappings>,
+}
+
+impl HashInput {
+    unsafe fn length(&self, index: IDnum) -> Coordinate {
+        getLength(getTightStringInArray((*self.reads).tSequences, index)) as Coordinate
+    }
+
+    unsafe fn kmerCount(&self, index: IDnum) -> usize {
+        (self.length(index) - (*self.table).WORDLENGTH as Coordinate + 1).max(0) as usize
+    }
+
+    unsafe fn check(&self, index: IDnum) {
+        if index % 1000000 as IDnum == 0 as IDnum {
+            velvetLog!(
+                c"Inputting sequence %li / %li\n".as_ptr(),
+                index as c_long,
+                (*self.reads).readCount as c_long,
+            );
+        }
+        if *(*self.reads).categories.offset(index as isize) as c_int == REFERENCE {
+            velvetLog!(c"Reference sequence placed after a non-reference read!\n".as_ptr(),);
+            velvetLog!(
+                c">> Please re-order the filenames in your command line so as to have the reference sequence files before all the others\n".as_ptr(),
+            );
+            crate::src::globals::exit_debug(EXIT_FAILURE);
+        }
+    }
+
+    /// Calls `visit` with each k-mer of a sequence, in order: the k-mer in the direction
+    /// in which it is stored, whether that is the direction of the sequence, and the
+    /// sequence and position it belongs to if the references decide that.
+    unsafe fn for_each_kmer(
+        &self,
+        index: IDnum,
+        mut visit: impl FnMut(*mut Kmer, bool, Option<(IDnum, Coordinate)>),
+    ) {
+        let HashInput { reads, table, .. } = *self;
+        let array = (*reads).tSequences;
+        let seqID = index + 1 as IDnum;
+        let second_in_pair = (*(*reads).categories.offset(index as isize) as c_int % 2 != 0
+            && isSecondInPair(reads, index) != 0) as boolean;
+        let mut sequenceIDs: *mut IDnum = ::core::ptr::null_mut::<IDnum>();
+        let mut coords: *mut Coordinate = ::core::ptr::null_mut::<Coordinate>();
+        if !(*table).kmerOccurenceTable.is_null() {
+            let (mapReferenceIDs, mapCoords, mapCount) = match self.mappings {
+                Some(mappings) => (
+                    *mappings.sequences.offset(seqID as isize),
+                    *mappings.coords.offset(seqID as isize),
+                    *mappings.counts.offset(seqID as isize),
+                ),
+                None => (::core::ptr::null_mut(), ::core::ptr::null_mut(), 0),
+            };
+            computeClearHSPs(
+                array,
+                second_in_pair,
+                table,
+                &raw mut sequenceIDs,
+                &raw mut coords,
+                mapReferenceIDs,
+                mapCoords,
+                mapCount,
+                seqID,
+            );
+        }
+        let tString = getTightStringInArray(array, index);
+        let length = self.length(index);
+        let mut word: Kmer = Kmer::ZERO;
+        let mut antiWord: Kmer = Kmer::ZERO;
+        for position in 0..length {
+            let nucleotide = getNucleotide(position, tString);
+            pushNucleotide(&raw mut word, nucleotide);
+            reversePushNucleotide(
+                &raw mut antiWord,
+                crate::src::globals::reverse_symbol(nucleotide),
+            );
+            if position < ((*table).WORDLENGTH - 1) as Coordinate {
+                continue;
+            }
+            let direct = if (*table).double_strand != 0 {
+                compareKmers(&raw mut word, &raw mut antiWord) <= 0
+            } else {
+                second_in_pair == 0
+            };
+            let kmer = if direct {
+                &raw mut word
+            } else {
+                &raw mut antiWord
+            };
+            let (mut sequenceID, mut coord) = (0 as IDnum, 0 as Coordinate);
+            let found = findReferenceOccurence(
+                kmer,
+                &raw mut sequenceID,
+                &raw mut coord,
+                table,
+                sequenceIDs,
+                coords,
+                position,
+                length,
+                direct as boolean,
+            );
+            let place = (found != 0).then(|| (towards(direct, sequenceID), coord));
+            visit(kmer, direct, place);
+        }
+        if !sequenceIDs.is_null() {
+            free(sequenceIDs as *mut c_void);
+            free(coords as *mut c_void);
+        }
+    }
+
+    /// Hashes one sequence. All earlier ones must have been.
+    unsafe fn hash(&self, index: IDnum) {
+        let seqID = index + 1 as IDnum;
+        let mut annotator = Annotator::new(seqID, 0);
+        self.for_each_kmer(index, |kmer, direct, place| {
+            if let Some((sequenceID, coord)) = place {
+                annotator.add(sequenceID, coord);
+                return;
+            }
+            let (mut sequenceID, mut coord) = (towards(direct, seqID), annotator.newKmers);
+            if doFindOrInsertOccurenceInSplayTree(
+                kmer,
+                &raw mut sequenceID,
+                &raw mut coord,
+                self.table,
+            ) != 0
+            {
+                annotator.add(towards(direct, sequenceID), coord);
+            } else {
+                annotator.addNew();
+            }
+        });
+        annotator.close();
+    }
+}
+
+fn towards(direct: bool, sequenceID: IDnum) -> IDnum {
+    if direct {
+        sequenceID
+    } else {
+        -sequenceID
+    }
+}
+
+/// Hashes all sequences from `first` on, and writes their roadmaps to the file or the
+/// collector. The result is that of taking the sequences one after the other.
+unsafe fn hashSequences(
+    reads: *mut ReadSet,
+    table: *mut SplayTable,
+    file: *mut FILE,
+    first: IDnum,
+    mappings: Option<Mappings>,
+) {
+    let input = HashInput {
+        reads,
+        table,
+        mappings,
+    };
+    #[cfg(feature = "openmp")]
+    if omp_get_max_threads() > 1 {
+        hashInBatches(&input, file, first);
         return;
     }
-    readNucleotideIndex = 0 as Coordinate;
-    while readNucleotideIndex < ((*table).WORDLENGTH - 1) as Coordinate {
-        nucleotide = getNucleotide(readNucleotideIndex, tString);
-        pushNucleotide(&raw mut word, nucleotide);
-        reversePushNucleotide(
-            &raw mut antiWord,
-            crate::src::globals::reverse_symbol(nucleotide),
-        );
-        readNucleotideIndex += 1;
+    for index in first..(*reads).readCount {
+        input.check(index);
+        input.hash(index);
+        flushAnnotations(file, 0);
     }
-    while readNucleotideIndex < getLength(tString) as Coordinate {
-        nucleotide = getNucleotide(readNucleotideIndex, tString);
-        pushNucleotide(&raw mut word, nucleotide);
-        reversePushNucleotide(
-            &raw mut antiWord,
-            crate::src::globals::reverse_symbol(nucleotide),
-        );
-        sequenceID = seqID;
-        coord = writeNucleotideIndex;
-        if (*table).double_strand != 0 {
-            if compareKmers(&raw mut word, &raw mut antiWord) <= 0 {
-                found = findOrInsertOccurenceInSplayTable(
-                    &raw mut word,
-                    &raw mut sequenceID,
-                    &raw mut coord,
-                    table,
-                    sequenceIDs,
-                    coords,
-                    readNucleotideIndex,
-                    getLength(tString) as Coordinate,
-                    true_0 as boolean,
-                );
-            } else {
-                sequenceID = -sequenceID;
-                found = findOrInsertOccurenceInSplayTable(
-                    &raw mut antiWord,
-                    &raw mut sequenceID,
-                    &raw mut coord,
-                    table,
-                    sequenceIDs,
-                    coords,
-                    readNucleotideIndex,
-                    getLength(tString) as Coordinate,
-                    false_0 as boolean,
-                );
-                sequenceID = -sequenceID;
-            }
-        } else if second_in_pair == 0 {
-            found = findOrInsertOccurenceInSplayTable(
-                &raw mut word,
-                &raw mut sequenceID,
-                &raw mut coord,
-                table,
-                sequenceIDs,
-                coords,
-                readNucleotideIndex,
-                getLength(tString) as Coordinate,
-                true_0 as boolean,
-            );
-        } else {
-            sequenceID = -sequenceID;
-            found = findOrInsertOccurenceInSplayTable(
-                &raw mut antiWord,
-                &raw mut sequenceID,
-                &raw mut coord,
-                table,
-                sequenceIDs,
-                coords,
-                readNucleotideIndex,
-                getLength(tString) as Coordinate,
-                false_0 as boolean,
-            );
-            sequenceID = -sequenceID;
-        }
-        if found == 0 {
-            writeNucleotideIndex += 1;
-            if annotationClosed == 0 {
-                archiveAnnotation(seqID, referenceSequenceID, position, start, finish, thread);
-            }
-            annotationClosed = true_0 as boolean;
-        } else {
-            if sequenceID == 0 as IDnum {
-                break;
-            }
-            if annotationClosed != 0 {
-                referenceSequenceID = sequenceID;
-                position = writeNucleotideIndex;
-                finish = coord;
-                start = finish;
-                if referenceSequenceID > 0 as IDnum {
-                    finish += 1;
-                } else {
-                    finish -= 1;
-                }
-                annotationClosed = false_0 as boolean;
-            } else if sequenceID == referenceSequenceID && coord == finish {
-                if referenceSequenceID > 0 as IDnum {
-                    finish += 1;
-                } else {
-                    finish -= 1;
-                }
-            } else {
-                archiveAnnotation(seqID, referenceSequenceID, position, start, finish, thread);
-                referenceSequenceID = sequenceID;
-                position = writeNucleotideIndex;
-                finish = coord;
-                start = finish;
-                if referenceSequenceID > 0 as IDnum {
-                    finish += 1;
-                } else {
-                    finish -= 1;
-                }
-            }
-        }
-        readNucleotideIndex += 1;
-    }
-    if annotationClosed == 0 {
-        archiveAnnotation(seqID, referenceSequenceID, position, start, finish, thread);
-    }
-    flushAnnotations(file, thread);
 }
 
+/// How many roadmap buffers are in use.
+fn slotCount() -> usize {
+    #[cfg(feature = "openmp")]
+    if omp_get_max_threads() > 1 {
+        return TASKS_PER_THREAD * omp_get_max_threads() as usize;
+    }
+    1
+}
+
+/// Threads take tasks as they become free, which evens out their load.
 #[cfg(feature = "openmp")]
-unsafe fn printAnnotations(
-    mut sequenceIDs: *mut IDnum,
-    mut coords: *mut Coordinate,
-    mut array: *mut TightString,
-    mut table: *mut SplayTable,
-    mut file: *mut FILE,
-    mut second_in_pair: boolean,
-    mut seqID: IDnum,
-) {
-    let mut readNucleotideIndex: Coordinate = 0 as Coordinate;
-    let mut writeNucleotideIndex: Coordinate = 0 as Coordinate;
-    let mut word: Kmer = Kmer::ZERO;
-    let mut antiWord: Kmer = Kmer::ZERO;
-    let mut annotationClosed: boolean = true_0 as boolean;
-    let mut sequenceID: IDnum = 0;
-    let mut coord: Coordinate = 0;
-    let mut found: boolean = 0;
-    let mut position: Coordinate = 0 as Coordinate;
-    let mut start: Coordinate = 0 as Coordinate;
-    let mut finish: Coordinate = 0 as Coordinate;
-    let mut referenceSequenceID: IDnum = 0 as IDnum;
-    let mut nucleotide: Nucleotide = 0;
-    let mut tString: *mut TightString = getTightStringInArray(array, seqID - 1 as IDnum);
-    let mut thread: c_int = 0;
-    clearKmer(&raw mut word);
-    clearKmer(&raw mut antiWord);
-    thread = omp_get_thread_num();
-    if debug != 0 {
-        abort();
+const TASKS_PER_THREAD: usize = 8;
+
+/// Bounds the memory for the k-mers of a batch, yet gives each thread enough to do
+/// between two points where all wait for each other.
+#[cfg(feature = "openmp")]
+const TASK_BASES: Coordinate = 1 << 13;
+
+/// Where a k-mer was first seen.
+#[cfg(feature = "openmp")]
+#[derive(Clone, Copy)]
+enum Place {
+    /// Here
+    New,
+    /// At this position of an earlier sequence
+    Known(IDnum, Coordinate),
+    /// In this batch. The node tells where once the whole batch is looked up, and the
+    /// flag whether the k-mer is stored in the direction of this sequence.
+    Node(*mut SplayNode, bool),
+}
+
+/// Consecutive sequences, and the places of their k-mers
+#[cfg(feature = "openmp")]
+#[derive(Default)]
+struct Task {
+    first: IDnum,
+    end: IDnum,
+    places: Vec<Place>,
+}
+
+/// Hashes the sequences on several threads, as if one came after the other. A k-mer
+/// belongs to the first sequence that holds it, which threads find out for one batch of
+/// sequences at a time:
+///
+/// 1. Each k-mer goes to its earliest occurrence, whichever thread comes first.
+/// 2. Each sequence then knows which k-mers it keeps, and numbers them.
+/// 3. With all numbers known, the roadmaps are written down.
+#[cfg(feature = "openmp")]
+unsafe fn hashInBatches(input: &HashInput, file: *mut FILE, first: IDnum) {
+    use std::sync::{Mutex, MutexGuard, PoisonError};
+    // No two threads ever wait for the same task.
+    fn open(task: &Mutex<Task>) -> MutexGuard<'_, Task> {
+        task.lock().unwrap_or_else(PoisonError::into_inner)
     }
-    archiveHeader(seqID, thread);
-    if getLength(tString) < (*table).WORDLENGTH as IDnum {
-        flushAnnotations(file, thread);
-        return;
-    }
-    readNucleotideIndex = 0 as Coordinate;
-    while readNucleotideIndex < ((*table).WORDLENGTH - 1) as Coordinate {
-        nucleotide = getNucleotide(readNucleotideIndex, tString);
-        pushNucleotide(&raw mut word, nucleotide);
-        reversePushNucleotide(
-            &raw mut antiWord,
-            crate::src::globals::reverse_symbol(nucleotide),
-        );
-        readNucleotideIndex += 1;
-    }
-    while readNucleotideIndex < getLength(tString) as Coordinate {
-        nucleotide = getNucleotide(readNucleotideIndex, tString);
-        pushNucleotide(&raw mut word, nucleotide);
-        reversePushNucleotide(
-            &raw mut antiWord,
-            crate::src::globals::reverse_symbol(nucleotide),
-        );
-        sequenceID = seqID;
-        coord = writeNucleotideIndex;
-        if (*table).double_strand != 0 {
-            if compareKmers(&raw mut word, &raw mut antiWord) <= 0 {
-                found = findOrInsertOccurenceInSplayTable(
-                    &raw mut word,
-                    &raw mut sequenceID,
-                    &raw mut coord,
-                    table,
-                    sequenceIDs,
-                    coords,
-                    readNucleotideIndex,
-                    getLength(tString) as Coordinate,
-                    true_0 as boolean,
-                );
-            } else {
-                sequenceID = -sequenceID;
-                found = findOrInsertOccurenceInSplayTable(
-                    &raw mut antiWord,
-                    &raw mut sequenceID,
-                    &raw mut coord,
-                    table,
-                    sequenceIDs,
-                    coords,
-                    readNucleotideIndex,
-                    getLength(tString) as Coordinate,
-                    false_0 as boolean,
-                );
-                sequenceID = -sequenceID;
+    let table = input.table;
+    let sequenceCount = (*input.reads).readCount;
+    let tasks: Vec<Mutex<Task>> = (0..slotCount()).map(|_| Mutex::default()).collect();
+    let batchBases = TASK_BASES * tasks.len() as Coordinate;
+    let mut next = first;
+    while next < sequenceCount {
+        let batchStart = next;
+        let mut count = 0;
+        let mut bases = 0;
+        while count < tasks.len() && next < sequenceCount && bases < batchBases {
+            let mut task = open(&tasks[count]);
+            task.first = next;
+            let taskEnd = bases + TASK_BASES;
+            while next < sequenceCount && bases < taskEnd && input.length(next) <= batchBases {
+                input.check(next);
+                bases += input.length(next);
+                next += 1;
             }
-        } else if second_in_pair == 0 {
-            found = findOrInsertOccurenceInSplayTable(
-                &raw mut word,
-                &raw mut sequenceID,
-                &raw mut coord,
-                table,
-                sequenceIDs,
-                coords,
-                readNucleotideIndex,
-                getLength(tString) as Coordinate,
-                true_0 as boolean,
-            );
-        } else {
-            sequenceID = -sequenceID;
-            found = findOrInsertOccurenceInSplayTable(
-                &raw mut antiWord,
-                &raw mut sequenceID,
-                &raw mut coord,
-                table,
-                sequenceIDs,
-                coords,
-                readNucleotideIndex,
-                getLength(tString) as Coordinate,
-                false_0 as boolean,
-            );
-            sequenceID = -sequenceID;
-        }
-        if found == 0 {
-            writeNucleotideIndex += 1;
-            if annotationClosed == 0 {
-                archiveAnnotation(seqID, referenceSequenceID, position, start, finish, thread);
-            }
-            annotationClosed = true_0 as boolean;
-        } else {
-            if sequenceID == 0 as IDnum {
+            task.end = next;
+            if task.first == task.end {
                 break;
             }
-            if annotationClosed != 0 {
-                referenceSequenceID = sequenceID;
-                position = writeNucleotideIndex;
-                finish = coord;
-                start = finish;
-                if referenceSequenceID > 0 as IDnum {
-                    finish += 1;
-                } else {
-                    finish -= 1;
-                }
-                annotationClosed = false_0 as boolean;
-            } else if sequenceID == referenceSequenceID && coord == finish {
-                if referenceSequenceID > 0 as IDnum {
-                    finish += 1;
-                } else {
-                    finish -= 1;
-                }
-            } else {
-                archiveAnnotation(seqID, referenceSequenceID, position, start, finish, thread);
-                referenceSequenceID = sequenceID;
-                position = writeNucleotideIndex;
-                finish = coord;
-                start = finish;
-                if referenceSequenceID > 0 as IDnum {
-                    finish += 1;
-                } else {
-                    finish -= 1;
+            count += 1;
+        }
+        if count == 0 {
+            // Longer than a batch: one thread does as well, and needs no list of places.
+            input.check(next);
+            input.hash(next);
+            flushAnnotations(file, 0);
+            next += 1;
+            continue;
+        }
+
+        crate::omp::for_each_task(count, |number| {
+            let mut task = open(&tasks[number]);
+            // Kept here while it grows: its length would share a cache line with others.
+            let mut places = std::mem::take(&mut task.places);
+            places.clear();
+            for index in task.first..task.end {
+                let seqID = index + 1 as IDnum;
+                places.reserve(input.kmerCount(index));
+                let start = places.len();
+                input.for_each_kmer(index, |kmer, direct, place| {
+                    if let Some((sequenceID, coord)) = place {
+                        places.push(Place::Known(sequenceID, coord));
+                        return;
+                    }
+                    let position = (places.len() - start) as Coordinate;
+                    let bucket = hash_kmer(kmer) as usize;
+                    omp_set_lock((*table).tableLocks.add(bucket));
+                    let node = claimOccurenceInSplayTree(
+                        kmer,
+                        towards(direct, seqID),
+                        position,
+                        (*table).table.add(bucket),
+                    );
+                    let (owner, coord) = ((*node).seqID, (*node).position);
+                    omp_unset_lock((*table).tableLocks.add(bucket));
+                    places.push(if owner.abs() <= batchStart {
+                        Place::Known(towards(direct, owner), coord)
+                    } else {
+                        Place::Node(node, direct)
+                    });
+                });
+            }
+            task.places = places;
+        });
+
+        // From here on the nodes keep their owners. Only the owner looks at a position.
+        crate::omp::for_each_task(count, |number| {
+            let mut task = open(&tasks[number]);
+            let Task { first, end, places } = &mut *task;
+            let mut rest = &mut places[..];
+            for index in *first..*end {
+                let (own, others) = rest.split_at_mut(input.kmerCount(index));
+                rest = others;
+                let mut newKmers = 0 as Coordinate;
+                for (position, place) in own.iter_mut().enumerate() {
+                    let Place::Node(node, _) = *place else {
+                        continue;
+                    };
+                    // A k-mer that comes again has a later position than its first
+                    // occurrence, and so than the number put in place of that here.
+                    if (*node).seqID.abs() == index + 1 as IDnum
+                        && (*node).position == position as Coordinate
+                    {
+                        (*node).position = newKmers;
+                        newKmers += 1;
+                        *place = Place::New;
+                    }
                 }
             }
+        });
+
+        crate::omp::for_each_task(count, |number| {
+            let task = open(&tasks[number]);
+            let mut rest = &task.places[..];
+            for index in task.first..task.end {
+                let (own, others) = rest.split_at(input.kmerCount(index));
+                rest = others;
+                let mut annotator = Annotator::new(index + 1 as IDnum, number);
+                for place in own {
+                    match *place {
+                        Place::New => annotator.addNew(),
+                        Place::Known(sequenceID, coord) => annotator.add(sequenceID, coord),
+                        Place::Node(node, direct) => {
+                            annotator.add(towards(direct, (*node).seqID), (*node).position)
+                        }
+                    }
+                }
+                annotator.close();
+            }
+        });
+
+        if !collector.is_null() {
+            RoadMapCollector::gather(collector);
         }
-        readNucleotideIndex += 1;
+        for slot in 0..count {
+            flushAnnotations(file, slot);
+        }
     }
-    if annotationClosed == 0 {
-        archiveAnnotation(seqID, referenceSequenceID, position, start, finish, thread);
-    }
-    flushAnnotations(file, thread);
 }
 
 #[cfg(not(feature = "openmp"))]
@@ -1432,51 +1386,9 @@ unsafe fn computeClearHSPs(
     free(mapCoords as *mut c_void);
 }
 
-pub unsafe fn inputSequenceIntoSplayTable(
-    mut array: *mut TightString,
-    mut table: *mut SplayTable,
-    mut file: *mut FILE,
-    mut second_in_pair: boolean,
-    mut mapReferenceIDs: *mut IDnum,
-    mut mapCoords: *mut Coordinate,
-    mut mapCount: Coordinate,
-    mut seqID: IDnum,
-) {
-    let mut sequenceIDs: *mut IDnum = ::core::ptr::null_mut::<IDnum>();
-    let mut coords: *mut Coordinate = ::core::ptr::null_mut::<Coordinate>();
-    if !(*table).kmerOccurenceTable.is_null() {
-        computeClearHSPs(
-            array,
-            second_in_pair,
-            table,
-            &raw mut sequenceIDs,
-            &raw mut coords,
-            mapReferenceIDs,
-            mapCoords,
-            mapCount,
-            seqID,
-        );
-    }
-    printAnnotations(
-        sequenceIDs,
-        coords,
-        array,
-        table,
-        file,
-        second_in_pair,
-        seqID,
-    );
-    if !sequenceIDs.is_null() {
-        free(sequenceIDs as *mut c_void);
-        free(coords as *mut c_void);
-    }
-}
-
-#[cfg(not(feature = "openmp"))]
 pub unsafe fn inputReferenceIntoSplayTable(
     mut tString: *mut TightString,
     mut table: *mut SplayTable,
-    mut file: *mut FILE,
     mut seqID: IDnum,
     mut mask: *mut Mask,
 ) {
@@ -1490,99 +1402,6 @@ pub unsafe fn inputReferenceIntoSplayTable(
     clearKmer(&raw mut word);
     clearKmer(&raw mut antiWord);
     currentIndex = seqID;
-    archiveHeader(currentIndex, 0);
-    flushAnnotations(file, 0);
-    if getLength(tString) < (*table).WORDLENGTH as IDnum {
-        return;
-    }
-    readNucleotideIndex = 0 as Coordinate;
-    while readNucleotideIndex < ((*table).WORDLENGTH - 1) as Coordinate {
-        nucleotide = getNucleotide(readNucleotideIndex, tString);
-        pushNucleotide(&raw mut word, nucleotide);
-        if (*table).double_strand != 0 {
-            reversePushNucleotide(
-                &raw mut antiWord,
-                crate::src::globals::reverse_symbol(nucleotide),
-            );
-        }
-        readNucleotideIndex += 1;
-    }
-    while readNucleotideIndex < getLength(tString) as Coordinate {
-        nucleotide = getNucleotide(readNucleotideIndex, tString);
-        pushNucleotide(&raw mut word, nucleotide);
-        if (*table).double_strand != 0 {
-            reversePushNucleotide(
-                &raw mut antiWord,
-                crate::src::globals::reverse_symbol(nucleotide),
-            );
-        }
-        if !currentMask.is_null()
-            && (*currentMask).start - (*table).WORDLENGTH as Coordinate + 1 as Coordinate
-                <= readNucleotideIndex
-        {
-            while !currentMask.is_null()
-                && ((*currentMask).finish + (*table).WORDLENGTH as Coordinate - 1 as Coordinate)
-                    < readNucleotideIndex
-            {
-                currentMask = (*currentMask).next;
-            }
-            if !currentMask.is_null()
-                && (*currentMask).finish + (*table).WORDLENGTH as Coordinate - 1 as Coordinate
-                    >= readNucleotideIndex
-            {
-                readNucleotideIndex += 1;
-                kmerIndex += 1;
-                continue;
-            }
-        }
-        if (*table).double_strand != 0 {
-            if compareKmers(&raw mut word, &raw mut antiWord) <= 0 {
-                recordKmerOccurence(
-                    &raw mut word,
-                    currentIndex,
-                    kmerIndex,
-                    (*table).kmerOccurenceTable,
-                );
-            } else {
-                recordKmerOccurence(
-                    &raw mut antiWord,
-                    -currentIndex,
-                    kmerIndex,
-                    (*table).kmerOccurenceTable,
-                );
-            }
-        } else {
-            recordKmerOccurence(
-                &raw mut word,
-                currentIndex,
-                kmerIndex,
-                (*table).kmerOccurenceTable,
-            );
-        }
-        readNucleotideIndex += 1;
-        kmerIndex += 1;
-    }
-}
-
-#[cfg(feature = "openmp")]
-pub unsafe fn inputReferenceIntoSplayTable(
-    mut tString: *mut TightString,
-    mut table: *mut SplayTable,
-    mut file: *mut FILE,
-    mut seqID: IDnum,
-    mut mask: *mut Mask,
-) {
-    let mut currentIndex: IDnum = 0;
-    let mut readNucleotideIndex: Coordinate = 0 as Coordinate;
-    let mut kmerIndex: Coordinate = 0 as Coordinate;
-    let mut word: Kmer = Kmer::ZERO;
-    let mut antiWord: Kmer = Kmer::ZERO;
-    let mut nucleotide: Nucleotide = 0;
-    let mut currentMask: *mut Mask = mask;
-    clearKmer(&raw mut word);
-    clearKmer(&raw mut antiWord);
-    currentIndex = seqID;
-    archiveHeader(currentIndex, omp_get_thread_num());
     if getLength(tString) < (*table).WORDLENGTH as IDnum {
         return;
     }
@@ -2050,7 +1869,6 @@ pub unsafe fn scanBinaryReferenceSequences(
     return referenceMasks;
 }
 
-#[cfg(not(feature = "openmp"))]
 pub unsafe fn inputSequenceArrayIntoSplayTableAndArchive(
     mut reads: *mut ReadSet,
     mut table: *mut SplayTable,
@@ -2193,7 +2011,7 @@ pub unsafe fn inputSequenceArrayIntoSplayTableAndArchive(
     }
     gettimeofday(&raw mut start, NULL_0);
     array = (*reads).tSequences;
-    annotationBuffer = newStringBuffer(BUFFER_SIZE as size_t);
+    initAnnotationBuffers();
     if referenceSequenceCount != 0
         && {
             let count = countReferenceKmers(reads, (*table).WORDLENGTH);
@@ -2265,17 +2083,18 @@ pub unsafe fn inputSequenceArrayIntoSplayTableAndArchive(
             seqReadInfo.m_pFile = seqFile;
             referenceMasks = scanReferenceSequences(seqFile, referenceSequenceCount);
         }
-        index = 0 as IDnum;
-        while index < referenceSequenceCount {
+        for seqID in 1..=referenceSequenceCount {
+            archiveHeader(seqID, 0);
+            flushAnnotations(outfile, 0);
+        }
+        for_each_sequence(0, referenceSequenceCount, |index| {
             inputReferenceIntoSplayTable(
                 getTightStringInArray(array, index),
                 table,
-                outfile,
-                index + 1 as IDnum,
+                index + 1,
                 *referenceMasks.offset(index as isize),
             );
-            index += 1;
-        }
+        });
         if !maskMemory.is_null() {
             destroyRecycleBin(maskMemory);
         }
@@ -2487,599 +2306,13 @@ pub unsafe fn inputSequenceArrayIntoSplayTableAndArchive(
         }
         fclose(seqReadInfo.m_pFile);
     }
-    index = referenceSequenceCount;
-    while index < sequenceCount {
-        let mut second_in_pair: boolean = 0;
-        if index % 1000000 as IDnum == 0 as IDnum {
-            velvetLog!(
-                c"Inputting sequence %li / %li\n".as_ptr(),
-                index as c_long,
-                sequenceCount as c_long,
-            );
-        }
-        if *(*reads).categories.offset(index as isize) as c_int == REFERENCE {
-            velvetLog!(c"Reference sequence placed after a non-reference read!\n".as_ptr(),);
-            velvetLog!(
-                c">> Please re-order the filenames in your command line so as to have the reference sequence files before all the others\n".as_ptr(),
-            );
-            crate::src::globals::exit_debug(EXIT_FAILURE);
-        }
-        second_in_pair = (*(*reads).categories.offset(index as isize) as c_int % 2 != 0
-            && isSecondInPair(reads, index) as c_int != 0) as c_int
-            as boolean;
-        if !(*table).kmerOccurenceTable.is_null() {
-            inputSequenceIntoSplayTable(
-                array,
-                table,
-                outfile,
-                second_in_pair,
-                *mapReferenceIDs.offset((index + 1 as IDnum) as isize),
-                *mapCoords.offset((index + 1 as IDnum) as isize),
-                *mapCount.offset((index + 1 as IDnum) as isize),
-                index + 1 as IDnum,
-            );
-        } else {
-            inputSequenceIntoSplayTable(
-                array,
-                table,
-                outfile,
-                second_in_pair,
-                ::core::ptr::null_mut::<IDnum>(),
-                ::core::ptr::null_mut::<Coordinate>(),
-                0 as Coordinate,
-                index + 1 as IDnum,
-            );
-        }
-        index += 1;
-    }
-    destroyStringBuffer(annotationBuffer, 1 as boolean);
-    gettimeofday(&raw mut end, NULL_0);
-    diff.tv_sec = end.tv_sec - start.tv_sec;
-    diff.tv_usec = end.tv_usec - start.tv_usec;
-    if diff.tv_usec < 0 as c_long {
-        diff.tv_sec -= 1;
-        diff.tv_usec += 1000000 as c_long;
-    }
-    velvetLog!(
-        c" === Sequences loaded in %ld.%06ld s\n".as_ptr(),
-        diff.tv_sec,
-        diff.tv_usec,
-    );
-    fclose(outfile);
-    if !mapReferenceIDs.is_null() {
-        free(mapReferenceIDs as *mut c_void);
-        free(mapCoords as *mut c_void);
-        free(mapCount as *mut c_void);
-    }
-    if !referenceMasks.is_null() {
-        free(referenceMasks as *mut c_void);
-    }
-    if !seqReadInfo.m_namesFilename.is_null() {
-        free(seqReadInfo.m_namesFilename as *mut c_void);
-    }
-    velvetLog!(c"Done inputting sequences\n".as_ptr());
-}
-
-#[cfg(feature = "openmp")]
-pub unsafe fn inputSequenceArrayIntoSplayTableAndArchive(
-    mut reads: *mut ReadSet,
-    mut table: *mut SplayTable,
-    mut filename: *mut c_char,
-    mut seqFilename: *mut c_char,
-) {
-    let mut index: IDnum = 0;
-    let mut sequenceCount: IDnum = (*reads).readCount;
-    let mut array: *mut TightString = ::core::ptr::null_mut::<TightString>();
-    let mut outfile: *mut FILE = fopen(filename, c"w".as_ptr());
-    let mut seqFile: *mut FILE = ::core::ptr::null_mut::<FILE>();
-    let mut kmerCount: IDnum = 0;
-    let mut referenceSequenceCount: IDnum = 0 as IDnum;
-    let mut start: timeval = timeval {
-        tv_sec: 0,
-        tv_usec: 0,
+    let mappings = Mappings {
+        sequences: mapReferenceIDs,
+        coords: mapCoords,
+        counts: mapCount,
     };
-    let mut end: timeval = timeval {
-        tv_sec: 0,
-        tv_usec: 0,
-    };
-    let mut diff: timeval = timeval {
-        tv_sec: 0,
-        tv_usec: 0,
-    };
-    let mut seqReadInfo: SequencesReader = SequencesReader {
-        m_seqFilename: ::core::ptr::null_mut::<c_char>(),
-        m_pFile: ::core::ptr::null_mut::<FILE>(),
-        m_sequences: ::core::ptr::null_mut::<ReadSet>(),
-        m_bIsBinary: 0,
-        m_namesFilename: ::core::ptr::null_mut::<c_char>(),
-        m_unifiedSeqFileHeader: CnyUnifiedSeqFileHeader {
-            m_numCategories: 0,
-            m_magic: 0,
-            m_bDoubleStrand: 0,
-            m_bColor: 0,
-            m_sequenceCnt: 0,
-            m_timeStamp: 0,
-            m_seqNuclStoreSize: 0,
-            m_minSeqLen: 0,
-            m_maxSeqLen: 0,
-            m_totalSeqLen: 0,
-            m_bFileWriteCompleted: 0,
-        },
-        m_numCategories: 0,
-        m_currCategory: 0,
-        m_minSeqLen: 0,
-        m_maxSeqLen: 0,
-        m_pReadBuffer: ::core::ptr::null_mut::<uint8_t>(),
-        m_pReadBufEnd: ::core::ptr::null_mut::<uint8_t>(),
-        m_readBufPos: 0,
-        m_pCurrentReadPtr: ::core::ptr::null_mut::<uint8_t>(),
-        m_pNextReadPtr: ::core::ptr::null_mut::<uint8_t>(),
-        m_currentNuclReadIdx: 0,
-        m_currentReadLength: 0,
-        m_refCnt: 0,
-        m_bIsRef: 0,
-        m_ppCurrString: ::core::ptr::null_mut::<*mut c_char>(),
-    };
-    memset(
-        &raw mut seqReadInfo as *mut c_void,
-        0,
-        size_of::<SequencesReader>() as size_t,
-    );
-    if isCreateBinary() != 0 {
-        seqReadInfo.m_bIsBinary = true_0 as boolean;
-        seqReadInfo.m_pFile =
-            openCnySeqForRead(seqFilename, &raw mut seqReadInfo.m_unifiedSeqFileHeader);
-        if seqReadInfo.m_pFile.is_null() {
-            exitErrorf!(
-                EXIT_FAILURE,
-                true_0 as boolean,
-                c"Could not open %s".as_ptr(),
-                seqFilename,
-            );
-        }
-        seqReadInfo.m_namesFilename = mallocOrExit3(
-            strlen(seqFilename).wrapping_add(size_of::<[c_char; 7]>() as size_t),
-            size_of::<c_char>() as size_t,
-            c"char".as_ptr(),
-        ) as *mut c_char;
-        sprintf!(
-            seqReadInfo.m_namesFilename,
-            c"%s.names".as_ptr(),
-            seqFilename,
-        );
-        seqReadInfo.m_numCategories = seqReadInfo.m_unifiedSeqFileHeader.m_numCategories;
-        seqReadInfo.m_minSeqLen = seqReadInfo.m_unifiedSeqFileHeader.m_minSeqLen;
-        seqReadInfo.m_maxSeqLen = seqReadInfo.m_unifiedSeqFileHeader.m_maxSeqLen;
-        seqReadInfo.m_bIsRef = false_0 as boolean;
-        seqReadInfo.m_pReadBuffer = mallocOrExit3(
-            (64 * 1024) as size_t,
-            size_of::<uint8_t>() as size_t,
-            c"uint8_t".as_ptr(),
-        ) as *mut uint8_t;
-        seqReadInfo.m_pReadBufEnd = ::core::ptr::null_mut::<uint8_t>();
-        seqReadInfo.m_pCurrentReadPtr = seqReadInfo.m_pReadBufEnd;
-        resetCnySeqCurrentRead(&raw mut seqReadInfo);
-    } else {
-        seqReadInfo.m_bIsBinary = false_0 as boolean;
-    }
-    let mut mapReferenceIDs: *mut *mut IDnum = ::core::ptr::null_mut::<*mut IDnum>();
-    let mut mapCoords: *mut *mut Coordinate = ::core::ptr::null_mut::<*mut Coordinate>();
-    let mut mapCount: *mut Coordinate = ::core::ptr::null_mut::<Coordinate>();
-    let mut line: [c_char; 5000] = [0; 5000];
-    let mut c: c_int = 0;
-    let mut seqID: IDnum = 0 as IDnum;
-    let mut long_var: c_long = 0;
-    let mut longlong_var: c_longlong = 0;
-    let mut maxCount: Coordinate = 20 as Coordinate;
-    let mut counter: Coordinate = 0 as Coordinate;
-    let mut referenceMasks: *mut *mut Mask = ::core::ptr::null_mut::<*mut Mask>();
-    if outfile.is_null() {
-        exitErrorf!(
-            EXIT_FAILURE,
-            true_0 as boolean,
-            c"Couldn't write to file %s".as_ptr(),
-            filename,
-        );
-    } else {
-        velvetLog!(c"Writing into roadmap file %s...\n".as_ptr(), filename,);
-    }
-    index = 0 as IDnum;
-    while index < (*reads).readCount
-        && *(*reads).categories.offset(index as isize) as c_int == REFERENCE
-    {
-        referenceSequenceCount += 1;
-        index += 1;
-    }
-    velvetFprintf!(
-        outfile,
-        c"%ld\t%ld\t%i\t%hi\n".as_ptr(),
-        sequenceCount as c_long,
-        referenceSequenceCount as c_long,
-        (*table).WORDLENGTH,
-        (*table).double_strand as c_short as c_int,
-    );
-    if (*reads).tSequences.is_null() {
-        convertSequences(reads);
-    }
-    gettimeofday(&raw mut start, NULL_0);
-    array = (*reads).tSequences;
-    if omp_get_max_threads() == 1 {
-        omp_set_num_threads(2);
-        omp_set_nested(0);
-    } else {
-        omp_set_nested(1);
-    }
-    initAnnotationBuffers();
-    if referenceSequenceCount != 0
-        && {
-            let count = countReferenceKmers(reads, (*table).WORDLENGTH);
-            if count >= IDnum::MAX as Coordinate {
-                exitErrorf!(
-                EXIT_FAILURE,
-                false_0 as boolean,
-                c"The reference sequences are too long. You should recompile with the BIGASSEMBLY option (cf. manual)".as_ptr(),
-            );
-            }
-            kmerCount = count as IDnum;
-            kmerCount > 0 as IDnum
-        }
-    {
-        (*table).kmerOccurenceTable = newKmerOccurenceTable(24 as c_short, (*table).WORDLENGTH);
-        allocateKmerOccurences(kmerCount, (*table).kmerOccurenceTable);
-        if seqReadInfo.m_bIsBinary != 0 {
-            referenceMasks =
-                scanBinaryReferenceSequences(&raw mut seqReadInfo, referenceSequenceCount);
-            index = 0 as IDnum;
-            while index < referenceSequenceCount {
-                let mut cmpString: TightString = TightString {
-                    sequence: ::core::ptr::null_mut::<Codon>(),
-                    length: 0,
-                };
-                cmpString.length = seqReadInfo.m_currentReadLength as IDnum;
-                cmpString.sequence = mallocOrExit3(
-                    (seqReadInfo.m_currentReadLength as size_t)
-                        .wrapping_add(3 as size_t)
-                        .wrapping_div(4 as size_t),
-                    size_of::<uint8_t>() as size_t,
-                    c"uint8_t".as_ptr(),
-                ) as *mut uint8_t as *mut Codon;
-                getCnySeqNucl(&raw mut seqReadInfo, cmpString.sequence as *mut uint8_t);
-                if seqReadInfo.m_bIsRef != 0 {
-                    seqReadInfo.m_refCnt = readCnySeqUint32(&raw mut seqReadInfo);
-                    seqReadInfo.m_pNextReadPtr = seqReadInfo.m_pNextReadPtr.offset(
-                        (size_of::<RefInfo>() as usize).wrapping_mul(seqReadInfo.m_refCnt as usize)
-                            as isize,
-                    );
-                    let mut refElem: RefInfo = RefInfo {
-                        m_referenceID: 0,
-                        m_pos: 0,
-                    };
-                    let mut refIdx: uint32_t = 0;
-                    refIdx = 0 as uint32_t;
-                    while refIdx < seqReadInfo.m_refCnt {
-                        refElem.m_referenceID = readCnySeqUint32(&raw mut seqReadInfo) as int32_t;
-                        refElem.m_pos = readCnySeqUint32(&raw mut seqReadInfo) as int32_t;
-                        refIdx = refIdx.wrapping_add(1);
-                    }
-                }
-                advanceCnySeqCurrentRead(&raw mut seqReadInfo);
-                free(cmpString.sequence as *mut c_void);
-                index += 1;
-            }
-        } else {
-            seqFile = fopen(seqFilename, c"r".as_ptr());
-            if seqFile.is_null() {
-                exitErrorf!(
-                    EXIT_FAILURE,
-                    true_0 as boolean,
-                    c"Couldn't write to file %s".as_ptr(),
-                    seqFilename,
-                );
-            } else {
-                velvetLog!(c"Reading mapping info from file %s\n".as_ptr(), seqFilename,);
-            }
-            seqReadInfo.m_pFile = seqFile;
-            referenceMasks = scanReferenceSequences(seqFile, referenceSequenceCount);
-        }
-        PRODUCING.store(true, Ordering::Release);
-        crate::omp::sections(|section| {
-            if section == 1 {
-                bufferWritter(outfile);
-            } else {
-                crate::omp::for_each(
-                    0 as IDnum,
-                    (i64::from(referenceSequenceCount) - i64::from(0 as IDnum)).max(0),
-                    1,
-                    0 as u32,
-                    |index| {
-                        inputReferenceIntoSplayTable(
-                            getTightStringInArray(array, index),
-                            table,
-                            outfile,
-                            index + 1 as IDnum,
-                            *referenceMasks.offset(index as isize),
-                        );
-                    },
-                );
-                for worker in (0..omp_get_max_threads()).rev() {
-                    pushBufferCommit(worker);
-                }
-                PRODUCING.store(false, Ordering::Release);
-            }
-        });
-        if !maskMemory.is_null() {
-            destroyRecycleBin(maskMemory);
-        }
-        maskMemory = ::core::ptr::null_mut::<RecycleBin>();
-        sortKmerOccurenceTable((*table).kmerOccurenceTable);
-    }
-    velvetLog!(c"Inputting sequences...\n".as_ptr());
-    if !(*table).kmerOccurenceTable.is_null() {
-        mapReferenceIDs = callocOrExit3(
-            (sequenceCount + 1 as IDnum) as size_t,
-            size_of::<*mut IDnum>() as size_t,
-            c"IDnum*".as_ptr(),
-        ) as *mut *mut IDnum;
-        mapCoords = callocOrExit3(
-            (sequenceCount + 1 as IDnum) as size_t,
-            size_of::<*mut Coordinate>() as size_t,
-            c"Coordinate *".as_ptr(),
-        ) as *mut *mut Coordinate;
-        mapCount = callocOrExit3(
-            (sequenceCount + 1 as IDnum) as size_t,
-            size_of::<Coordinate>() as size_t,
-            c"Coordinate".as_ptr(),
-        ) as *mut Coordinate;
-        let mut refArray: *mut RefInfo = ::core::ptr::null_mut::<RefInfo>();
-        if seqReadInfo.m_bIsBinary != 0 {
-            let mut cmpString_0: TightString = TightString {
-                sequence: ::core::ptr::null_mut::<Codon>(),
-                length: 0,
-            };
-            seqID = referenceSequenceCount + 1 as IDnum;
-            while seqID < sequenceCount + 1 as IDnum {
-                cmpString_0.length = seqReadInfo.m_currentReadLength as IDnum;
-                cmpString_0.sequence = mallocOrExit3(
-                    (seqReadInfo.m_currentReadLength as size_t)
-                        .wrapping_add(3 as size_t)
-                        .wrapping_div(4 as size_t),
-                    size_of::<uint8_t>() as size_t,
-                    c"uint8_t".as_ptr(),
-                ) as *mut uint8_t as *mut Codon;
-                getCnySeqNucl(&raw mut seqReadInfo, cmpString_0.sequence as *mut uint8_t);
-                if seqReadInfo.m_bIsRef != 0 {
-                    seqReadInfo.m_refCnt = readCnySeqUint32(&raw mut seqReadInfo);
-                    seqReadInfo.m_pNextReadPtr = seqReadInfo.m_pNextReadPtr.offset(
-                        (size_of::<RefInfo>() as usize).wrapping_mul(seqReadInfo.m_refCnt as usize)
-                            as isize,
-                    );
-                    if seqReadInfo.m_refCnt > c_int::MAX as uint32_t {
-                        exitErrorf!(
-                            EXIT_FAILURE,
-                            false_0 as boolean,
-                            c"Invalid mapping count for sequence %ld in %s".as_ptr(),
-                            seqID as c_long,
-                            seqFilename,
-                        );
-                    }
-                    refArray = callocOrExit3(
-                        seqReadInfo.m_refCnt as size_t,
-                        size_of::<RefInfo>() as size_t,
-                        c"RefInfo".as_ptr(),
-                    ) as *mut RefInfo;
-                    let mut refIdx_0: uint32_t = 0;
-                    refIdx_0 = 0 as uint32_t;
-                    while refIdx_0 < seqReadInfo.m_refCnt {
-                        (*refArray.offset(refIdx_0 as isize)).m_referenceID =
-                            readCnySeqUint32(&raw mut seqReadInfo) as int32_t;
-                        (*refArray.offset(refIdx_0 as isize)).m_pos =
-                            readCnySeqUint32(&raw mut seqReadInfo) as int32_t;
-                        refIdx_0 = refIdx_0.wrapping_add(1);
-                    }
-                }
-                free(cmpString_0.sequence as *mut c_void);
-                counter = 0 as Coordinate;
-                maxCount = 20 as Coordinate;
-                let ref mut fresh14 = *mapReferenceIDs.offset(seqID as isize);
-                *fresh14 = callocOrExit3(
-                    maxCount as size_t,
-                    size_of::<IDnum>() as size_t,
-                    c"IDnum".as_ptr(),
-                ) as *mut IDnum;
-                let ref mut fresh15 = *mapCoords.offset(seqID as isize);
-                *fresh15 = callocOrExit3(
-                    maxCount as size_t,
-                    size_of::<Coordinate>() as size_t,
-                    c"Coordinate".as_ptr(),
-                ) as *mut Coordinate;
-                if seqReadInfo.m_bIsRef != 0 {
-                    while counter < seqReadInfo.m_refCnt as Coordinate {
-                        checkMapping(
-                            (*refArray.offset(counter as isize)).m_referenceID as c_long,
-                            (*refArray.offset(counter as isize)).m_pos as c_longlong,
-                            referenceSequenceCount,
-                            seqID,
-                            seqFilename,
-                        );
-                        *(*mapReferenceIDs.offset(seqID as isize)).offset(counter as isize) =
-                            (*refArray.offset(counter as isize)).m_referenceID as IDnum;
-                        *(*mapCoords.offset(seqID as isize)).offset(counter as isize) =
-                            (*refArray.offset(counter as isize)).m_pos as Coordinate;
-                        counter += 1;
-                        if counter == maxCount {
-                            maxCount = (maxCount as c_long * 2 as c_long) as Coordinate;
-                            let ref mut fresh16 = *mapReferenceIDs.offset(seqID as isize);
-                            *fresh16 = reallocOrExit4(
-                                *mapReferenceIDs.offset(seqID as isize) as *mut c_void,
-                                maxCount as size_t,
-                                size_of::<IDnum>() as size_t,
-                                c"IDnum".as_ptr(),
-                            ) as *mut IDnum;
-                            let ref mut fresh17 = *mapCoords.offset(seqID as isize);
-                            *fresh17 = reallocOrExit4(
-                                *mapCoords.offset(seqID as isize) as *mut c_void,
-                                maxCount as size_t,
-                                size_of::<Coordinate>() as size_t,
-                                c"Coordinate".as_ptr(),
-                            ) as *mut Coordinate;
-                        }
-                    }
-                    free(refArray as *mut c_void);
-                }
-                *mapCount.offset(seqID as isize) = counter;
-                advanceCnySeqCurrentRead(&raw mut seqReadInfo);
-                seqID += 1;
-            }
-        } else {
-            while !seqFile.is_null() && {
-                c = getc(seqFile);
-                c != EOF
-            } {
-                if c == '>' as i32 {
-                    *mapCount.offset(seqID as isize) = counter;
-                    counter = 0 as Coordinate;
-                    maxCount = 20 as Coordinate;
-                    (long_var, _) = readSequenceHeader(seqFile, &raw mut line as *mut c_char);
-                    if long_var < 1 || long_var > sequenceCount as c_long {
-                        exitErrorf!(
-                            EXIT_FAILURE,
-                            false_0 as boolean,
-                            c"Invalid sequence number %ld in %s".as_ptr(),
-                            long_var,
-                            seqFilename,
-                        );
-                    }
-                    seqID = long_var as IDnum;
-                    let ref mut fresh18 = *mapReferenceIDs.offset(seqID as isize);
-                    *fresh18 = callocOrExit3(
-                        maxCount as size_t,
-                        size_of::<IDnum>() as size_t,
-                        c"IDnum".as_ptr(),
-                    ) as *mut IDnum;
-                    let ref mut fresh19 = *mapCoords.offset(seqID as isize);
-                    *fresh19 = callocOrExit3(
-                        maxCount as size_t,
-                        size_of::<Coordinate>() as size_t,
-                        c"Coordinate".as_ptr(),
-                    ) as *mut Coordinate;
-                } else if c == 'M' as i32 {
-                    fgets(&raw mut line as *mut c_char, MAXLINE, seqFile);
-                    // Otherwise this is a letter of the sequence.
-                    if sscanf!(
-                        &raw mut line as *mut c_char,
-                        c"\t%li\t%lli\n".as_ptr(),
-                        &raw mut long_var,
-                        &raw mut longlong_var,
-                    ) != 2
-                        || (*mapReferenceIDs.offset(seqID as isize)).is_null()
-                    {
-                        continue;
-                    }
-                    checkMapping(
-                        long_var,
-                        longlong_var,
-                        referenceSequenceCount,
-                        seqID,
-                        seqFilename,
-                    );
-                    *(*mapReferenceIDs.offset(seqID as isize)).offset(counter as isize) =
-                        long_var as IDnum;
-                    *(*mapCoords.offset(seqID as isize)).offset(counter as isize) =
-                        longlong_var as Coordinate;
-                    counter += 1;
-                    if counter == maxCount {
-                        maxCount = (maxCount as c_long * 2 as c_long) as Coordinate;
-                        let ref mut fresh20 = *mapReferenceIDs.offset(seqID as isize);
-                        *fresh20 = reallocOrExit4(
-                            *mapReferenceIDs.offset(seqID as isize) as *mut c_void,
-                            maxCount as size_t,
-                            size_of::<IDnum>() as size_t,
-                            c"IDnum".as_ptr(),
-                        ) as *mut IDnum;
-                        let ref mut fresh21 = *mapCoords.offset(seqID as isize);
-                        *fresh21 = reallocOrExit4(
-                            *mapCoords.offset(seqID as isize) as *mut c_void,
-                            maxCount as size_t,
-                            size_of::<Coordinate>() as size_t,
-                            c"Coordinate".as_ptr(),
-                        ) as *mut Coordinate;
-                    }
-                }
-            }
-        }
-    }
-    if !seqFile.is_null() {
-        *mapCount.offset(seqID as isize) = counter;
-        fclose(seqFile);
-    }
-    if seqReadInfo.m_bIsBinary != 0 {
-        if !seqReadInfo.m_pReadBuffer.is_null() {
-            free(seqReadInfo.m_pReadBuffer as *mut c_void);
-        }
-        fclose(seqReadInfo.m_pFile);
-    }
-    PRODUCING.store(true, Ordering::Release);
-    crate::omp::sections(|section| {
-        if section == 1 {
-            bufferWritter(outfile);
-        } else {
-            crate::omp::for_each(
-                referenceSequenceCount,
-                (i64::from(sequenceCount) - i64::from(referenceSequenceCount)).max(0),
-                1,
-                0 as u32,
-                |index| {
-                    let mut second_in_pair: boolean = 0;
-                    if index % 1000000 as IDnum == 0 as IDnum {
-                        velvetLog!(
-                            c"Inputting sequence %li / %li\n".as_ptr(),
-                            index as c_long,
-                            sequenceCount as c_long,
-                        );
-                    }
-                    if *(*reads).categories.offset(index as isize) as c_int == REFERENCE {
-                        velvetLog!(
-                            c"Reference sequence placed after a non-reference read!\n".as_ptr(),
-                        );
-                        velvetLog!(
-                        c">> Please re-order the filenames in your command line so as to have the reference sequence files before all the others\n".as_ptr(),
-                    );
-                        crate::src::globals::exit_debug(EXIT_FAILURE);
-                    }
-                    second_in_pair = (*(*reads).categories.offset(index as isize) as c_int % 2 != 0
-                        && isSecondInPair(reads, index) as c_int != 0)
-                        as c_int as boolean;
-                    if !(*table).kmerOccurenceTable.is_null() {
-                        inputSequenceIntoSplayTable(
-                            array,
-                            table,
-                            outfile,
-                            second_in_pair,
-                            *mapReferenceIDs.offset((index + 1 as IDnum) as isize),
-                            *mapCoords.offset((index + 1 as IDnum) as isize),
-                            *mapCount.offset((index + 1 as IDnum) as isize),
-                            index + 1 as IDnum,
-                        );
-                    } else {
-                        inputSequenceIntoSplayTable(
-                            array,
-                            table,
-                            outfile,
-                            second_in_pair,
-                            ::core::ptr::null_mut::<IDnum>(),
-                            ::core::ptr::null_mut::<Coordinate>(),
-                            0 as Coordinate,
-                            index + 1 as IDnum,
-                        );
-                    }
-                },
-            );
-            for worker in (0..omp_get_max_threads()).rev() {
-                pushBufferCommit(worker);
-            }
-            PRODUCING.store(false, Ordering::Release);
-        }
-    });
+    let mappings = Some(mappings).filter(|_| !mapReferenceIDs.is_null());
+    hashSequences(reads, table, outfile, referenceSequenceCount, mappings);
     destroyAnnotationBuffers();
     gettimeofday(&raw mut end, NULL_0);
     diff.tv_sec = end.tv_sec - start.tv_sec;
@@ -3124,24 +2357,5 @@ pub use crate::src::splay::splayNode_st;
 pub(crate) unsafe fn reset_globals() {
     collector = ::core::ptr::null_mut();
     maskMemory = ::core::ptr::null::<RecycleBin>() as *mut RecycleBin;
-    #[cfg(not(feature = "openmp"))]
-    {
-        annotationBuffer = ::core::ptr::null::<StringBuffer>() as *mut StringBuffer;
-    }
-    #[cfg(feature = "openmp")]
-    {
-        annotationBuffer = ::core::ptr::null::<*mut StringBuffer>() as *mut *mut StringBuffer;
-    }
-    #[cfg(feature = "openmp")]
-    {
-        annotationBufferW = ::core::ptr::null::<*mut StringBuffer>() as *mut *mut StringBuffer;
-    }
-    #[cfg(feature = "openmp")]
-    {
-        nbPush = ::core::ptr::null::<c_int>() as *mut c_int;
-    }
-    #[cfg(feature = "openmp")]
-    {
-        annotationReady = std::ptr::null_mut();
-    }
+    annotationBuffer = ::core::ptr::null_mut::<*mut StringBuffer>();
 }

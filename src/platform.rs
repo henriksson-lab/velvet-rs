@@ -215,5 +215,5 @@ pub(crate) fn fail(message: String) -> ! {
 #[cfg(feature = "openmp")]
 pub(crate) use crate::omp::{
     omp_get_max_threads, omp_get_thread_num, omp_init_lock, omp_lock_t, omp_set_lock,
-    omp_set_nested, omp_set_num_threads, omp_test_lock, omp_unset_lock,
+    omp_test_lock, omp_unset_lock,
 };

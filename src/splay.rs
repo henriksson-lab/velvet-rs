@@ -243,6 +243,26 @@ pub unsafe fn findOrInsertOccurenceInSplayTree(
     };
 }
 
+/// Like `findOrInsertOccurenceInSplayTree`, for sequences that are not taken in order:
+/// the k-mer goes to the occurrence that comes first in the input, by sequence and then
+/// position. Returns its node, which may still change hands.
+#[cfg(feature = "openmp")]
+pub(crate) unsafe fn claimOccurenceInSplayTree(
+    kmer: *mut Kmer,
+    seqID: IDnum,
+    position: Coordinate,
+    T: *mut *mut SplayTree,
+) -> *mut SplayNode {
+    let (mut owner, mut ownerPosition) = (seqID, position);
+    findOrInsertOccurenceInSplayTree(kmer, &raw mut owner, &raw mut ownerPosition, T);
+    // A sequence is hashed from its start, so its own earlier position stays.
+    if owner.abs() > seqID.abs() {
+        (**T).seqID = seqID;
+        (**T).position = position;
+    }
+    *T
+}
+
 pub use crate::src::recycleBin::recycleBin_st;
 
 /// Undoes what an earlier run in this process left behind.

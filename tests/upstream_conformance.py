@@ -123,11 +123,10 @@ def scenarios(data):
     }
 
 
-def run(binaries, work, hashing, assembly):
+def run(binaries, threads, work, hashing, assembly):
     """Exit codes and every output file of one scenario."""
     work.mkdir(parents=True)
-    # Threads make velveth's output depend on timing, in both versions.
-    environment = dict(os.environ, OMP_NUM_THREADS="1")
+    environment = dict(os.environ, OMP_NUM_THREADS=str(threads))
 
     def call(program, *args):
         # The original has two programs, the port one with two subcommands.
@@ -161,6 +160,8 @@ def main():
     parser.add_argument("r2", type=Path, nargs="?")
     parser.add_argument("--merged", type=Path, help="FASTQ of stitched reads, used with R1 and R2")
     parser.add_argument("--kmer", type=int, default=71, help="k-mer length used with R1 and R2")
+    parser.add_argument("--threads", type=int, default=1,
+                        help="threads for the port, if built with the feature openmp")
     args = parser.parse_args()
     if (args.r1 is None) != (args.r2 is None):
         parser.error("give both R1 and R2, or neither")
@@ -179,8 +180,10 @@ def main():
             cases = scenarios(directory)
 
         def compare(name):
-            results = [run(binaries.resolve(), directory / name / label, *cases[name])
-                       for label, binaries in (("c", args.upstream_bin), ("rust", args.rust_bin))]
+            # Threads make the output of the original depend on timing.
+            results = [run(binaries.resolve(), threads, directory / name / label, *cases[name])
+                       for label, binaries, threads in (("c", args.upstream_bin, 1),
+                                                        ("rust", args.rust_bin, args.threads))]
             (c_codes, c_files), (rust_codes, rust_files) = results
             differing = [str(path) for path in sorted(c_files.keys() | rust_files.keys())
                          if c_files.get(path) != rust_files.get(path)]

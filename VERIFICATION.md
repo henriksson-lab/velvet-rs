@@ -5,8 +5,14 @@
 `cargo test --release --features cli` assembles small synthetic data sets with the
 program and compares the files with digests taken from the C program. It then checks that
 the library gives the same contigs from memory, for every type of read and option. Other
-tests cover repeated and concurrent runs, errors, and strand-specific pairs. CI runs all of
-them on Linux, Windows and macOS.
+tests cover the order of arcs, repeated and concurrent runs, errors, and strand-specific
+pairs. CI runs all of them on Linux, Windows and macOS, with and without the feature
+`openmp`.
+
+With `--features cli,openmp`, one test runs both commands several times with 1, 2 and 8
+threads, and requires the same files each time: for pairs, for references with short and
+long reads, and for strand-specific reads in the binary format. The library uses four
+threads in the tests, and the program it is compared with uses one.
 
 ## Compare with upstream
 
@@ -28,4 +34,6 @@ python3 tests/upstream_conformance.py /tmp/velvet-reference target/release
 ```
 
 Add `R1.fq.gz R2.fq.gz` to compare an assembly of your own reads, and `--merged` to
-include a FASTQ of stitched reads. Both programs need the same build settings.
+include a FASTQ of stitched reads. Both programs need the same build settings. With a
+build that has the feature `openmp`, `--threads 8` runs the port on eight threads. The
+original always runs on one, as its result depends on timing otherwise.

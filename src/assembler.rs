@@ -4,7 +4,7 @@ use crate::reads::{Library, Reads, SHORT_LIBRARIES};
 use crate::src::concatenatedPreGraph::{clipTips_pg, concatenatePreGraph_pg};
 use crate::src::correctedGraph::{correctGraph, setMaxDivergence, setMaxGaps, setMaxReadLength};
 use crate::src::globals::{boolean, Coordinate, IDnum, MAXKMERLENGTH};
-use crate::src::graph::{destroyGraph, nodeCount};
+use crate::src::graph::{destroyGraph, nodeCount, sortArcs};
 use crate::src::graphReConstruction::importPreGraph;
 use crate::src::graphStats::{
     findUsedReads, longNodeSequences, maxLength, n50, sequencesReader_st, totalAssemblyLength,
@@ -44,8 +44,8 @@ pub enum Coverage {
 /// Only one assembly runs at a time within a process, and others wait for it,
 /// because the translated code keeps its state in global variables. The feature
 /// `openmp` makes one assembly use several threads, as many as the environment
-/// variable `OMP_NUM_THREADS` says or there are processors. The result then
-/// depends slightly on timing, unless there is just one thread.
+/// variable `OMP_NUM_THREADS` says or there are processors. Their number does not
+/// change the result.
 #[derive(Debug, Clone)]
 pub struct Assembler {
     kmer_length: usize,
@@ -457,6 +457,8 @@ impl Assembler {
             (*sequences).categories,
             settings.conserveLong,
         );
+        // The program does this when it saves the graph.
+        sortArcs(graph);
         completeSettings(graph, &mut settings, null_mut());
         let min_length = resolveGraph(graph, sequences, &settings, 0, null_mut(), null_mut());
 

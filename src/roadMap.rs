@@ -515,12 +515,12 @@ pub unsafe fn getAnnotationInArray(
 ) -> *mut Annotation {
     return annot.offset(index as isize);
 }
-/// Gathers roadmaps in memory. Each thread hashes one contiguous run of sequences,
-/// in order, so the lists of the threads follow each other in the result.
+/// Gathers roadmaps in memory. Each slot takes those of one contiguous run of sequences,
+/// in order, so the lists of the slots follow each other in the result.
 pub(crate) struct RoadMapCollector {
     array: *mut RoadMap,
     length: IDnum,
-    threads: Vec<AnnotationList>,
+    slots: Vec<AnnotationList>,
 }
 
 /// Aligned so that threads do not write to the same cache line.
@@ -531,8 +531,22 @@ struct AnnotationList {
     capacity: usize,
 }
 
+impl AnnotationList {
+    unsafe fn reserve(&mut self, count: usize) {
+        if count > self.capacity {
+            self.capacity = (self.capacity * 2).max(count).max(1024);
+            self.annotations = reallocOrExit4(
+                self.annotations as *mut c_void,
+                self.capacity,
+                size_of::<Annotation>(),
+                c"Annotation".as_ptr(),
+            ) as *mut Annotation;
+        }
+    }
+}
+
 impl RoadMapCollector {
-    pub(crate) unsafe fn new(threads: c_int, length: IDnum) -> Self {
+    pub(crate) unsafe fn new(slots: usize, length: IDnum) -> Self {
         let empty = || AnnotationList {
             annotations: ::core::ptr::null_mut(),
             count: 0,
@@ -542,32 +556,22 @@ impl RoadMapCollector {
             array: callocOrExit3(length as size_t, size_of::<RoadMap>(), c"RoadMap".as_ptr())
                 as *mut RoadMap,
             length,
-            threads: (0..threads).map(|_| empty()).collect(),
+            slots: (0..slots).map(|_| empty()).collect(),
         }
     }
 
-    /// Different threads may call this at once, for different sequences.
+    /// Different threads may call this at once, for different slots.
     pub(crate) unsafe fn add(
         this: *mut Self,
-        thread: c_int,
+        slot: usize,
         sequence: IDnum,
         match_: IDnum,
         position: Coordinate,
         start: Coordinate,
         finish: Coordinate,
     ) {
-        let list = (*(&raw mut (*this).threads))
-            .as_mut_ptr()
-            .add(thread as usize);
-        if (*list).count == (*list).capacity {
-            (*list).capacity = ((*list).capacity * 2).max(1024);
-            (*list).annotations = reallocOrExit4(
-                (*list).annotations as *mut c_void,
-                (*list).capacity,
-                size_of::<Annotation>(),
-                c"Annotation".as_ptr(),
-            ) as *mut Annotation;
-        }
+        let list = (*(&raw mut (*this).slots)).as_mut_ptr().add(slot);
+        (*list).reserve((*list).count + 1);
         (*list).annotations.add((*list).count).write(annotation_st {
             position: position as ShortLength,
             start: positionPtr {
@@ -584,32 +588,40 @@ impl RoadMapCollector {
         (*(*this).array.offset(sequence as isize - 1)).annotationCount += 1;
     }
 
+    /// Moves the annotations of all slots behind those gathered before, which the first
+    /// slot holds. The slots must have been filled in the order of the sequences.
+    pub(crate) unsafe fn gather(this: *mut Self) {
+        let slots = &mut *(&raw mut (*this).slots);
+        let total = slots.iter().map(|list| list.count).sum();
+        let (first, others) = slots.split_at_mut(1);
+        first[0].reserve(total);
+        for list in others.iter_mut().filter(|list| list.count > 0) {
+            ::core::ptr::copy_nonoverlapping(
+                list.annotations,
+                first[0].annotations.add(first[0].count),
+                list.count,
+            );
+            first[0].count += list.count;
+            list.count = 0;
+        }
+    }
+
     pub(crate) unsafe fn finish(
         mut self,
         referenceCount: IDnum,
         WORDLENGTH: c_int,
         double_strand: boolean,
     ) -> *mut RoadMapArray {
-        let total: usize = self.threads.iter().map(|list| list.count).sum();
-        // The first list grows to hold the others.
+        Self::gather(&raw mut self);
+        for list in &self.slots[1..] {
+            free(list.annotations as *mut c_void);
+        }
         let annotations = reallocOrExit4(
-            self.threads[0].annotations as *mut c_void,
-            total,
+            self.slots[0].annotations as *mut c_void,
+            self.slots[0].count,
             size_of::<Annotation>(),
             c"Annotation".as_ptr(),
         ) as *mut Annotation;
-        let mut count = self.threads[0].count;
-        for list in &self.threads[1..] {
-            if list.count > 0 {
-                ::core::ptr::copy_nonoverlapping(
-                    list.annotations,
-                    annotations.add(count),
-                    list.count,
-                );
-                count += list.count;
-            }
-            free(list.annotations as *mut c_void);
-        }
         let result = mallocOrExit3(1, size_of::<RoadMapArray>(), c"RoadMapArray".as_ptr())
             as *mut RoadMapArray;
         result.write(roadMapArray_st {

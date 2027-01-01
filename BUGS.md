@@ -110,6 +110,9 @@ both programs can still be compared byte for byte. See
 
 - The passage marker pool moved its table while other threads read it.
 - `very-big-assembly` with threads could not run `velvetg`.
+- In `velveth`, a k-mer belonged to whichever read was hashed first, and roadmaps were
+  written in the order in which threads finished them. Both the files and the contigs
+  differed from run to run.
 - Reads at repeats were marked by whichever thread came last, so graphs differed
   between runs. Passage markers and the occurrences used to estimate insert lengths
   also depended on thread order.

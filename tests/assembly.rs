@@ -58,10 +58,10 @@ fn reads() -> String {
     out
 }
 
-/// More than one thread makes velveth depend on timing, as upstream.
-fn one_thread() {
+/// The library must give what the program gives with one thread.
+fn several_threads() {
     static ONCE: std::sync::Once = std::sync::Once::new();
-    ONCE.call_once(|| std::env::set_var("OMP_NUM_THREADS", "1"));
+    ONCE.call_once(|| std::env::set_var("OMP_NUM_THREADS", "4"));
 }
 
 fn directory(name: &str) -> PathBuf {
@@ -72,10 +72,13 @@ fn directory(name: &str) -> PathBuf {
 }
 
 fn run(command: &str, args: &[&str]) -> Output {
+    run_with_threads(1, command, args)
+}
+fn run_with_threads(threads: usize, command: &str, args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_velvet"))
         .arg(command)
         .args(args)
-        .env("OMP_NUM_THREADS", "1")
+        .env("OMP_NUM_THREADS", threads.to_string())
         .output()
         .unwrap()
 }
@@ -156,7 +159,7 @@ fn matches_the_original_every_time() {
     let first = assemble(&work.join("one"), &input);
     assert_eq!(assemble(&work.join("two"), &input), first);
 
-    one_thread();
+    several_threads();
     let text = fs::read_to_string(&input).unwrap();
     let mut reads = Reads::new();
     for pair in mates(&text).chunks(2) {
@@ -233,7 +236,7 @@ fn assembles_strand_specific_pairs() {
     assert!(contig.len() > 5900, "{}", contig.len());
     assert!(String::from_utf8(transcript).unwrap().contains(&contig));
 
-    one_thread();
+    several_threads();
     let mut packed = Reads::new();
     for pair in mates(&input).chunks(2) {
         packed
@@ -316,7 +319,7 @@ fn repeats_the_assembly_of_long_pairs() {
     assert_eq!(first.matches('>').count(), 2, "{first}");
     assert_eq!(second, first);
 
-    one_thread();
+    several_threads();
     let mut packed = Reads::new();
     for pair in mates(&input).chunks(2) {
         packed.push_pair(Library::Long, pair[0], pair[1]).unwrap();
@@ -417,6 +420,148 @@ fn keeps_bases_that_only_long_reads_cover() {
         let contig = contig.to_uppercase();
         contig.contains(&text(&joined)) || contig.contains(&text(&reverse_complement(&joined)))
     }));
+}
+
+/// Reads claim the k-mers that they share in the order of the input, whichever thread
+/// hashes them first. Without `openmp` this only repeats the runs.
+#[test]
+fn threads_do_not_change_the_files() {
+    let mut random = Random(0x2468_ace0_1357_9bdf);
+    let genome = random.bases(15_000);
+    let text = |bases: &[u8]| String::from_utf8(bases.to_vec()).unwrap();
+    let work = directory("threads");
+    let path = |name: &str| work.join(name).to_str().unwrap().to_owned();
+    let mut write = |name, count, insert: usize, length: usize| {
+        let mut fasta = String::new();
+        for pair in 0..count {
+            let start = random.below(genome.len() - insert);
+            let fragment = &genome[start..start + insert];
+            for strand in [fragment.to_vec(), reverse_complement(fragment)] {
+                let mut read = strand[..length].to_vec();
+                for _ in 0..length / 70 {
+                    read[random.below(length)] = b"ACGT"[random.below(4)];
+                }
+                writeln!(fasta, ">r{pair}\n{}", text(&read)).unwrap();
+            }
+        }
+        fs::write(work.join(name), fasta).unwrap();
+    };
+    write("short.fa", 3000, 300, 80);
+    write("apart.fa", 1000, 1500, 70);
+    write("long.fa", 60, 2500, 600);
+    let mut references = String::new();
+    for (number, start) in (0..15_000).step_by(3000).enumerate() {
+        let mut bases = genome[start..start + 2000].to_vec();
+        bases[900..920].fill(b'N');
+        writeln!(references, ">chr{number}:1-2000\n{}", text(&bases)).unwrap();
+    }
+    fs::write(work.join("references.fa"), references).unwrap();
+    let inputs = [
+        "-shortPaired -fasta short.fa",
+        "-reference -fasta references.fa -shortPaired -fasta short.fa -short -fasta apart.fa \
+         -long -fasta long.fa",
+        "-create_binary -strand_specific -shortPaired -fasta short.fa -shortPaired2 -fasta \
+         apart.fa -longPaired -fasta long.fa",
+    ];
+    let compare = |number: usize| {
+        let input = inputs[number];
+        let results = |threads, round| {
+            let out = path(&format!("{number} {threads} {round}"));
+            let input = input.split_whitespace().map(|word| match word {
+                word if word.ends_with(".fa") => path(word),
+                word => word.to_owned(),
+            });
+            let hashing: Vec<_> = [out.clone(), "25".to_owned()]
+                .into_iter()
+                .chain(input)
+                .collect();
+            let hashing: Vec<_> = hashing.iter().map(String::as_str).collect();
+            let assembly = "-exp_cov auto -cov_cutoff auto -ins_length 300 -ins_length2 1500";
+            let assembly: Vec<_> = std::iter::once(&out[..])
+                .chain(assembly.split_whitespace())
+                .collect();
+            for (command, arguments) in [("velveth", hashing), ("velvetg", assembly)] {
+                let output = run_with_threads(threads, command, &arguments);
+                assert!(output.status.success(), "{output:?}");
+            }
+            // The log holds times, and so does the header of binary reads.
+            let mut files: Vec<_> = fs::read_dir(&out)
+                .unwrap()
+                .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+                .filter(|name| name != "Log" && name != "CnyUnifiedSeq")
+                .collect();
+            files.sort();
+            files
+                .into_iter()
+                .map(|name| (digest(&Path::new(&out).join(&name)), name))
+                .collect::<Vec<_>>()
+        };
+        let expected = results(1, 0);
+        assert!(expected.iter().any(|(_, name)| name == "Roadmaps"));
+        for round in 1..=3 {
+            for threads in [1, 2, 8] {
+                assert_eq!(
+                    results(threads, round),
+                    expected,
+                    "{threads} threads, {input}"
+                );
+            }
+        }
+    };
+    std::thread::scope(|scope| {
+        for number in 0..inputs.len() {
+            let compare = &compare;
+            scope.spawn(move || compare(number));
+        }
+    });
+}
+
+/// The order of arcs decides which path a contig takes. The program puts them in order
+/// when it saves the graph, which the library does not.
+#[test]
+fn orders_arcs_like_the_program() {
+    several_threads();
+    let work = directory("arcs");
+    for seed in [20, 121] {
+        let mut random = Random(seed);
+        let mut genome = random.bases(6000);
+        for _ in 0..12 {
+            let length = 20 + random.below(300);
+            let (from, to) = (random.below(5600), random.below(5600));
+            let repeat = genome[from..from + length].to_vec();
+            genome[to..to + length].copy_from_slice(&repeat);
+        }
+        let mut other = genome.clone();
+        for _ in 0..60 {
+            other[random.below(6000)] = b"ACGT"[random.below(4)];
+        }
+        let mut reads = Reads::new();
+        let mut fasta = String::new();
+        for _ in 0..700 {
+            let start = random.below(genome.len() - 300);
+            let fragment = &[&genome, &other][random.below(2)][start..start + 300];
+            let pair = [fragment.to_vec(), reverse_complement(fragment)].map(|strand| {
+                let mut read = strand[..80].to_vec();
+                read[random.below(80)] = b"ACGT"[random.below(4)];
+                writeln!(fasta, ">r\n{}", std::str::from_utf8(&read).unwrap()).unwrap();
+                read
+            });
+            reads
+                .push_pair(Library::Short(0), &pair[0], &pair[1])
+                .unwrap();
+        }
+        let input = work.join("reads.fa");
+        fs::write(&input, fasta).unwrap();
+        let out = work.join(seed.to_string());
+        let out = out.to_str().unwrap();
+        let input = input.to_str().unwrap();
+        velvet("velveth", &[out, "31", "-shortPaired", "-fasta", input]);
+        velvet("velvetg", &[out, "-exp_cov", "auto", "-cov_cutoff", "auto"]);
+        let assembler = Assembler::new(31)
+            .expected_coverage(Coverage::Auto)
+            .coverage_cutoff(Coverage::Auto);
+        assert_same(&assembler.assemble(&reads).unwrap(), out);
+    }
 }
 
 /// The original empties the file before reading it.
@@ -523,7 +668,7 @@ fn assembles_the_same_in_memory_with_every_option() {
         "velveth",
         &hashing.iter().map(String::as_str).collect::<Vec<_>>(),
     );
-    one_thread();
+    several_threads();
 
     let simple = ["-cov_cutoff", "auto", "-coverage_mask", "3"];
     let assembler = Assembler::new(27)

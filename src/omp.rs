@@ -4,7 +4,7 @@
 //! libgomp does. `OMP_NUM_THREADS` sets the number of workers.
 use rayon::{ThreadPool, ThreadPoolBuilder};
 use std::any::Any;
-use std::ffi::{c_int, c_uint};
+use std::ffi::c_int;
 use std::panic::{catch_unwind, resume_unwind, AssertUnwindSafe};
 use std::sync::atomic::{AtomicBool, AtomicI64, AtomicUsize, Ordering};
 use std::sync::{Mutex, OnceLock};
@@ -109,11 +109,10 @@ fn threads() -> usize {
 pub(crate) fn omp_get_max_threads() -> c_int {
     threads() as c_int
 }
+#[cfg(test)]
 pub(crate) fn omp_set_num_threads(count: c_int) {
     THREADS.store(count.max(1) as usize, Ordering::Relaxed);
 }
-/// Nested regions always get a full team here.
-pub(crate) fn omp_set_nested(_nested: c_int) {}
 pub(crate) fn omp_get_thread_num() -> c_int {
     rayon::current_thread_index().unwrap_or(0) as c_int
 }
@@ -129,23 +128,6 @@ fn pool() -> &'static ThreadPool {
                 crate::platform::fail(format!("Could not start worker threads: {error}"))
             })
     })
-}
-
-/// Runs both sections of a `parallel sections` region on their own threads.
-pub(crate) unsafe fn sections<F: Fn(c_uint)>(section: F) {
-    let shared = Shared(&section);
-    let failure = Failure::default();
-    std::thread::scope(|scope| {
-        let first =
-            std::thread::Builder::new().spawn_scoped(scope, || failure.watch(|| (shared.get())(1)));
-        failure.watch(|| {
-            if let Err(error) = first {
-                crate::platform::fail(format!("Could not start a thread: {error}"));
-            }
-            (shared.get())(2);
-        });
-    });
-    failure.report();
 }
 
 pub(crate) unsafe fn critical<T>(work: impl FnOnce() -> T) -> T {
@@ -181,6 +163,19 @@ pub(crate) unsafe fn for_each<T: Copy + TryFrom<i64>>(
                 work(index);
             }
         }
+    });
+}
+
+/// Runs `work` for each number below `count`. Unlike the loops of OpenMP above, threads
+/// take the next number when they are free, so `work` must not depend on the thread.
+pub(crate) unsafe fn for_each_task(count: usize, work: impl Fn(usize)) {
+    let next = AtomicUsize::new(0);
+    parallel(0, &|_, _| loop {
+        let number = next.fetch_add(1, Ordering::Relaxed);
+        if number >= count {
+            break;
+        }
+        work(number);
     });
 }
 
@@ -243,16 +238,6 @@ mod tests {
             let result = catch_unwind(|| unsafe {
                 for_each(0i32, 4, 1, 0, |index| {
                     if index == failing {
-                        resume_unwind(Box::new(Original));
-                    }
-                    omp_set_lock(lock as *mut omp_lock_t);
-                })
-            });
-            assert!(result.unwrap_err().is::<Original>());
-            crate::platform::reset_abandoned();
-            let result = catch_unwind(|| unsafe {
-                sections(|section| {
-                    if section == failing as c_uint + 1 {
                         resume_unwind(Box::new(Original));
                     }
                     omp_set_lock(lock as *mut omp_lock_t);

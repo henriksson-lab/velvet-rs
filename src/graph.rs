@@ -2134,6 +2134,17 @@ unsafe fn sortNodeArcs(mut node: *mut Node) {
     (*node).arc = arc;
 }
 
+/// Puts the arcs of all nodes in the order in which `exportGraph` writes them, whichever
+/// thread made them first.
+pub(crate) unsafe fn sortArcs(graph: *mut Graph) {
+    for nodeID in -(*graph).nodeCount..=(*graph).nodeCount {
+        let node = getNodeInGraph(graph, nodeID);
+        if !node.is_null() {
+            sortNodeArcs(node);
+        }
+    }
+}
+
 unsafe fn mergeGapMarkerLists(
     mut left: *mut GapMarker,
     mut right: *mut GapMarker,

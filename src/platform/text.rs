@@ -151,7 +151,8 @@ pub(crate) unsafe fn format_to(
     format: *const c_char,
     args: &[Arg],
 ) -> c_int {
-    let mut out = Vec::new();
+    // Growing it would make threads wait for each other in the allocator.
+    let mut out = Vec::with_capacity(128);
     format_into(&mut out, format, args);
     if size > 0 {
         let length = out.len().min(size - 1);

@@ -54,10 +54,13 @@ Differences that are not bug fixes. For those, see [BUGS.md](BUGS.md).
 ## Threads
 
 - OpenMP is replaced by `rayon`. `OMP_NUM_THREADS` has the same meaning.
-- `velvetg` gives the same result for any number of threads. With paired reads this
-  can differ slightly from a build without `openmp`, which uses the order of the original.
-- `velveth` with several threads depends on timing, like the original: reads claim
-  k-mers in the order in which they are processed. Use one thread for a reproducible result.
+- The result is the same for any number of threads. That of `velveth` is also the same
+  as without `openmp`, and as that of the original with one thread. With paired reads,
+  `velvetg` can differ slightly from a build without `openmp`, which uses the order of
+  the original.
+- `velveth` takes the reads in batches. Within a batch, threads look up k-mers in any
+  order, but each k-mer goes to the first read that holds it. The threads then number the
+  k-mers of each read and write the roadmaps, which are put into the file in order.
 
 ## Known limitations shared with the original
 

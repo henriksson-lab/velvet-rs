@@ -5,6 +5,7 @@ A Rust translation of [Velvet 1.2.10](https://github.com/dzerbino/velvet/tree/89
 library that assembles reads in memory, and a program with the original commands:
 `velveth` for hashing, and `velvetg` for the graph and scaffolding.
 
+* 2027-01-01 — Made the result independent of the number of threads and of timing.
 * 2026-12-29 — Added a library interface without files, and joined the commands into one program.
 * 2026-12-29 — Fixed bugs of the original, and removed all C dependencies.
 * 2026-12-14 — Added the initial Rust port of both Velvet commands.
@@ -26,9 +27,8 @@ library that assembles reads in memory, and a program with the original commands
 Results differ from the original where it has [bugs](BUGS.md), which are fixed here.
 There are a few [other differences](DEVIATIONS.md).
 
-`velvetg` gives the same result for any number of threads. With more than one
-thread, `velveth` depends on the order in which reads claim k-mers, as upstream
-does. Set `OMP_NUM_THREADS=1` for a reproducible result.
+The result is the same in every run and for any number of threads, unlike that of
+the original.
 
 ## Build and run
 
