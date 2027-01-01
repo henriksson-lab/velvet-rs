@@ -514,7 +514,10 @@ pub(crate) unsafe fn main_0(mut argc: c_int, mut argv: *mut *mut c_char) -> c_in
     let mut conserveLong: boolean = false_0 as boolean;
     let mut shadows: [boolean; CATEGORIES as usize] = [0; CATEGORIES as usize];
     let mut coverageMask: c_int = 1;
-    let mut bubbleOptions: boolean = false_0 as boolean;
+    let mut correctionOptions: boolean = false_0 as boolean;
+    let mut conserveLongGiven: boolean = false_0 as boolean;
+    let mut graphExists: boolean = false_0 as boolean;
+    let mut temporaryPreGraph: boolean = false_0 as boolean;
     let mut roadmapCount: IDnum = 0;
     let mut seqReadInfo: *mut SequencesReader = ::core::ptr::null_mut::<SequencesReader>();
     cat = 0 as Category;
@@ -784,7 +787,7 @@ pub(crate) unsafe fn main_0(mut argc: c_int, mut argv: *mut *mut c_char) -> c_in
             );
             setMaxReadLength(arg_int);
             setLocalMaxReadLength(arg_int);
-            bubbleOptions = true_0 as boolean;
+            correctionOptions = true_0 as boolean;
         } else if strcmp(arg, c"-max_divergence".as_ptr()) == 0 {
             readOption!(
                 arg,
@@ -794,7 +797,7 @@ pub(crate) unsafe fn main_0(mut argc: c_int, mut argv: *mut *mut c_char) -> c_in
             );
             setMaxDivergence(arg_double);
             setLocalMaxDivergence(arg_double);
-            bubbleOptions = true_0 as boolean;
+            correctionOptions = true_0 as boolean;
         } else if strcmp(arg, c"-max_gap_count".as_ptr()) == 0 {
             readOption!(
                 arg,
@@ -804,7 +807,7 @@ pub(crate) unsafe fn main_0(mut argc: c_int, mut argv: *mut *mut c_char) -> c_in
             );
             setMaxGaps(arg_int);
             setLocalMaxGaps(arg_int);
-            bubbleOptions = true_0 as boolean;
+            correctionOptions = true_0 as boolean;
         } else if strcmp(arg, c"-min_pair_count".as_ptr()) == 0 {
             readOption!(
                 arg,
@@ -848,6 +851,8 @@ pub(crate) unsafe fn main_0(mut argc: c_int, mut argv: *mut *mut c_char) -> c_in
             if strcmp(*argv.offset(arg_index as isize), c"yes".as_ptr()) == 0 {
                 conserveLong = 2 as boolean;
             }
+            correctionOptions = true_0 as boolean;
+            conserveLongGiven = true_0 as boolean;
         } else if strcmp(arg, c"-unused_reads".as_ptr()) == 0 {
             unusedReads = (strcmp(*argv.offset(arg_index as isize), c"yes".as_ptr()) == 0) as c_int
                 as boolean;
@@ -910,22 +915,22 @@ pub(crate) unsafe fn main_0(mut argc: c_int, mut argv: *mut *mut c_char) -> c_in
     strcpy(highCovContigsFilename, directory);
     strcat(highCovContigsFilename, c"/highCoverageContigs.fa".as_ptr());
     file = fopen(graphFilename, c"r".as_ptr());
+    graphExists = !file.is_null() as boolean;
+    // The errors in that graph are already corrected, and it does not tell with what
+    // settings. If some are given, start from a file from before the correction. The
+    // graph stays as it is, for later runs without these options.
+    if graphExists != 0 && correctionOptions != 0 {
+        fclose(file);
+        file = ::core::ptr::null_mut::<FILE>();
+        velvetLog!(
+            c"%s of an earlier run is not used, as settings for error correction are given\n"
+                .as_ptr(),
+            graphFilename,
+        );
+    }
     if !file.is_null() {
         fclose(file);
         graph = importGraph(graphFilename);
-        // The file does not tell what settings it was made with
-        if bubbleOptions != 0 || conserveLong != 0 {
-            velvetLog!(
-                c"WARNING: %s of an earlier run is used, in which bubbles and tips are already removed\n".as_ptr(),
-                graphFilename,
-            );
-            velvetLog!(
-                c"-max_branch_length, -max_divergence, -max_gap_count and -conserveLong do not apply to that step any more\n".as_ptr(),
-            );
-            velvetLog!(
-                c"To change them, remove Graph and Graph2 first, for -conserveLong also PreGraph if Roadmaps is there\n".as_ptr(),
-            );
-        }
         // The file lists no read positions if all reads are long
         if readTracking != 0 && readStartsAreActivated(graph) == 0 {
             activateReadStarts(graph);
@@ -956,9 +961,18 @@ pub(crate) unsafe fn main_0(mut argc: c_int, mut argv: *mut *mut c_char) -> c_in
                 (*sequences).categories,
                 conserveLong,
             );
-            saveGraph(graphFilename, graph, (*sequences).tSequences);
+            if graphExists == 0 {
+                saveGraph(graphFilename, graph, (*sequences).tSequences);
+            }
         } else {
             file = fopen(preGraphFilename, c"r".as_ptr());
+            // Nor does that file tell whether its tips are removed
+            if !file.is_null() && conserveLongGiven != 0 {
+                fclose(file);
+                file = ::core::ptr::null_mut::<FILE>();
+                strcat(preGraphFilename, c".part".as_ptr());
+                temporaryPreGraph = true_0 as boolean;
+            }
             if !file.is_null() {
                 fclose(file);
                 if (*seqReadInfo).m_bIsBinary != 0 {
@@ -984,7 +998,9 @@ pub(crate) unsafe fn main_0(mut argc: c_int, mut argv: *mut *mut c_char) -> c_in
                     (*sequences).categories,
                     conserveLong,
                 );
-                saveGraph(graphFilename, graph, (*sequences).tSequences);
+                if graphExists == 0 {
+                    saveGraph(graphFilename, graph, (*sequences).tSequences);
+                }
             } else {
                 file = fopen(roadmapFilename, c"r".as_ptr());
                 if !file.is_null() {
@@ -1017,6 +1033,9 @@ pub(crate) unsafe fn main_0(mut argc: c_int, mut argv: *mut *mut c_char) -> c_in
                         readTracking,
                         accelerationBits,
                     );
+                    if temporaryPreGraph != 0 {
+                        remove(preGraphFilename);
+                    }
                     checkReadCount(sequences, sequenceCount(graph));
                     sequenceLengths = getSequenceLengths(sequences, getWordLength(graph));
                     correctGraph(
@@ -1025,7 +1044,23 @@ pub(crate) unsafe fn main_0(mut argc: c_int, mut argv: *mut *mut c_char) -> c_in
                         (*sequences).categories,
                         conserveLong,
                     );
-                    saveGraph(graphFilename, graph, (*sequences).tSequences);
+                    if graphExists == 0 {
+                        saveGraph(graphFilename, graph, (*sequences).tSequences);
+                    }
+                } else if graphExists != 0 || temporaryPreGraph != 0 {
+                    velvetLog!(
+                        c"-max_branch_length, -max_divergence, -max_gap_count and -conserveLong need the files from before the error correction\n".as_ptr(),
+                    );
+                    velvetLog!(
+                        c"%s/%s is missing. Please run velveth again\n".as_ptr(),
+                        directory,
+                        if temporaryPreGraph != 0 {
+                            c"Roadmaps".as_ptr()
+                        } else {
+                            c"PreGraph".as_ptr()
+                        },
+                    );
+                    crate::src::globals::exit_debug(1);
                 } else {
                     velvetLog!(
                         c"No Roadmap file to build upon! Please run velveth (see manual)\n"
@@ -1128,10 +1163,12 @@ pub(crate) unsafe fn main_0(mut argc: c_int, mut argv: *mut *mut c_char) -> c_in
     }
     logFinalStats(graph, minContigKmerLength, directory);
     if clean > 0 {
-        // With references, a run that switches read tracking needs the roadmaps again
+        // With references, a run that switches read tracking needs the roadmaps again,
+        // and so does any later run with -conserveLong
         if clean > 1
-            || (*sequences).readCount == 0 as IDnum
-            || *(*sequences).categories.offset(0 as isize) as c_int != REFERENCE
+            || conserveLongGiven == 0
+                && ((*sequences).readCount == 0 as IDnum
+                    || *(*sequences).categories.offset(0 as isize) as c_int != REFERENCE)
         {
             strcpy(graphFilename, directory);
             strcat(graphFilename, c"/Roadmaps".as_ptr());

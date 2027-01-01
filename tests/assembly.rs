@@ -604,6 +604,108 @@ fn option_order_does_not_matter() {
     assert_eq!(results[0], results[1]);
 }
 
+/// VELVET-B037: later runs ignored settings for error correction.
+#[test]
+fn a_later_run_uses_new_settings_for_error_correction() {
+    let mut random = Random(0x1122_3344_5566_7788);
+    let genome = random.bases(12_000);
+    let mut variant = genome.clone();
+    for position in (200..11_800).step_by(400) {
+        for position in [position, position + 20] {
+            variant[position] = if variant[position] == b'A' {
+                b'C'
+            } else {
+                b'A'
+            };
+        }
+    }
+    let mut short = String::new();
+    for number in 0..6000 {
+        let source = if number % 3 == 0 { &variant } else { &genome };
+        let start = random.below(genome.len() - 80);
+        let mut read = source[start..start + 80].to_vec();
+        if number % 4 == 0 {
+            read[random.below(80)] = b"ACGT"[random.below(4)];
+        }
+        writeln!(short, ">s{number}\n{}", std::str::from_utf8(&read).unwrap()).unwrap();
+    }
+    let mut long = String::new();
+    for number in 0..40 {
+        let start = random.below(genome.len() - 900);
+        let mut read = genome[start..start + 900].to_vec();
+        // A tip, which -conserveLong keeps
+        read.extend(random.bases(25));
+        writeln!(long, ">l{number}\n{}", std::str::from_utf8(&read).unwrap()).unwrap();
+    }
+    let work = directory("later settings");
+    let (short_file, long_file) = (work.join("short.fa"), work.join("long.fa"));
+    fs::write(&short_file, short).unwrap();
+    fs::write(&long_file, long).unwrap();
+    let hash = |name: &str| {
+        let out = work.join(name).to_str().unwrap().to_owned();
+        let short = ["-fasta", "-short", short_file.to_str().unwrap()];
+        let long = ["-long", long_file.to_str().unwrap()];
+        velvet("velveth", &[&[&out, "21"], &short[..], &long].concat());
+        out
+    };
+    let digests = |out: &str, names: &[&str]| -> Vec<u64> {
+        (names.iter().map(|name| digest(&Path::new(out).join(name)))).collect()
+    };
+    let results = ["contigs.fa", "stats.txt", "LastGraph"];
+    for (tracking, saved) in [("no", "Graph"), ("yes", "Graph2")] {
+        let common = ["-cov_cutoff", "3", "-read_trkg", tracking];
+        let out = hash(&format!("later {tracking}"));
+        let later = [&[&out[..]], &common[..]].concat();
+        velvet("velvetg", &later);
+        let first = digests(&out, &results);
+        velvet("velvetg", &later);
+        let plain = digests(&out, &results);
+        let kept = digests(&out, &[saved, "PreGraph"]);
+        for options in [
+            ["-max_branch_length", "20"],
+            ["-max_divergence", "0.01"],
+            ["-max_gap_count", "0"],
+            ["-conserveLong", "yes"],
+        ] {
+            let fresh = hash(&format!("fresh {tracking} {}", options[0]));
+            velvet("velvetg", &[&[&fresh[..]], &common[..], &options].concat());
+            let expected = digests(&fresh, &results);
+            assert_ne!(expected, first, "{options:?}");
+            velvet("velvetg", &[&later[..], &options].concat());
+            assert_eq!(digests(&out, &results), expected, "{options:?}");
+            // Runs without the option go on as before.
+            velvet("velvetg", &later);
+            assert_eq!(digests(&out, &results), plain);
+            assert_eq!(digests(&out, &[saved, "PreGraph"]), kept);
+            assert!(!Path::new(&out).join("PreGraph.part").exists());
+        }
+    }
+
+    // Without the files from before the correction, it is an error.
+    let out = hash("cleaned");
+    let missing = |options: &[&str]| {
+        let output = run("velvetg", &[&[&out[..]], options].concat());
+        let message = String::from_utf8(output.stdout).unwrap();
+        let file = message.lines().find_map(|line| {
+            let (path, _) = line.split_once(" is missing.")?;
+            Some(path.rsplit('/').next().unwrap().to_owned())
+        });
+        assert_eq!(output.status.code(), Some(file.is_some().into()));
+        file
+    };
+    for _ in 0..2 {
+        assert_eq!(missing(&["-clean", "yes", "-conserveLong", "yes"]), None);
+    }
+    assert_eq!(missing(&["-clean", "yes"]), None);
+    assert_eq!(missing(&["-max_gap_count", "1"]), None);
+    let roadmaps = missing(&["-conserveLong", "no"]);
+    assert_eq!(roadmaps.as_deref(), Some("Roadmaps"));
+    fs::remove_file(Path::new(&out).join("PreGraph")).unwrap();
+    let pre_graph = missing(&["-max_gap_count", "1"]);
+    assert_eq!(pre_graph.as_deref(), Some("PreGraph"));
+    assert_eq!(missing(&[]), None);
+}
+
 /// References with gaps, two libraries of pairs, long reads and every other option.
 #[test]
 fn assembles_the_same_in_memory_with_every_option() {

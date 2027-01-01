@@ -5,6 +5,7 @@ A Rust translation of [Velvet 1.2.10](https://github.com/dzerbino/velvet/tree/89
 library that assembles reads in memory, and a program with the original commands:
 `velveth` for hashing, and `velvetg` for the graph and scaffolding.
 
+* Unreleased — `velvetg` run again with other settings for error correction now uses them.
 * 2027-01-01 — Made the result independent of the number of threads and of timing.
 * 2026-12-29 — Added a library interface without files, and joined the commands into one program.
 * 2026-12-29 — Fixed bugs of the original, and removed all C dependencies.

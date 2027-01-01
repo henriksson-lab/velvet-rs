@@ -672,15 +672,20 @@ Corrected in [tests/upstream_fixes.patch](tests/upstream_fixes.patch).
 - Evidence: read
 - Location: run2.c:310-318, 409, main
 - Upstream: found in 89292832a4b4; latest checked: 89292832a4b4 (2026-12-29); reported: unknown
-- Port: partial
+- Port: fixed
 
 `velvetg` run again with `-max_branch_length`, `-max_divergence`, `-max_gap_count` or `-conserveLong`: the
 saved graph is already corrected, so error correction ignores the new values without a message.
 
 The patch adds the same warning to the original.
 
-**Rust:** there is a warning, but the values are still ignored. To change them, remove `Graph` and `Graph2`
-first, and for `-conserveLong` also `PreGraph`.
+**Rust:** if one of these options is given, the saved graph is not used. The run starts from `ConnectedGraph` or
+`PreGraph`, which are from before the correction, and gives the same result as a first run with these options. Tips are
+already removed from `PreGraph`, so `-conserveLong` starts from `Roadmaps`. `-clean yes` therefore keeps `Roadmaps` if
+`-conserveLong` is given. If the file is missing, the run stops with an error.
+
+`Graph`, `Graph2` and `PreGraph` stay as they are. A later run without the options uses them, as in the original: it then
+has the settings of the run that made them, which the files do not tell.
 
 ### VELVET-B038: Second reads lose their mapping with `-strand_specific`
 - Type: logic

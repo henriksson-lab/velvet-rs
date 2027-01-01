@@ -147,8 +147,9 @@ are put into the file in order.
 - `velveth` leaves out some k-mers next to `N` gaps in references.
 - With long reads, running `velvetg` again in the same directory can give slightly
   different contigs, because it starts from the saved graph.
-- To change `-max_branch_length`, `-max_divergence`, `-max_gap_count` or `-conserveLong`
-  for a later run, remove `Graph` and `Graph2` first; for `-conserveLong` also `PreGraph`.
+- A later run without `-max_branch_length`, `-max_divergence`, `-max_gap_count` and `-conserveLong`
+  uses the saved graph, which was corrected with the settings of the run that made it. Give the
+  options again to be sure of their values, also if these are the defaults (VELVET-B037).
 - Without read tracking, the `short*_nb` columns of `stats.txt` hold 0 in a first run and
   N/A in a later one.
 - `-max_divergence` of 0.4 or more together with `-max_gap_count` of 20 or more can
